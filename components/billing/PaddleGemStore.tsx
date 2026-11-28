@@ -28,7 +28,7 @@ type PaddleWindow = Window & {
   __klinPaddleInitialized?: boolean;
 };
 
-const PACKS: Array<{ code: string; name: string; gems: number; price: string; featured?: boolean }> = [
+const PACKS: Array<{ code: string; priceId: string; name: string; gems: number; price: string; featured?: boolean }> = [
   { code: "starter", priceId: "pri_01m8d58pxfn1gfkc1nr9drcpsw", name: "Starter", gems: 150, price: "$1.99" },
   { code: "basic", priceId: "pri_01m8d59p5mh8ywtr4gzgdg0z7g", name: "Basic", gems: 450, price: "$4.99" },
   { code: "popular", priceId: "pri_01m8d5b78g5kerj6djnmmgg854", name: "Popular", gems: 1000, price: "$9.99", featured: true },
