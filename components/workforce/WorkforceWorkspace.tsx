@@ -8,8 +8,8 @@ type Course={id:string;owner_user_id:string;title:string;description:string;cour
 type App={id:string;applicant_name:string;cover_note:string;status:string};
 type BankRequest={id:string;bank_name:string;business_name:string;status:string};
 async function api(url:string,method="GET",body?:unknown){const r=await fetch(url,{method,credentials:"same-origin",headers:body?{"Content-Type":"application/json"}:undefined,body:body?JSON.stringify(body):undefined});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Request failed.");return d;}
-export default function WorkforceWorkspace(){
- const [tab,setTab]=useState("find"),[jobs,setJobs]=useState<Job[]>([]),[courses,setCourses]=useState<Course[]>([]),[banks,setBanks]=useState<BankRequest[]>([]),[apps,setApps]=useState<Record<string,App[]>>({});
+export default function WorkforceWorkspace({initialTab="find"}:{initialTab?:"find"|"hire"}){
+ const [tab,setTab]=useState<string>(initialTab),[jobs,setJobs]=useState<Job[]>([]),[courses,setCourses]=useState<Course[]>([]),[banks,setBanks]=useState<BankRequest[]>([]),[apps,setApps]=useState<Record<string,App[]>>({});
  const [busy,setBusy]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[applyId,setApplyId]=useState("");
  const [job,setJob]=useState({business_name:"",title:"",description:"",location:"Remote",employment_type:"Full-time",pay_range:"",is_promoted:false});
  const [applicant,setApplicant]=useState({applicant_name:"",cover_note:""});
@@ -17,6 +17,7 @@ export default function WorkforceWorkspace(){
  const [bank,setBank]=useState({bank_name:"",business_name:""});
  async function load(){setBusy(true);try{const [j,c,b]=await Promise.all([api("/api/workforce/jobs"),api("/api/workforce/courses"),api("/api/workforce/banking")]);setJobs(j.jobs||[]);setCourses(c.courses||[]);setBanks(b.requests||[]);setError("");}catch(e){setError(e instanceof Error?e.message:"Could not load workforce.");}finally{setBusy(false);}}
  useEffect(()=>{void load();},[]);
+ useEffect(()=>{setTab(initialTab)},[initialTab]);
  async function act(fn:()=>Promise<void>){setBusy(true);setError("");setMessage("");try{await fn();}catch(e){setError(e instanceof Error?e.message:"Action failed.");}finally{setBusy(false);}}
  const owned=jobs.filter(j=>j.is_mine);
  return <main className="klin-workforce-page">
