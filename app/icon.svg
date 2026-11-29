@@ -1,11 +1,1 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Klin">
-  <defs>
-    <linearGradient id="klinBlue" x1="0" y1="0" x2="1" y2="1">
-      <stop offset="0" stop-color="#8DB7FF"/>
-      <stop offset="1" stop-color="#3478F6"/>
-    </linearGradient>
-  </defs>
-  <rect width="64" height="64" rx="18" fill="#111722" stroke="#2B3A50" stroke-width="1.5"/>
-  <path d="M18 13h8v16l17-16h11L36 31l19 20H44L31 37l-5 5v9h-8z" fill="#F7FAFF"/>
-  <path d="M43 13h11L36 32H26zM36 32h10l9 19H44z" fill="url(#klinBlue)"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 0 64 64" role="img" aria-label="Klin"><defs><linearGradient id="klinBlue" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#A8CBFF"/><stop offset="1" stop-color="#3478F6"/></linearGradient></defs><rect x="6" width="64" height="64" rx="16" fill="#08090b"/><path d="M20 15h8v13l15-13h11L37 31l18 18H44L31 36l-3 3v10h-8z" fill="url(#klinBlue)"/></svg>
