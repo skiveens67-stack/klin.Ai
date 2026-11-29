@@ -11,13 +11,14 @@ export const dynamic = "force-dynamic";
 export default async function WalletPage() {
   const user = await requireAuthenticatedUser();
   const db=createSupabaseAdminClient();
+  const {error:grantError}=await db.rpc("klin_claim_free_gems",{p_user:user.id});
   const [{data:wallet},{data:credit}]=await Promise.all([db.from("wallets").select("balance_gems").eq("user_id",user.id).maybeSingle(),db.from("klin_chat_credit_accounts").select("tenths").eq("user_id",user.id).maybeSingle()]);
   const chatCredit=Number(credit?.tenths??0)/10;
   return (
     <AppShell userEmail={user.email ?? ""}>
       <div className="wallet-page-content">
         <nav className="klin-clean-billing-tabs" aria-label="Billing"><Link href="/wallet" aria-current="page">Wallet</Link><Link href="/plans">Payment plans</Link></nav>
-        <section className="klin-guide-panel"><h2>Chat credits</h2><p>Every answered message uses 0.7 Gems. Ten messages use exactly 7 Gems.</p><p>Wallet Gems: {Number(wallet?.balance_gems??0)} · Preallocated chat credit: {chatCredit.toFixed(1)} Gems</p><p>Available for chat: {(Number(wallet?.balance_gems??0)+chatCredit).toFixed(1)} Gems</p><p>Fractional chat credit is reserved for messages, not store purchases.</p></section>
+        <section className="klin-guide-panel"><h2>Chat credits</h2><p>Free plan: 500 welcome Gems, then 50 more every seven days. Due weekly credits are added when you open your wallet or use chat.</p>{grantError&&<p role="alert">Could not refresh free plan credits. Please try again.</p>}<p>Every answered message uses 0.7 Gems. Ten messages use exactly 7 Gems.</p><p>Wallet Gems: {Number(wallet?.balance_gems??0)} · Preallocated chat credit: {chatCredit.toFixed(1)} Gems</p><p>Available for chat: {(Number(wallet?.balance_gems??0)+chatCredit).toFixed(1)} Gems</p><p>Fractional chat credit is reserved for messages, not store purchases.</p></section>
         <PaddleGemStore clientToken={process.env.next_public_paddle_client_token ?? ""} userEmail={user.email ?? ""} />
         <BillingPortalButton />
         <WorkspaceModule module="wallet" />
