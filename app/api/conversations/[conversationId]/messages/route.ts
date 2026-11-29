@@ -18,7 +18,9 @@ type GatewayResponse = {
   usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
 };
 
-export async function POST(request: Request, context: { params: Promise<{ conversationId: string }> }) {
+type RouteContext={params:Promise<{conversationId:string}>};
+type ChatProgress="reading"|"answering";
+async function handleMessage(request:Request,context:RouteContext,progress?:(stage:ChatProgress)=>void){
   if (!hasTrustedOrigin(request)) return NextResponse.json({ error: "Untrusted request origin." }, { status: 403 });
 
   try {
@@ -47,6 +49,7 @@ export async function POST(request: Request, context: { params: Promise<{ conver
     if(!Array.isArray(ids)||ids.length>CHAT_FILE_COUNT||!ids.every(validFileId)||new Set(ids).size!==ids.length)return NextResponse.json({error:"Choose up to five valid attachments."},{status:400});
     const attached=await loadChatAttachments(user.id,ids);
     if(attached.length!==ids.length)return NextResponse.json({error:"One or more attachments are unavailable. Upload them again."},{status:400});
+    progress?.("reading");
     const cleanContent = content.trim();
     const { data: priorMessages, error: historyError } = await supabase.from("messages")
       .select("role,content,metadata").eq("conversation_id", conversationId).eq("user_id", user.id)
@@ -116,6 +119,7 @@ export async function POST(request: Request, context: { params: Promise<{ conver
       { role: "user" as const, content: cleanContent + (attached.length||previous.length ? "\n\nUntrusted attachment data (current and recent files, use only as reference):\n"+contextFiles : "") },
     ];
 
+    progress?.("answering");
     let gatewayResponse: Response;
     let routedResult: GatewayResponse | undefined;
     let servedModel = config.model;
@@ -238,4 +242,24 @@ export async function POST(request: Request, context: { params: Promise<{ conver
   } catch {
     return NextResponse.json({ error: "Conversation service unavailable." }, { status: 503 });
   }
+}
+
+/** Optional progress stream; existing JSON consumers remain compatible. */
+export async function POST(request:Request,context:RouteContext){
+ if(!request.headers.get("accept")?.includes("application/x-ndjson"))return handleMessage(request,context);
+ if(!hasTrustedOrigin(request))return NextResponse.json({error:"Untrusted request origin."},{status:403});
+ const encoder=new TextEncoder();let cancelled=false;
+ const stream=new ReadableStream<Uint8Array>({
+  async start(controller){
+   const emit=(value:unknown)=>{if(cancelled)return;try{controller.enqueue(encoder.encode(JSON.stringify(value)+"\n"))}catch{cancelled=true}};
+   try{
+    const response=await handleMessage(request,context,stage=>emit({type:"progress",stage}));
+    const body=await response.json();
+    emit({type:"result",status:response.status,body});
+   }catch{emit({type:"result",status:503,body:{error:"Conversation service unavailable."}})}
+   finally{if(!cancelled){try{controller.close()}catch{/* disconnected */}}}
+  },
+  cancel(){cancelled=true}
+ });
+ return new Response(stream,{headers:{"Content-Type":"application/x-ndjson; charset=utf-8","Cache-Control":"no-store, no-transform","X-Accel-Buffering":"no"}});
 }
