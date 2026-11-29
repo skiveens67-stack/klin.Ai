@@ -28,6 +28,7 @@ export async function ownAccountAnswer(userId:string,section:AccountSection,lang
    if(w.error||c.error||g.error)throw Error("Could not read credits");
    const total=n(w.data?.balance_gems),purchased=n(w.data?.purchased_gems),subscription=n(w.data?.subscription_gems),fraction=n(c.data?.tenths)/10;
    lines.push((es?"Gems disponibles para el chat: ":"Available chat Gems: ")+(total+fraction).toFixed(1)+".");
+   lines.push((es?"Mensajes completos restantes: ":"Full messages remaining: ")+Math.floor((total*10+n(c.data?.tenths))/7)+".");
    lines.push(es?"Gems compradas: "+purchased+" · Gems del plan: "+subscription+" · Crédito de chat reservado: "+fraction.toFixed(1)+".":"Purchased Gems: "+purchased+" · Plan/promotional Gems: "+subscription+" · Preallocated chat credit: "+fraction.toFixed(1)+".");
    const next=date(g.data?.next_weekly_at);if(!paid.length&&next)lines.push((es?"Próxima entrega de 50 Gems: ":"Next 50-Gem grant due: ")+next+".");
    lines.push(es?"Cada mensaje respondido cuesta 0,7 Gems, incluido este.":"Each answered message costs 0.7 Gems, including this one.");
