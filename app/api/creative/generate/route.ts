@@ -1,0 +1,44 @@
+import {NextResponse} from "next/server";
+import {createSupabaseServerClient} from "@/lib/supabase/server";
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
+import {hasTrustedOrigin,readLimitedJson} from "@/lib/request-security";
+import {KLIN_V7_SAFETY_POLICY} from "@/lib/klin-v7-safety";
+export const dynamic="force-dynamic";
+export const maxDuration=300;
+const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
+const bucket="klin-generated-media";
+const path=(user:string,id:string)=>user+"/"+id;
+const shared=()=>process.env.KLIN_SHARED_MEDIA_ENABLED==="true"&&!!process.env.GEMINI_API_KEY;
+export async function GET(){try{const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();if(!user)return reply({error:"Sign in required."},401);const db=createSupabaseAdminClient();const {data,error}=await db.from("klin_media_generations").select("id,kind,state,cost,mime,created_at").eq("user_id",user.id).order("created_at",{ascending:false}).limit(30);if(error)throw Error();const {data:subs,error:se}=await db.from("subscriptions").select("plan_code,status,current_period_end").eq("user_id",user.id);if(se)throw Error();const paid=(subs??[]).some(s=>s.plan_code!=="free"&&["active","trialing"].includes(s.status)&&(!s.current_period_end||Date.parse(s.current_period_end)>Date.now()));const jobs=await Promise.all((data??[]).map(async j=>{if(j.state!=="ready")return j;const {data:signed}=await db.storage.from(bucket).createSignedUrl(path(user.id,j.id),900);return {...j,url:signed?.signedUrl??null}}));return reply({jobs,shared:shared(),paid,imageCost:paid?8:10,videoCost:paid?25:30});}catch{return reply({error:"Media service unavailable."},503)}}
+type Part={type?:string;data?:string;mime_type?:string;uri?:string};
+export async function POST(request:Request){
+ if(!hasTrustedOrigin(request))return reply({error:"Untrusted origin."},403);
+ let db:ReturnType<typeof createSupabaseAdminClient>|null=null,userId:string|null=null,id:string|null=null,finished=false,uploaded=false;
+ try{
+ const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();if(!user)return reply({error:"Sign in required."},401);if(!user.email_confirmed_at)return reply({error:"Verify your email before creating media."},403);
+ const p=await readLimitedJson(request,16000);if(!p.ok)return reply({error:p.error},p.status);const b=p.value as Record<string,unknown>|null;
+ if(!b||typeof b.prompt!=="string"||b.prompt.trim().length<4||b.prompt.length>3000||!["image","video"].includes(String(b.kind))||typeof b.id!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.id)||typeof b.own!=="boolean"||b.confirmed!==true)return reply({error:"Describe your media and confirm its Gem cost."},400);
+ const kind=b.kind as "image"|"video";const own=b.own;const key=own?request.headers.get("x-gemini-api-key")?.trim():shared()?process.env.GEMINI_API_KEY?.trim():undefined;
+ if(!key||key.length<20||key.length>256||/\s/.test(key))return reply({error:own?"Enter your Gemini key.":"Klin shared image/video access is not enabled yet. Use your own Gemini key or contact support."},503);
+ db=createSupabaseAdminClient();userId=user.id;
+ const grant=await db.rpc("klin_claim_free_gems",{p_user:user.id});if(grant.error)return reply({error:"Could not refresh Gems."},503);
+ const {data:cost,error}=await db.rpc("klin_reserve_media",{p_user:user.id,p_id:b.id,p_kind:kind,p_own:own});if(error){const m=error.message??"";return reply({error:/insufficient/i.test(m)?"Not enough wallet Gems.":/limit|pending|duplicate/i.test(m)?m:"Could not reserve Gems."},/insufficient/i.test(m)?402:/limit|pending|duplicate/i.test(m)?429:503);}
+ id=b.id;
+ const model=kind==="image"?"gemini-3.1-flash-image":"gemini-omni-1.2-flash";
+ const safePrompt=KLIN_V7_SAFETY_POLICY+"\nGenerate only lawful, non-abusive original media. Do not create sexual imagery of minors, non-consensual intimate imagery, deceptive impersonation, or targeted harassment.\nUser request:\n"+b.prompt;
+ const format=kind==="image"?{type:"image",mime_type:"image/png",image_size:"1K",aspect_ratio:"1:1"}:{type:"video",duration:"3s",resolution:"360p",aspect_ratio:"16:9"};
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({model,input:safePrompt,response_format:format}),signal:AbortSignal.timeout(kind==="video"?240000:90000),cache:"no-store"});
+ if(!response.ok)return reply({error:response.status===429?"Provider rate limit. Gems will be refunded.":response.status===402||response.status===403?"Gemini paid access or billing may be unavailable. Gems will be refunded.":"Gemini rejected the generation or is unavailable. Gems will be refunded."},response.status===429?429:502);
+ const result=await response.json() as {output_image?:Part;output_video?:Part;steps?:{type?:string;content?:Part[]}[]};
+ const part=(kind==="image"?result.output_image:result.output_video)??result.steps?.flatMap(s=>s.content??[]).find(s=>s.type===kind&&s.data);
+ if(!part?.data||part.data.length>34000000)return reply({error:"Provider returned no supported inline media. Gems will be refunded."},502);
+ const bytes=Buffer.from(part.data,"base64");if(bytes.length>25000000||bytes.length<12)return reply({error:"Media size unsupported."},502);
+ const png=bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));const jpeg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;const mp4=bytes.subarray(4,8).toString("ascii")==="ftyp";
+ const mime=kind==="image"?(png?"image/png":jpeg?"image/jpeg":null):mp4?"video/mp4":null;
+ if(!mime)return reply({error:"Invalid generated media."},502);
+ const upload=await db.storage.from(bucket).upload(path(user.id,id),bytes,{contentType:mime,upsert:false});if(upload.error)return reply({error:"Could not store generated media. Gems will be refunded."},503);uploaded=true;
+ const settle=await db.rpc("klin_finish_media",{p_user:user.id,p_id:id,p_success:true,p_mime:mime,p_size:bytes.length});if(settle.error)return reply({error:"Could not finalize your media."},503);finished=true;
+ const {data:signed}=await db.storage.from(bucket).createSignedUrl(path(user.id,id),900);
+ return reply({id,kind,cost,mime,url:signed?.signedUrl??null});
+ }catch{return reply({error:"Generation interrupted or unavailable. Check your media history."},503)}finally{if(db&&userId&&id&&!finished){try{if(uploaded)await db.storage.from(bucket).remove([path(userId,id)]);const {error}=await db.rpc("klin_finish_media",{p_user:userId,p_id:id,p_success:false,p_mime:null,p_size:null});if(error)console.warn("Media refund reconciliation needed")}catch{console.warn("Media refund reconciliation needed")}}}
+}
