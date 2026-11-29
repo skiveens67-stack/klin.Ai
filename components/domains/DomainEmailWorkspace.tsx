@@ -87,7 +87,7 @@ export default function DomainEmailWorkspace() {
         <p>Find a domain with a low upfront cost and affordable renewals. Connect a domain to send email from your own address.</p>
       </header>
 
-      <section className="klin-domain-card">
+      <div className="klin-guide-steps"><div><b>1</b><span><strong>Find &amp; buy a domain</strong><small>Compare prices and complete purchase at GoDaddy.</small></span></div><div><b>2</b><span><strong>Connect &amp; verify</strong><small>Enter your domain and add the DNS records at your registrar.</small></span></div><div><b>3</b><span><strong>Set your email</strong><small>Choose an address once verification succeeds.</small></span></div></div><section className="klin-domain-card">
         <div className="klin-domain-section-title"><Globe2 size={19} /><div><h2>Find an affordable domain</h2><p>Search GoDaddy and compare the lowest upfront price with renewal costs.</p></div></div>
         <form className="klin-domain-search" onSubmit={search}>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Enter a name, e.g. mybusiness" maxLength={60} required />
