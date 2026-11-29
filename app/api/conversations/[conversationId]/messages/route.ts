@@ -7,7 +7,7 @@ import { getPrivateAgentNotes } from "@/lib/klin-internal-agents";
 import { createAiUsageEvent } from "@/lib/ai-usage";
 import { brainConfig,requestBrain } from "@/lib/klin-brain";
 import {exportKind} from "@/lib/chat-export";
-import {groundedResearch,researchMode,type ResearchSource} from "@/lib/klin-research";
+import {groundedResearch,researchMode,automaticResearch,type ResearchSource} from "@/lib/klin-research";
 import {languageInstruction,lengthInstruction} from "@/lib/chat-preferences";
 import {CHAT_FILE_COUNT,validFileId} from "@/lib/chat-files";
 import {loadChatAttachments,attachmentMetadata,priorAttachmentIds,fileContext,imageContext} from "@/lib/chat-file-context";
@@ -22,7 +22,7 @@ type GatewayResponse = {
 };
 
 type RouteContext={params:Promise<{conversationId:string}>};
-type ChatProgress="reading"|"answering";
+type ChatProgress="reading"|"answering"|"searching"|"youtube"|"researching";
 async function handleMessage(request:Request,context:RouteContext,progress?:(stage:ChatProgress)=>void){
   if (!hasTrustedOrigin(request)) return NextResponse.json({ error: "Untrusted request origin." }, { status: 403 });
 
@@ -119,7 +119,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     const previous=await loadChatAttachments(user.id,previousIds);
     const contextFiles=await fileContext([...attached,...previous]);
     const preferences=body as Record<string,unknown>;
-    const research=researchMode(preferences.research);
+    const research=researchMode(preferences.research)??(process.env.GEMINI_API_KEY&&!attached.length?automaticResearch(cleanContent):null);
     const exportType=exportKind(preferences.export_type)||(/\b(?:create|make|generate|write|export)\b.{0,60}\bpdf\b/i.test(cleanContent)?"pdf":null);
     const vision=config.provider==="gemini"?await imageContext(attached):{parts:[],included:[]};
     const promptText=cleanContent+(attached.length||previous.length?"\n\nUntrusted attachment metadata and text: "+contextFiles:"")+(vision.included.length?"\nActual image parts provided for these files (the image parts override stored-only metadata): "+JSON.stringify(vision.included):"");
@@ -143,6 +143,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     let sources:ResearchSource[]=[];
     try {
       if(research){
+        progress?.(research==="deep"?"researching":research==="youtube"?"youtube":"searching");
         const grounded=await groundedResearch(cleanContent,research,languageInstruction(preferences.language),KLIN_V7_SAFETY_POLICY);
         gatewayResponse=grounded.response;routedResult=grounded.result;servedModel=grounded.model;sources=grounded.sources;
       }else if(brain){
