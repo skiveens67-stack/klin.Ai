@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {voiceModel} from "@/lib/chat-preferences";
 import { hasTrustedOrigin, readLimitedJson } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
@@ -18,7 +19,7 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.value as Record<string, unknown>;
-  if (Object.keys(input).some((key) => key !== "text")) {
+  if (Object.keys(input).some((key) => key !== "text" && key !== "voice")) {
     return NextResponse.json({ error: "Unexpected speech request field." }, { status: 400 });
   }
   if (typeof input.text !== "string" || input.text.trim().length < 1 || input.text.length > 5000) {
@@ -37,7 +38,8 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Deepgram is not configured on this deployment." }, { status: 503 });
     }
 
-    const upstream = await fetch("https://api.deepgram.com/v1/speak?model=aura-2-thalia-en", {
+    const model=voiceModel(input.voice);
+    const upstream = await fetch("https://api.deepgram.com/v1/speak?model="+model, {
       method: "POST",
       headers: {
         Authorization: `Token ${apiKey}`,
@@ -70,7 +72,7 @@ export async function POST(request: Request) {
         "Content-Length": String(audio.byteLength),
         "Cache-Control": "no-store",
         "X-Klin-Voice-Provider": "deepgram",
-        "X-Klin-Voice-Model": "aura-2-thalia-en",
+        "X-Klin-Voice-Model": model,
       },
     });
   } catch {
