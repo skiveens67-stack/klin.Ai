@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUpRight, AtSign, CheckCircle2, CircleAlert, Copy, Globe2, Mail, RefreshCw, Search, Send } from "lucide-react";
+import { AtSign, CircleAlert, Copy, Globe2, Mail, RefreshCw, Search, Send } from "lucide-react";
 
 type DomainResult = { domain: string; available: boolean; years: number; registrationPrice: number | null; renewalPrice: number | null; premium: boolean; currency: string };
 type EmailDomain = { id: string; domain: string; status: string; dns_records: Array<{ record?: string; name?: string; type?: string; value?: string; priority?: number; ttl?: string }> };
@@ -61,7 +61,7 @@ export default function DomainEmailWorkspace() {
       const response = await fetch("/api/email/domains/verify", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: domain.id }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Verification failed.");
-      setActiveDomain(data.domain); setDomainMessage(data.message); await loadDomains();
+      setActiveDomain(data.domain); setDomainMessage(data.message); if (data.domain?.status === "verified") setFrom("hello@" + data.domain.domain); await loadDomains();
     } catch (error) { setDomainError(error instanceof Error ? error.message : "Verification failed."); }
     finally { setBusyDomain(false); }
   };
@@ -88,7 +88,7 @@ export default function DomainEmailWorkspace() {
       </header>
 
       <section className="klin-domain-card">
-        <div className="klin-domain-section-title"><Globe2 size={19} /><div><h2>Find an affordable domain</h2><p>Compare availability, first-year price, and renewal price.</p></div></div>
+        <div className="klin-domain-section-title"><Globe2 size={19} /><div><h2>Find an affordable domain</h2><p>Search GoDaddy and compare the lowest upfront price with renewal costs.</p></div></div>
         <form className="klin-domain-search" onSubmit={search}>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Enter a name, e.g. mybusiness" maxLength={60} required />
           <button type="submit" disabled={searching}><Search size={16} /> {searching ? "Searching…" : "Find domains"}</button>
@@ -97,17 +97,17 @@ export default function DomainEmailWorkspace() {
         {results.length > 0 && <div className="klin-domain-results">
           <div className="klin-domain-result-head"><span>DOMAIN</span><span>FIRST TERM</span><span>RENEWAL</span><span>STATUS</span></div>
           {results.map((item) => <div className="klin-domain-result" key={item.domain}>
-            <strong>{item.domain}</strong><span>{item.available ? money(item.registrationPrice, item.years) : "—"}</span><span>{item.available ? money(item.renewalPrice, 1) : "—"}</span>
-            <span className={item.available ? "is-available" : "is-taken"}>{item.available ? item.premium ? "Premium" : "Available" : "Taken"}</span>
+            <strong>{item.domain}{item === results.find(r => r.available && r.registrationPrice !== null) && <small> · Lowest upfront price</small>}</strong><span>{item.available ? money(item.registrationPrice, item.years) : "—"}</span><span>{item.available ? money(item.renewalPrice, 1) : "—"}</span>
+            <span className={item.available ? "is-available" : "is-taken"}>{item.available ? item.premium ? "Premium" : "Available" : "Taken"}{item.available && <><br/><a href={"https://www.godaddy.com/domainsearch/find?domainToCheck="+encodeURIComponent(item.domain)} target="_blank" rel="noopener noreferrer">Check at GoDaddy</a><br/><button type="button" onClick={()=>{setDomainInput(item.domain);document.getElementById("klin-connect-domain")?.scrollIntoView({behavior:"smooth"});}}>Use after purchase</button></>}</span>
           </div>)}
           <p className="klin-domain-source">{sourceNote}</p>
         </div>}
       </section>
 
       <section className="klin-domain-card">
-        <div className="klin-domain-section-title"><AtSign size={19} /><div><h2>Send email from your domain</h2><p>Connect a domain, add the DNS records, and verify it before sending.</p></div></div>
+        <div className="klin-domain-section-title"><AtSign size={19} /><div><h2>Send email from your domain</h2><p>Purchase or own a domain, connect it, add the DNS records at GoDaddy, and verify before sending. A verified sending address is not automatically a receiving inbox.</p></div></div>
         <form className="klin-domain-search" onSubmit={connectDomain}>
-          <input value={domainInput} onChange={(event) => setDomainInput(event.target.value)} placeholder="yourdomain.com" maxLength={253} required />
+          <input id="klin-connect-domain" value={domainInput} onChange={(event) => setDomainInput(event.target.value)} placeholder="yourdomain.com" maxLength={253} required />
           <button type="submit" disabled={busyDomain}><Globe2 size={16} /> {busyDomain ? "Connecting…" : "Connect domain"}</button>
         </form>
         {domainError && <p className="klin-domain-error">{domainError}</p>}
@@ -116,6 +116,7 @@ export default function DomainEmailWorkspace() {
         {domains.length > 0 && <div className="klin-connected-domains"><h3>Your connected domains</h3>{domains.map((domain) => <div className="klin-connected-domain" key={domain.id}>
           <span><strong>{domain.domain}</strong><small>{domain.status === "verified" ? "Ready to send" : "DNS verification required"}</small></span>
           <span className={domain.status === "verified" ? "is-available" : "is-taken"}>{domain.status}</span>
+          {domain.status === "verified" && <button type="button" onClick={()=>setFrom("hello@" + domain.domain)}>Use hello@{domain.domain}</button>}
           {domain.status !== "verified" && <button type="button" disabled={busyDomain} onClick={() => void verifyDomain(domain)}><RefreshCw size={13} /> Verify</button>}
         </div>)}</div>}
       </section>
