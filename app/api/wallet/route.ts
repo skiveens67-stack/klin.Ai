@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -15,7 +16,9 @@ export async function GET() {
     ]);
     if (walletError || txError) return NextResponse.json({ error: "Unable to load wallet." }, { status: 500 });
 
-    return NextResponse.json({ wallet: wallet ?? { balance_gems: 0, currency: "GEMS" }, transactions: transactions ?? [] }, { headers: { "Cache-Control": "no-store" } });
+    const {data:chat,error:chatError}=await createSupabaseAdminClient().from("klin_chat_credit_accounts").select("tenths").eq("user_id",user.id).maybeSingle();
+    if(chatError)return NextResponse.json({error:"Unable to load chat credits."},{status:503});
+    return NextResponse.json({ wallet: {...(wallet ?? {balance_gems:0,currency:"GEMS"}),chat_credit_tenths:chat?.tenths??0}, transactions: transactions ?? [] }, { headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Wallet service unavailable." }, { status: 503 });
   }
