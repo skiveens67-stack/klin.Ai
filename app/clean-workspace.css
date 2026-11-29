@@ -83,3 +83,13 @@ img[src="/klin-logo.svg"]{filter:none!important;object-fit:contain!important}
 .klin-clean-content .klin-guide-form{gap:20px}
 .klin-clean-content .klin-guide-panel{padding:24px}
 @media(max-width:700px){.klin-clean-work{padding:24px 20px 36px}.klin-clean-tool{padding:17px 2px;min-height:72px}.klin-clean-content .klin-workforce-columns{grid-template-columns:minmax(0,1fr)}.klin-clean-content .klin-guide-panel{padding:18px}.klin-clean-content .klin-workforce-panel{padding:18px}.klin-clean-billing-tabs a{padding:9px 15px}}
+
+/* Private chat attachments: compact chips that never crowd the composer. */
+.klin-clean-attach{background:transparent!important;color:#ececf0!important}
+.klin-chat-attachments{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.klin-chat-file-chip{position:relative;display:grid;gap:4px;text-align:left;min-width:0;max-width:220px;padding:10px 32px 10px 12px;border:1px solid #ffffff26!important;border-radius:12px!important;background:#222326!important;color:#eee!important;box-shadow:none!important}
+.klin-chat-file-chip>span{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.klin-chat-file-chip>small{color:#aaaab3;font-size:10px}
+.klin-chat-file-chip>button{position:absolute;top:7px;right:5px;border:0!important;background:transparent!important;color:#bbb!important;padding:4px}
+.klin-clean-composer input[type=file]{display:none!important}
+@media(max-width:450px){.klin-clean-composer{padding:6px 8px;gap:4px}.klin-clean-composer button{width:34px;height:36px}.klin-clean-composer textarea{font-size:16px;min-width:0}.klin-chat-file-chip{max-width:100%}}
