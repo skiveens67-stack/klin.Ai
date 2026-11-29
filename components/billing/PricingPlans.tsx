@@ -6,7 +6,7 @@ import { Check, CreditCard, ShieldCheck, Sparkles } from "lucide-react";
 import PaddleSandboxCheckout from "@/components/billing/PaddleSandboxCheckout";
 
 const memberships = [
-  { name: "Starter", code: "free", price: "$0", detail: "Core Klin workspace and V7 Ultra Safe protection." },
+  { name: "Starter", code: "free", price: "$0", detail: "Core Klin workspace, 500 welcome Gems, then 50 Gems weekly." },
   { name: "Plus", code: "plus", price: "$9.99/mo", detail: "More everyday Klin usage and creative tools." },
   { name: "Pro", code: "pro", price: "$24.99/mo", detail: "Higher usage for power users and creators." },
   { name: "Creator", code: "creator", price: "$19.99/mo", detail: "Creator tools and publishing workflows." },
@@ -37,7 +37,7 @@ const sharedFeatures = [
 ];
 
 const membershipFeatures: Record<string, string[]> = {
-  free: [...sharedFeatures, "1 job listing and 1 employee"],
+  free: [...sharedFeatures, "500 welcome Gems", "50 Gems every seven days", "1 job listing and 1 employee"],
   plus: [...sharedFeatures, "2 job listings and up to 3 employees", "Expanded everyday workspace usage"],
   pro: [...sharedFeatures, "5 job listings and up to 10 employees", "Higher-capacity project workflows", "Longer builds may require a deposit"],
   creator: [...sharedFeatures, "Creator publishing workflows", "2 job listings and up to 3 employees"],
