@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Check, CreditCard, ShieldCheck, Sparkles } from "lucide-react";
 import PaddleSandboxCheckout from "@/components/billing/PaddleSandboxCheckout";
 
@@ -28,7 +29,7 @@ const enterprisePlan = {
 } as const;
 
 const sharedFeatures = [
-  "Klinie AI chat and Xzello",
+  "Klinie AI chat and creative assistance",
   "Saved projects and version history",
   "QA Test Lab",
   "Marketplace and Social access",
@@ -108,6 +109,7 @@ export default function PricingPlans() {
 
   return (
     <main className="klin-plans-page">
+      <nav className="klin-clean-billing-tabs" aria-label="Billing"><Link href="/wallet">Wallet</Link><Link href="/plans" aria-current="page">Payment plans</Link></nav>
       <header className="klin-plans-header">
         <div><div className="klin-eyebrow"><span /> KLIN MEMBERSHIPS</div><h1>Plans & Pricing</h1><p>All plan options are listed here. Compare what each plan includes and see which checkouts are currently enabled.</p></div>
         <div className="klin-plans-header-mark"><CreditCard size={27} /></div>
