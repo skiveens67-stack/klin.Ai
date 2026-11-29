@@ -7,6 +7,14 @@ type Result={id?:string;model?:string;choices?:Array<{message?:{content?:unknown
 const endpoint="https://ai-gateway.vercel.sh/v1/chat/completions";
 function configuredModel(value:string|undefined){return value&&/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i.test(value)?value:undefined}
 export function brainConfig(prompt:string){
+ const directKey=process.env.OPENAI_API_KEY?.trim();
+ if(directKey){
+  const general=process.env.KLIN_OPENAI_MODEL?.trim()||"gpt-5.4-mini";
+  const models:BrainModels={general,coding:general,analysis:general,complex:general};
+  const selection=chooseBrainModels(prompt,models,false);
+  const config:Config={apiKey:directKey,model:selection.primary,provider:"openai",endpoint:"https://api.openai.com/v1/chat/completions"};
+  return {config,selection};
+ }
  if(process.env.KLIN_BRAIN_ENABLED!=="true")return null;
  const apiKey=process.env.AI_GATEWAY_API_KEY||process.env.VERCEL_OIDC_TOKEN;
  const general=configuredModel(process.env.KLIN_BRAIN_GENERAL_MODEL);
@@ -20,7 +28,7 @@ export async function requestBrain(config:Config,messages:Message[],options?:{fa
  const attempts:{model:string;feature:string;result?:Result;status:number}[]=[];
  const start=Date.now();
  async function call(model:string,input:Message[],maxTokens:number,feature:string,timeout:number){
-  const response=await fetch(config.endpoint,{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:input,max_tokens:maxTokens,stream:false}),signal:AbortSignal.timeout(timeout),cache:"no-store"});
+  const response=await fetch(config.endpoint,{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:input,...(config.provider==="openai"?{max_completion_tokens:maxTokens,store:false}:{max_tokens:maxTokens}),stream:false}),signal:AbortSignal.timeout(timeout),cache:"no-store"});
   if(!response.ok){attempts.push({model,feature,status:response.status});return {response,result:undefined};}
   let result:Result;try{result=await response.json() as Result}catch{attempts.push({model,feature,status:502});return {response:new Response(null,{status:502}),result:undefined};}
   attempts.push({model,feature,result,status:response.status});
