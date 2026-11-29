@@ -4,14 +4,16 @@ import { hasTrustedOrigin, readLimitedJson } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
     const supabase = await createSupabaseServerClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
-    const { data, error } = await supabase.from("marketplace_listings")
+    let query = supabase.from("marketplace_listings")
       .select("id,project_id,seller_user_id,listing_type,price_minor,currency,status,starts_at,ends_at,creator_share_bps,platform_share_bps,charity_share_bps,created_at")
       .order("created_at", { ascending: false }).limit(100);
+    if (new URL(request.url).searchParams.get("mine") === "1") query = query.eq("seller_user_id",user.id);
+    const { data, error } = await query;
     if (error) return NextResponse.json({ error: "Unable to load marketplace listings." }, { status: 500 });
     return NextResponse.json({ listings: data ?? [] }, { headers: { "Cache-Control": "no-store" } });
   } catch {
@@ -27,7 +29,7 @@ export async function POST(request: Request) {
     const body: unknown = parsed.value;
     if (!body || typeof body !== "object" || Array.isArray(body)) return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
     const input = body as Record<string, unknown>;
-    if (typeof input.project_id !== "string" || !/^[0-9a-f-]{36}$/i.test(input.project_id)) return NextResponse.json({ error: "Valid project_id is required." }, { status: 400 });
+    if (typeof input.project_id !== "string" || !/^[0-9a-f-]{36}$/i.test(input.project_id)) return NextResponse.json({ error: "Choose one of your saved projects." }, { status: 400 });
     if (input.listing_type !== "fixed_price" && input.listing_type !== "auction") return NextResponse.json({ error: "Invalid listing type." }, { status: 400 });
     const price = input.price_minor;
     if (input.listing_type === "fixed_price" && (!Number.isSafeInteger(price) || Number(price) <= 0)) return NextResponse.json({ error: "A positive price in minor currency units is required." }, { status: 400 });
