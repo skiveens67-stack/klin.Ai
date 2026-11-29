@@ -30,7 +30,6 @@ function validateProfileUpdate(
     "full_name",
     "username",
     "display_name",
-    "avatar_url",
     "bio",
   ]);
   const keys = Object.keys(input);
@@ -81,22 +80,7 @@ function validateProfileUpdate(
       continue;
     }
 
-    if (key === "avatar_url") {
-      if (field !== null && typeof field !== "string") {
-        return { error: "Avatar URL must be a URL or null." };
-      }
-      if (typeof field === "string") {
-        try {
-          const url = new URL(field);
-          if (url.protocol !== "https:") {
-            return { error: "Avatar URL must use HTTPS." };
-          }
-        } catch {
-          return { error: "Avatar URL must be a valid HTTPS URL." };
-        }
-      }
-      value.avatar_url = field as string | null;
-    }
+
   }
 
   return { value };
