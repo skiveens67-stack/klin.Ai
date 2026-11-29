@@ -24,6 +24,7 @@ type ChatProgress="reading"|"answering";
 async function handleMessage(request:Request,context:RouteContext,progress?:(stage:ChatProgress)=>void){
   if (!hasTrustedOrigin(request)) return NextResponse.json({ error: "Untrusted request origin." }, { status: 403 });
 
+  let reservation:{userId:string;id:string}|null=null;let completed=false;
   try {
     const { conversationId } = await context.params;
     if (!/^[0-9a-f-]{36}$/i.test(conversationId)) return NextResponse.json({ error: "Invalid conversation id." }, { status: 400 });
@@ -57,10 +58,16 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
       .in("role", ["user", "assistant"]).order("created_at", { ascending: false }).limit(20);
     if (historyError) return NextResponse.json({ error: "Unable to load conversation context." }, { status: 500 });
 
-    const { data: message, error: insertError } = await createSupabaseAdminClient().from("messages")
-      .insert({ conversation_id: conversationId, user_id: user.id, role: "user", content: cleanContent, status: "complete", metadata:{attachments:attachmentMetadata(attached)} })
-      .select("id,conversation_id,role,content,status,created_at,metadata").single();
-    if (insertError) return NextResponse.json({ error: "Unable to save message." }, { status: 500 });
+    const requestId=(body as Record<string,unknown>).request_id;
+    const messageId=validFileId(requestId)?requestId:crypto.randomUUID();
+    const {data:message,error:insertError}=await createSupabaseAdminClient().rpc("klin_charge_chat_message",{p_user:user.id,p_conversation:conversationId,p_id:messageId,p_content:cleanContent,p_metadata:{attachments:attachmentMetadata(attached)}});
+    if(insertError||!message){
+      const detail=insertError?.message||"";
+      if(/insufficient/i.test(detail))return NextResponse.json({error:"Not enough Gems. Each message costs 0.7 Gems. Open Wallet to add credits."},{status:402});
+      if(/duplicate message request/i.test(detail))return NextResponse.json({error:"Message already submitted. Check chat history before retrying."},{status:409});
+      return NextResponse.json({error:"Unable to save message or reserve Gems."},{status:503});
+    }
+    reservation={userId:user.id,id:messageId};
 
     const firstMessageTitle = cleanContent.replace(/\s+/g, " ").slice(0, 80);
     const conversationUpdates: { updated_at: string; title?: string } = { updated_at: new Date().toISOString() };
@@ -214,6 +221,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
       }).select("id,conversation_id,role,content,status,created_at").single();
       if (error || !data) throw new Error("Assistant message persistence failed.");
       assistantMessage = data;
+      completed=true;
     } catch {
       return NextResponse.json({
         message,
@@ -245,6 +253,8 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     }, { status: 201, headers: { "Cache-Control": "no-store" } });
   } catch {
     return NextResponse.json({ error: "Conversation service unavailable." }, { status: 503 });
+  } finally {
+    if(reservation){try{const {error}=await createSupabaseAdminClient().rpc("klin_finish_chat_charge",{p_user:reservation.userId,p_id:reservation.id,p_success:completed});if(error)console.warn("Chat credit settlement needs reconciliation");}catch{console.warn("Chat credit settlement needs reconciliation");}}
   }
 }
 
