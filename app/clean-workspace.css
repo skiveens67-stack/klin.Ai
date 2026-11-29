@@ -64,3 +64,22 @@ img[src="/klin-logo.svg"]{filter:none!important;object-fit:contain!important}
 .klin-clean-content .klin-guide-hero,.klin-clean-content .klin-tv-hero,.klin-clean-content .klin-guide-panel,.klin-clean-content .module-card{background:#141517!important;border-color:#ffffff18!important;box-shadow:none!important;color:#eee!important}
 .klin-clean-content .klin-guide-hero,.klin-clean-content .klin-tv-hero{padding:20px!important;border-radius:16px!important}.klin-clean-content .klin-guide-hero h1,.klin-clean-content .klin-tv-hero h1{font-size:clamp(24px,4vw,32px)!important}.klin-clean-content .klin-guide-hero p,.klin-clean-content .klin-guide-panel p{color:#b8b8bf!important}
 .klin-clean-content .klin-guide-steps>div,.klin-clean-content .klin-shop-card{background:#191a1d!important;border-color:#ffffff16!important;box-shadow:none!important}.klin-clean-content .klin-guide-form input:not([type=checkbox]),.klin-clean-content .klin-guide-form textarea,.klin-clean-content .klin-guide-form select{background:#222326!important;border-color:#ffffff26!important;color:#eee!important}.klin-clean-content .klin-guide-primary{background:#3974d9!important;border-color:#3974d9!important;color:white!important}.klin-clean-content .klin-guide-secondary{background:#25262a!important;color:#ededee!important;border-color:#ffffff21!important}
+
+/* Roomier Work and billing navigation, with no extra header rows. */
+.klin-clean-work{width:min(100%,960px);padding:clamp(24px,5vw,52px) clamp(20px,5vw,44px) 48px}
+.klin-clean-work-heading p{margin-bottom:28px}
+.klin-clean-categories{margin:22px 0 28px;gap:10px}
+.klin-clean-tool{padding:20px 4px;gap:16px;min-height:76px}
+.klin-clean-tool small{line-height:1.5}
+.klin-clean-tool-group h2{margin:0 0 12px}
+.klin-clean-billing-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 24px;padding:5px;width:fit-content;background:#222326;border-radius:999px}
+.klin-clean-billing-tabs a{display:inline-flex;align-items:center;min-height:40px;padding:9px 18px;color:#bdbdc4!important;text-decoration:none;border-radius:999px;font-size:14px}
+.klin-clean-billing-tabs a[aria-current=page]{background:#08090b;color:#fff!important}
+.klin-clean-content .klin-workforce-page{width:min(100%,1050px);margin:0 auto;padding:clamp(20px,4vw,40px)}
+.klin-clean-content .klin-workforce-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}
+.klin-clean-content .klin-workforce-columns{gap:24px}
+.klin-clean-content .klin-workforce-panel{padding:22px;gap:14px}
+.klin-clean-content .klin-guide-page{padding:clamp(20px,4vw,40px);gap:24px}
+.klin-clean-content .klin-guide-form{gap:20px}
+.klin-clean-content .klin-guide-panel{padding:24px}
+@media(max-width:700px){.klin-clean-work{padding:24px 20px 36px}.klin-clean-tool{padding:17px 2px;min-height:72px}.klin-clean-content .klin-workforce-columns{grid-template-columns:minmax(0,1fr)}.klin-clean-content .klin-guide-panel{padding:18px}.klin-clean-content .klin-workforce-panel{padding:18px}.klin-clean-billing-tabs a{padding:9px 15px}}
