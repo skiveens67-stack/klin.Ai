@@ -22,7 +22,8 @@ const primary: Item[] = [
   { label: "Create", href: "/builder", icon: Hammer },
   { label: "Projects", href: "/projects", icon: FolderKanban },
   { label: "Test Lab", href: "/testing", icon: FlaskConical },
-  { label: "Marketplace", href: "/marketplace", icon: Compass },
+  { label: "Shop", href: "/shop", icon: Store },
+  { label: "Seller dashboard", href: "/marketplace", icon: Compass },
 ];
 
 const moreGroups: { title: string; items: Item[] }[] = [
@@ -68,7 +69,6 @@ export default function AppShell({ userEmail, children }: { userEmail: string; c
   const pathname = usePathname();
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
-  const [topMoreOpen, setTopMoreOpen] = useState(false);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
   const [signOutError, setSignOutError] = useState("");
@@ -216,25 +216,11 @@ export default function AppShell({ userEmail, children }: { userEmail: string; c
                 <Link href="/projects" onClick={() => setCreateMenuOpen(false)}><strong>Your work</strong><small>Review projects and versions.</small></Link>
               </div>}
             </div>
-            <Link href="/marketplace" className="klin-history-link"><Store size={15} /> Shop</Link>
+            <Link href="/shop" className="klin-history-link"><Store size={15} /> Shop</Link>
             <Link href="/business" className="klin-history-link"><BriefcaseBusiness size={15} /> Make a Business</Link>
-            <Link href="/social" className="klin-history-link"><MessageCircle size={15} /> Messages</Link>
+            <Link href="/social" className="klin-history-link"><MessageCircle size={15} /> Klin Social</Link>
+            <Link href="/domains" className="klin-history-link"><Globe2 size={15} /> Domains</Link>
             <Link href="/meetings" className="klin-history-link"><CalendarDays size={15} /> Meetings</Link>
-            <div className="klin-topbar-more">
-              <button type="button" className="klin-history-link" aria-expanded={topMoreOpen} onClick={() => setTopMoreOpen((value) => !value)}>
-                More <ChevronDown size={14} />
-              </button>
-              {topMoreOpen && <div className="klin-topbar-more-menu">
-                <Link href="/marketplace" onClick={() => setTopMoreOpen(false)}>My marketplace</Link>
-                <Link href="/projects" onClick={() => setTopMoreOpen(false)}>My projects</Link>
-                <Link href="/workforce" onClick={() => setTopMoreOpen(false)}>Hiring & team</Link>
-                <Link href="/wallet" onClick={() => setTopMoreOpen(false)}>Wallet & credits</Link>
-                <Link href="/plans" onClick={() => setTopMoreOpen(false)}>Plans & billing</Link>
-                <Link href="/integrations" onClick={() => setTopMoreOpen(false)}>Integrations</Link>
-                <Link href="/settings" onClick={() => setTopMoreOpen(false)}>Account settings</Link>
-                <a href="mailto:support@klin.help?subject=Klin%20Support%20Request">Support</a>
-              </div>}
-            </div>
           </nav>
         </header>
         <div className="klin-main-content">{children}</div>
