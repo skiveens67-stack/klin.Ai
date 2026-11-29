@@ -31,11 +31,11 @@ export function brainConfig(prompt:string){
  const config:Config={apiKey,model:selection.primary,provider:"vercel-ai-gateway",endpoint};
  return {config,selection};
 }
-export async function requestBrain(config:Config,messages:Message[],options?:{fallback?:string;review?:string}){
+export async function requestBrain(config:Config,messages:Message[],options?:{fallback?:string;review?:string;thinking?:"minimal"|"medium"|"high";signal?:AbortSignal}){
  const attempts:{model:string;feature:string;result?:Result;status:number}[]=[];
  const start=Date.now();
  async function call(model:string,input:Message[],maxTokens:number,feature:string,timeout:number){
-  const response=await fetch(config.endpoint,{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:input,...(config.provider==="openai"?{max_completion_tokens:maxTokens,store:false}:{max_tokens:maxTokens}),stream:false}),signal:AbortSignal.timeout(timeout),cache:"no-store"});
+  const response=await fetch(config.endpoint,{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:input,...(config.provider==="openai"?{max_completion_tokens:maxTokens,store:false}:{max_tokens:maxTokens}),...(config.provider==="gemini"&&/^gemini-3[.-]/.test(model)?{reasoning_effort:options?.thinking??"minimal"}:{}),stream:false}),signal:options?.signal?AbortSignal.any([options.signal,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout),cache:"no-store"});
   if(!response.ok){attempts.push({model,feature,status:response.status});return {response,result:undefined};}
   let result:Result;try{result=await response.json() as Result}catch{attempts.push({model,feature,status:502});return {response:new Response(null,{status:502}),result:undefined};}
   attempts.push({model,feature,result,status:response.status});
@@ -53,7 +53,7 @@ export async function requestBrain(config:Config,messages:Message[],options?:{fa
   }catch{/* Optional review unavailable; continue with main model. */}
  }
  const remaining=()=>Math.max(1000,45000-(Date.now()-start));
- let outcome=await call(selected,context,2200,"brain:answer",Math.min(30000,remaining()));
+ let outcome=await call(selected,context,(options?.thinking==="high"?4096:2200),"brain:answer",Math.min(30000,remaining()));
  // Do not retry authentication, policy, billing, or timeout failures.
  if(options?.fallback&&options.fallback!==selected&&[429,502,503,504].includes(outcome.response.status)&&remaining()>5000){
   selected=options.fallback;
