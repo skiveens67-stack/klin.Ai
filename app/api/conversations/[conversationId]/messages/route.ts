@@ -25,7 +25,7 @@ type GatewayResponse = {
 
 type RouteContext={params:Promise<{conversationId:string}>};
 type ChatProgress="reading"|"answering"|"searching"|"youtube"|"researching";
-async function handleMessage(request:Request,context:RouteContext,progress?:(stage:ChatProgress)=>void){
+async function handleMessage(request:Request,context:RouteContext,progress?:(stage:ChatProgress)=>void,signal:AbortSignal=request.signal){
   if (!hasTrustedOrigin(request)) return NextResponse.json({ error: "Untrusted request origin." }, { status: 403 });
 
   let reservation:{userId:string;id:string}|null=null;let completed=false;
@@ -137,6 +137,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     const previous=await loadChatAttachments(user.id,previousIds);
     const contextFiles=await fileContext([...attached,...previous]);
     const preferences=body as Record<string,unknown>;
+    const thinking=preferences.thinking==="high"?"high":preferences.thinking==="medium"?"medium":"minimal";
     const research=researchMode(preferences.research)??(process.env.GEMINI_API_KEY&&!attached.length?automaticResearch(cleanContent):null);
     const exportType=exportKind(preferences.export_type)||(/\b(?:create|make|generate|write|export)\b.{0,60}\bpdf\b/i.test(cleanContent)?"pdf":null);
     const vision=config.provider==="gemini"?await imageContext(attached):{parts:[],included:[]};
@@ -162,10 +163,10 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     try {
       if(research){
         progress?.(research==="deep"?"researching":research==="youtube"?"youtube":"searching");
-        const grounded=await groundedResearch(cleanContent,research,languageInstruction(preferences.language),KLIN_V7_SAFETY_POLICY);
+        const grounded=await groundedResearch(cleanContent,research,languageInstruction(preferences.language),KLIN_V7_SAFETY_POLICY,signal);
         gatewayResponse=grounded.response;routedResult=grounded.result;servedModel=grounded.model;sources=grounded.sources;
       }else if(brain){
-        const routed=await requestBrain(config,messages,{fallback:brain.selection.fallback,review:brain.selection.review});
+        const routed=await requestBrain(config,messages,{fallback:brain.selection.fallback,review:brain.selection.review,thinking,signal});
         gatewayResponse=routed.response;
         routedResult=routed.result;
         servedModel=routed.model;
@@ -182,7 +183,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
           max_tokens: 1400,
           stream: false,
         }),
-        signal: AbortSignal.timeout(45000),
+        signal: AbortSignal.any([signal,AbortSignal.timeout(45000)]),
         cache: "no-store",
       });
     } catch {
@@ -223,6 +224,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
       }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
 
+    if(signal.aborted)return NextResponse.json({message,assistant:{status:"failed",detail:"Response stopped."}},{status:201});
     const result = routedResult ?? await gatewayResponse.json() as GatewayResponse;
     const generated = result.choices?.[0]?.message?.content;
     if (typeof generated !== "string" || generated.trim().length === 0 || generated.length > 30000) {
@@ -291,18 +293,18 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
 export async function POST(request:Request,context:RouteContext){
  if(!request.headers.get("accept")?.includes("application/x-ndjson"))return handleMessage(request,context);
  if(!hasTrustedOrigin(request))return NextResponse.json({error:"Untrusted request origin."},{status:403});
- const encoder=new TextEncoder();let cancelled=false;
+ const encoder=new TextEncoder();let cancelled=false;const stop=new AbortController();
  const stream=new ReadableStream<Uint8Array>({
   async start(controller){
    const emit=(value:unknown)=>{if(cancelled)return;try{controller.enqueue(encoder.encode(JSON.stringify(value)+"\n"))}catch{cancelled=true}};
    try{
-    const response=await handleMessage(request,context,stage=>emit({type:"progress",stage}));
+    const response=await handleMessage(request,context,stage=>emit({type:"progress",stage}),AbortSignal.any([request.signal,stop.signal]));
     const body=await response.json();
     emit({type:"result",status:response.status,body});
    }catch{emit({type:"result",status:503,body:{error:"Conversation service unavailable."}})}
    finally{if(!cancelled){try{controller.close()}catch{/* disconnected */}}}
   },
-  cancel(){cancelled=true}
+  cancel(){cancelled=true;stop.abort()}
  });
  return new Response(stream,{headers:{"Content-Type":"application/x-ndjson; charset=utf-8","Cache-Control":"no-store, no-transform","X-Accel-Buffering":"no"}});
 }
