@@ -1,0 +1,3 @@
+import {NextResponse} from "next/server";import {createSupabaseServerClient} from "@/lib/supabase/server";import {unityStatus} from "@/lib/klin-unity";
+export const dynamic="force-dynamic";
+export async function GET(){try{const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();if(!user)return NextResponse.json({error:"Sign in required."},{status:401,headers:{"Cache-Control":"no-store"}});return NextResponse.json(await unityStatus(),{headers:{"Cache-Control":"private, no-store"}})}catch{return NextResponse.json({error:"Unity check unavailable."},{status:503,headers:{"Cache-Control":"no-store"}})}}
