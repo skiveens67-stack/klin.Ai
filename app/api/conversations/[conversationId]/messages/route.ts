@@ -150,15 +150,29 @@ export async function POST(request: Request, context: { params: Promise<{ conver
 
     if (!gatewayResponse.ok) {
       const status = gatewayResponse.status;
-      const detail = status === 401 || status === 403
-        ? "The selected AI provider credentials are invalid or not authorized."
-        : status === 402
-          ? "The selected AI provider has no available credits or a spending limit has been reached."
+      const providerLabel = config.provider === "openai" ? "OpenAI" : config.provider === "openscale" ? "OpenScale" : "AI Gateway";
+      let providerCode = "";
+      try {
+        const payload = await gatewayResponse.json() as {error?: {code?:unknown;type?:unknown}};
+        const code=payload.error?.code ?? payload.error?.type;
+        if(typeof code==="string"&&/^[a-z0-9_-]{1,80}$/i.test(code))providerCode=code;
+      } catch { /* Never expose unstructured provider response or credentials. */ }
+      const knownCodes = new Set(["insufficient_quota","billing_hard_limit_reached","rate_limit_exceeded","invalid_api_key","model_not_found","access_denied","invalid_request_error"]);
+      console.warn("Klin AI provider request rejected", {provider:providerLabel,status,code:knownCodes.has(providerCode)?providerCode:"unknown"});
+      const quota = status === 402 || providerCode === "insufficient_quota" || providerCode === "billing_hard_limit_reached";
+      const detail = quota
+        ? providerLabel + " API credits or spending allowance are unavailable. The Klin administrator needs to check API billing and limits. Your message is saved."
+        : status === 401 || status === 403
+          ? providerLabel + " authentication or model access was rejected. The Klin administrator needs to check the provider configuration."
           : status === 429
-            ? "The AI Gateway is rate-limiting requests. Wait a moment and retry."
+            ? providerCode === "rate_limit_exceeded"
+              ? providerLabel + " is temporarily rate-limiting requests. Try again after a short interval."
+              : providerLabel + " rejected the request with a usage limit (429). Check API billing, available credits, and rate limits before trying again."
             : status >= 500
-              ? "The selected model provider is temporarily unavailable."
-              : "The selected AI provider rejected this request. Check the configured model ID.";
+              ? providerLabel + " is temporarily unavailable. Your message is saved."
+              : providerCode === "model_not_found"
+                ? providerLabel + " does not allow access to the configured model. The Klin administrator needs to check model availability."
+                : providerLabel + " rejected this request. The Klin administrator needs to check the AI configuration.";
       return NextResponse.json({
         message,
         assistant: { status: "failed", detail },
