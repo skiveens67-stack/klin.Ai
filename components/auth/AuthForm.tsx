@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
+import { passwordProblem } from "@/lib/password-policy";
 import KlinLoading from "@/components/brand/KlinLoading";
 
 type Props = { mode: "login" | "signup"; initialError?: string };
@@ -47,7 +48,9 @@ export default function AuthForm({ mode, initialError }: Props) {
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setError(""); setMessage(""); setBusy(true);
+    setError(""); setMessage("");
+    if (mode === "signup" && !verificationPending) { const problem = passwordProblem(password, email, username); if (problem) { setError(problem); return; } }
+    setBusy(true);
     const loadingStartedAt = Date.now();
     let redirectAfterLoading = false;
     try {
@@ -114,7 +117,8 @@ export default function AuthForm({ mode, initialError }: Props) {
             <div className="auth-input-wrap"><LockKeyhole size={17} /><input id="verification-code" type="text" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} minLength={6} required value={verificationCode} onChange={e => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="000000" /></div>
           </> : <>
             <label htmlFor="password">Password</label>
-            <div className="auth-input-wrap"><LockKeyhole size={17} /><input id="password" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={mode === "signup" ? 8 : 1} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} placeholder="At least 8 characters" /><button className="auth-show-password" type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+            <div className="auth-input-wrap"><LockKeyhole size={17} /><input id="password" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={mode === "signup" ? 15 : 1} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === "signup" ? "At least 15 characters" : "Enter your password"} /><button className="auth-show-password" type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
+            {mode === "signup" && <p className="auth-email-help">Use at least 15 characters, preferably a unique passphrase. Avoid common passwords, your username and email. Password managers are welcome.</p>}
           </>}
           {error && <p className="auth-alert auth-error" role="alert">{error}</p>}
           {message && <p className="auth-alert auth-message" role="status">{message}</p>}
