@@ -38,6 +38,7 @@ export async function POST(request: Request, context: { params: Promise<{ conver
     const { data: conversation } = await supabase.from("conversations")
       .select("id,title,assistant_key").eq("id", conversationId).eq("user_id", user.id).maybeSingle();
     if (!conversation) return NextResponse.json({ error: "Conversation not found." }, { status: 404 });
+    if (conversation.assistant_key !== "klinie") return NextResponse.json({error:"Continue with Klinie in a new chat."},{status:403});
 
     const cleanContent = content.trim();
     const { data: priorMessages, error: historyError } = await supabase.from("messages")
