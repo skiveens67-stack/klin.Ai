@@ -6,10 +6,10 @@ import Link from "next/link";
 import {usePathname} from "next/navigation";
 import AccountAvatar from "@/components/account/AccountAvatar";
 import OfflineSupport from "@/components/offline/OfflineSupport";
-import {Menu,X,SquarePen,History,MessageCircle,BriefcaseBusiness,Settings,UserRound,WalletCards,Bell,HelpCircle,LogOut,Sparkles} from "lucide-react";
+import {Menu,X,SquarePen,History,MessageCircle,BriefcaseBusiness,Settings,UserRound,WalletCards,Bell,HelpCircle,LogOut,Store,Tv,Users,Hammer,Search} from "lucide-react";
 type Item={label:string;href:string;icon:LucideIcon};
 const items:Item[]=[
- {label:"Chat",href:"/chat",icon:MessageCircle},{label:"Work",href:"/work",icon:BriefcaseBusiness},{label:"Xzello",href:"/chat/xzello",icon:Sparkles},{label:"Account",href:"/account",icon:UserRound},{label:"Wallet",href:"/wallet",icon:WalletCards},{label:"Notifications",href:"/notifications",icon:Bell},{label:"Settings",href:"/settings",icon:Settings}];
+ {label:"Chat",href:"/chat",icon:MessageCircle},{label:"Work",href:"/work",icon:BriefcaseBusiness},{label:"Shop",href:"/shop",icon:Store},{label:"Build a business",href:"/builder?type=business",icon:Hammer},{label:"Klin TV",href:"/tv",icon:Tv},{label:"Klin Social",href:"/social",icon:Users},{label:"Find a job",href:"/workforce?tab=find",icon:Search},{label:"Find employees",href:"/workforce?tab=hire",icon:Users},{label:"Account",href:"/account",icon:UserRound},{label:"Wallet & payment plans",href:"/wallet",icon:WalletCards},{label:"Notifications",href:"/notifications",icon:Bell},{label:"Settings",href:"/settings",icon:Settings}];
 export default function AppShell({userEmail,children}:{userEmail:string;children:ReactNode}){
  const pathname=usePathname();
  const [open,setOpen]=useState(false),[signingOut,setSigningOut]=useState(false),[error,setError]=useState(""),[name,setName]=useState("");
