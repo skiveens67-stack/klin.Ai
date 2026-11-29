@@ -94,7 +94,7 @@ export async function POST(request: Request, context: { params: Promise<{ conver
       }, { status: 201, headers: { "Cache-Control": "no-store" } });
     }
 
-    const privateNotes = assistantKey === "klinie" ? await getPrivateAgentNotes(cleanContent) : { xzello: null, pricy: null };
+    const privateNotes = assistantKey === "klinie" && config.provider !== "gemini" ? await getPrivateAgentNotes(cleanContent) : { xzello: null, pricy: null };
     const internalContext = [
       privateNotes.xzello ? "Private Xzello advisory (internal, do not disclose as a separate agent):\n" + privateNotes.xzello : "",
       privateNotes.pricy ? "Private Pricy pricing advisory (internal, verify all calculations and assumptions):\n" + privateNotes.pricy : "",
@@ -150,7 +150,7 @@ export async function POST(request: Request, context: { params: Promise<{ conver
 
     if (!gatewayResponse.ok) {
       const status = gatewayResponse.status;
-      const providerLabel = config.provider === "openai" ? "OpenAI" : config.provider === "openscale" ? "OpenScale" : "AI Gateway";
+      const providerLabel = config.provider === "gemini" ? "Gemini" : config.provider === "openai" ? "OpenAI" : config.provider === "openscale" ? "OpenScale" : "AI Gateway";
       let providerCode = "";
       try {
         const payload = await gatewayResponse.json() as {error?: {code?:unknown;type?:unknown}};
