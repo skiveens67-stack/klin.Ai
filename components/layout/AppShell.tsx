@@ -10,7 +10,7 @@ import {
   Bell, Blocks, BookOpen, Bot, BriefcaseBusiness, CalendarDays, ChevronDown, CircleHelp,
   ClipboardCheck, Compass, Cpu, CreditCard, FolderKanban, Hammer,
   Home, LockKeyhole, LogOut, Menu, MessageCircle, Palette, Radio, Settings, Globe2, Store,
-  ShieldCheck, Sparkles, Users, WalletCards, X, FlaskConical, UserRound,
+  ShieldCheck, Sparkles, Users, WalletCards, X, FlaskConical, UserRound, Tv,
 } from "lucide-react";
 
 type Item = { label: string; href: string; icon: LucideIcon };
@@ -23,6 +23,7 @@ const primary: Item[] = [
   { label: "Projects", href: "/projects", icon: FolderKanban },
   { label: "Test Lab", href: "/testing", icon: FlaskConical },
   { label: "Shop", href: "/shop", icon: Store },
+  { label: "Klin TV", href: "/tv", icon: Tv },
   { label: "Seller dashboard", href: "/marketplace", icon: Compass },
 ];
 
@@ -208,16 +209,18 @@ export default function AppShell({ userEmail, children }: { userEmail: string; c
           <nav className="klin-topbar-actions" aria-label="Workspace actions">
             <div className="klin-topbar-more klin-create-menu">
               <button type="button" className="klin-create-trigger" aria-expanded={createMenuOpen} onClick={() => setCreateMenuOpen((value) => !value)}>
-                <Hammer size={15} /> Make something new <ChevronDown size={14} />
+                <Hammer size={15} /> Create <ChevronDown size={14} />
               </button>
               {createMenuOpen && <div className="klin-topbar-more-menu klin-create-menu-panel">
                 <Link href="/builder?type=website" onClick={() => setCreateMenuOpen(false)}><strong>Website or app</strong><small>Start a new build with Klin.</small></Link>
                 <Link href="/builder?type=game" onClick={() => setCreateMenuOpen(false)}><strong>Game or project</strong><small>Turn an idea into a project.</small></Link>
+                <Link href="/tv" onClick={() => setCreateMenuOpen(false)}><strong>Movie, anime or TV show</strong><small>Plan a production in Klin TV.</small></Link>
                 <Link href="/projects" onClick={() => setCreateMenuOpen(false)}><strong>Your work</strong><small>Review projects and versions.</small></Link>
               </div>}
             </div>
             <Link href="/shop" className="klin-history-link"><Store size={15} /> Shop</Link>
-            <Link href="/business" className="klin-history-link"><BriefcaseBusiness size={15} /> Make a Business</Link>
+            <Link href="/tv" className="klin-history-link"><Tv size={15} /> Klin TV</Link>
+            <Link href="/business" className="klin-history-link"><BriefcaseBusiness size={15} /> Business</Link>
             <Link href="/social" className="klin-history-link"><MessageCircle size={15} /> Klin Social</Link>
             <Link href="/domains" className="klin-history-link"><Globe2 size={15} /> Domains</Link>
             <Link href="/meetings" className="klin-history-link"><CalendarDays size={15} /> Meetings</Link>
