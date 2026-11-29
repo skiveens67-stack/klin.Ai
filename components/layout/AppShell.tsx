@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import AccountAvatar from "@/components/account/AccountAvatar";
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
@@ -181,7 +182,7 @@ export default function AppShell({ userEmail, children }: { userEmail: string; c
             <Users size={17} /><span>Partner with Klin</span>
           </a>
           <div className="klin-account-card">
-            <div className="klin-account-avatar">{(accountProfile?.username || userEmail || "K").slice(0, 1).toUpperCase()}</div>
+            <div className="klin-account-avatar"><AccountAvatar fallback={accountProfile?.username || userEmail || "K"}/></div>
             <div className="klin-account-meta">
               <strong>{accountProfile?.username ? "@" + accountProfile.username : userEmail || "Klin account"}</strong>
               <span>{accountProfile?.account_number ? "Klin ID " + accountProfile.account_number : "Signed-in account"}</span>
