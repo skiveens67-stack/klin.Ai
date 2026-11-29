@@ -38,6 +38,12 @@ export async function POST(request:Request){
  if(write)return reply({error:"Could not confirm upload."},503);
  return reply({file:{id:f.id,name:f.name,mime:f.mime,size_bytes:f.size_bytes}});
  }
+ if(b.action==="preview"){
+ if(f.status!=="ready"||!["image/jpeg","image/png","image/webp","image/gif"].includes(f.mime))return reply({error:"Preview unavailable."},409);
+ const {data:signed,error:signError}=await storage.createSignedUrl(f.path,300);
+ if(signError||!signed)return reply({error:"Preview unavailable."},503);
+ return reply({url:signed.signedUrl});
+ }
  if(b.action==="download"){
  if(f.status!=="ready")return reply({error:"Upload not complete."},409);
  const {data:signed,error:signError}=await storage.createSignedUrl(f.path,60,{download:f.name});
