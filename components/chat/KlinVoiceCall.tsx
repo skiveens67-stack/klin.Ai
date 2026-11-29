@@ -8,8 +8,8 @@ export default function KlinVoiceCall({language,voice,onTurn,onEnd}:Props){
  const turn=useRef(onTurn);turn.current=onTurn;
  const actions=useRef<{mute:(v:boolean)=>void;interrupt:()=>void;resume:()=>void}>({mute:()=>{},interrupt:()=>{},resume:()=>{}});
  useEffect(()=>{
-  let alive=true,paused=false,busy=false,generation=0;let media:MediaStream|null=null,ctx:AudioContext|null=null,recorder:MediaRecorder|null=null,player:HTMLAudioElement|null=null,objectUrl="",timer=0,levelTimer=0,timeout=0;let controller:AbortController|null=null;let finishSpeech:(()=>void)|null=null;
-  function clearRecording(){window.clearInterval(levelTimer);window.clearTimeout(timer);levelTimer=0;timer=0;if(recorder&&recorder.state!=="inactive"){recorder.onstop=null;recorder.stop()}recorder=null;if(media)media.getAudioTracks().forEach(t=>t.enabled=false);}
+  let alive=true,paused=false,busy=false,generation=0;let media:MediaStream|null=null,ctx:AudioContext|null=null,recorder:MediaRecorder|null=null,player:HTMLAudioElement|null=null,objectUrl="",timer=0,levelTimer=0,timeout=0;let controller:AbortController|null=null;let audioSource:MediaStreamAudioSourceNode|null=null;let finishSpeech:(()=>void)|null=null;
+  function clearRecording(){audioSource?.disconnect();audioSource=null;window.clearInterval(levelTimer);window.clearTimeout(timer);levelTimer=0;timer=0;if(recorder&&recorder.state!=="inactive"){recorder.onstop=null;recorder.stop()}recorder=null;if(media)media.getAudioTracks().forEach(t=>t.enabled=false);}
   function stopSpeech(){window.clearTimeout(timeout);if(player){player.pause();player.src="";player=null;}if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl="";}if(typeof speechSynthesis!=="undefined")speechSynthesis.cancel();finishSpeech?.();finishSpeech=null;}
   async function speak(text:string,epoch:number){
    if(!alive||paused||epoch!==generation)return;
@@ -45,13 +45,13 @@ export default function KlinVoiceCall({language,voice,onTurn,onEnd}:Props){
    if(!alive||paused||busy||!media||!ctx)return;
    clearRecording();setPhase("listening");setError("");
    media.getAudioTracks().forEach(t=>t.enabled=true);const epoch=++generation;
-   const analyser=ctx.createAnalyser();analyser.fftSize=1024;const source=ctx.createMediaStreamSource(media);source.connect(analyser);
+   const analyser=ctx.createAnalyser();analyser.fftSize=1024;const source=ctx.createMediaStreamSource(media);audioSource=source;source.connect(analyser);
    const samples=new Float32Array(analyser.fftSize);let heard=false,first=0,lastSound=0;let voiceFrames=0;let chunks:Blob[]=[];const started=performance.now();
    const preferred=["audio/webm;codecs=opus","audio/mp4","audio/webm"].find(t=>MediaRecorder.isTypeSupported(t));
    let r:MediaRecorder;try{r=new MediaRecorder(media,preferred?{mimeType:preferred}:undefined)}catch{source.disconnect();paused=true;setPhase("paused");setError("Recording is not supported by this browser.");return;}recorder=r;
    r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
    function finish(send:boolean){
-    window.clearInterval(levelTimer);window.clearTimeout(timer);source.disconnect();if(r.state!=="inactive"){
+    window.clearInterval(levelTimer);window.clearTimeout(timer);source.disconnect();if(audioSource===source)audioSource=null;if(r.state!=="inactive"){
      r.onstop=()=>{if(recorder===r)recorder=null;media?.getAudioTracks().forEach(t=>t.enabled=false);if(!alive||paused||epoch!==generation)return;if(send){const b=new Blob(chunks,{type:r.mimeType||"audio/webm"});chunks=[];if(b.size)void handleAudio(b,epoch);else listen();}else{paused=true;setPhase("paused");setError("Voice call paused after silence. Tap Resume to continue.");}};
      r.stop();
     }
@@ -59,7 +59,7 @@ export default function KlinVoiceCall({language,voice,onTurn,onEnd}:Props){
    r.onerror=()=>{source.disconnect();clearRecording();paused=true;setPhase("paused");setError("Microphone recording failed.");};
    r.start(250);
    levelTimer=window.setInterval(()=>{
-    if(!alive||paused||epoch!==generation){source.disconnect();clearRecording();return;}
+    if(!alive||paused||epoch!==generation){clearRecording();return;}
     analyser.getFloatTimeDomainData(samples);let sum=0;for(const x of samples)sum+=x*x;const rms=Math.sqrt(sum/samples.length);const now=performance.now();
     if(rms>.018){voiceFrames++;if(voiceFrames>=3){if(!heard){heard=true;first=now;}lastSound=now;}}else voiceFrames=0;
     if(heard&&now-lastSound>1150&&now-first>250)finish(true);
@@ -70,9 +70,9 @@ export default function KlinVoiceCall({language,voice,onTurn,onEnd}:Props){
   actions.current={
    mute(v){paused=v;generation++;if(v){clearRecording();controller?.abort();stopSpeech();setPhase("muted");}else if(!busy){setError("");listen();}else{setPhase("thinking");}},
    interrupt(){if(busy){generation++;controller?.abort();stopSpeech();paused=true;setPhase("paused");setError("Reply interrupted. Tap Resume to speak.");}},
-   resume(){if(!alive||busy||!media||!ctx)return;paused=false;setMuted(false);setError("");void ctx.resume().then(()=>listen()).catch(()=>setError("Could not resume microphone."));}
+   resume(){if(!alive||busy||!media||!ctx){setError("End the call and try again if microphone access failed.");return;}paused=false;setMuted(false);setError("");void ctx.resume().then(()=>listen()).catch(()=>setError("Could not resume microphone."));}
   };
-  async function start(){try{if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"||typeof AudioContext==="undefined")throw Error("Voice calls require a supported browser.");media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(!alive){media.getTracks().forEach(t=>t.stop());return;}ctx=new AudioContext();await ctx.resume();if(!alive)return;listen();}catch(e){if(alive){paused=true;setPhase("paused");setError(e instanceof Error?e.message:"Microphone access failed.");}}}
+  async function start(){try{if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"||typeof AudioContext==="undefined")throw Error("Voice calls require a supported browser.");media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(!alive){media.getTracks().forEach(t=>t.stop());return;}media.getAudioTracks().forEach(t=>t.enabled=false);ctx=new AudioContext();await ctx.resume();if(!alive)return;listen();}catch(e){if(alive){paused=true;setPhase("paused");setError(e instanceof Error?e.message:"Microphone access failed.");}}}
   const hidden=()=>{if(document.hidden){paused=true;generation++;clearRecording();controller?.abort();stopSpeech();setPhase("paused");setError("Voice paused while the app is in the background.");}};
   document.addEventListener("visibilitychange",hidden);void start();
   return()=>{alive=false;generation++;document.removeEventListener("visibilitychange",hidden);controller?.abort();clearRecording();stopSpeech();media?.getTracks().forEach(t=>t.stop());void ctx?.close().catch(()=>{});};
