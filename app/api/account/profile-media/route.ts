@@ -26,7 +26,7 @@ export async function GET(){
 export async function POST(request:Request){
  if(!hasTrustedOrigin(request))return reply({error:"Untrusted origin."},403);
  try{const auth=await createSupabaseServerClient();const {data:{user},error}=await auth.auth.getUser();if(error||!user)return reply({error:"Sign in required."},401);
- const mime=(request.headers.get("content-type")??"").split(";")[0];if(!Object.hasOwn(types,mime))return reply({error:"Choose a JPG, PNG, WebP, MP4 or WebM file."},415);
+ const mime=(request.headers.get("content-type")??"").split(";")[0];if(!Object.prototype.hasOwnProperty.call(types,mime))return reply({error:"Choose a JPG, PNG, WebP, MP4 or WebM file."},415);
  const length=Number(request.headers.get("content-length"));if(length>max)return reply({error:"Profile media must be 3 MB or smaller."},413);
  if(!request.body)return reply({error:"Select a file."},400);
  const reader=request.body.getReader();const chunks:Uint8Array[]=[];let size=0;
