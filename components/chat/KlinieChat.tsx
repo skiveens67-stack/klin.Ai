@@ -19,6 +19,7 @@ type Conversation = {
 
 type ChatMessage = {
   id: string;
+  uiKey?:string;
   role: "user" | "assistant" | "system";
   content: string;
   status?: string;
@@ -39,6 +40,56 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
   const payload = await response.json().catch(() => ({})) as T & ApiError;
   if (!response.ok) throw new Error(payload.error || `Request failed (${response.status}).`);
   return payload;
+}
+
+type ChatStage="sending"|"reading"|"answering";
+type SendResult={message:ChatMessage;assistant?:{status?:string;detail?:string;message?:ChatMessage}};
+async function sendWithProgress(url:string,body:unknown,onStage:(stage:ChatStage)=>void):Promise<SendResult>{
+ const response=await fetch(url,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/x-ndjson"},body:JSON.stringify(body)});
+ if(!response.headers.get("content-type")?.includes("application/x-ndjson")){
+  const result=await response.json() as SendResult&ApiError;
+  if(!response.ok)throw Error(result.error||"Could not send message.");
+  return result;
+ }
+ if(!response.body)throw Error("No response received. Check chat history before retrying.");
+ const reader=response.body.getReader();const decoder=new TextDecoder();let buffer="";
+ function parse(line:string):SendResult|undefined{
+  if(!line.trim())return;
+  const event=JSON.parse(line) as {type?:string;stage?:ChatStage;status?:number;body?:SendResult&ApiError};
+  if(event.type==="progress"&&(event.stage==="reading"||event.stage==="answering"))onStage(event.stage);
+  if(event.type==="result"){
+   if(!event.body||!event.status||event.status>=400)throw Error(event.body?.error||"Could not send message.");
+   return event.body;
+  }
+ }
+ try{
+  while(true){
+   const chunk=await reader.read();buffer+=decoder.decode(chunk.value,{stream:!chunk.done});
+   let index:number;
+   while((index=buffer.indexOf("\n"))>=0){const line=buffer.slice(0,index);buffer=buffer.slice(index+1);const result=parse(line);if(result)return result;}
+   if(buffer.length>400000)throw Error("Response too large.");
+   if(chunk.done){const result=parse(buffer);if(result)return result;break;}
+  }
+  throw Error("Connection interrupted. Check chat history before retrying.");
+ }finally{try{await reader.cancel()}catch{/* stream already closed */}reader.releaseLock();}
+}
+function AnimatedReply({text,onGrow}:{text:string;onGrow:()=>void}){
+ const [shown,setShown]=useState(0);
+ useEffect(()=>{
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setShown(text.length);return;}
+  let frame=0;let start=0;let last=0;
+  const duration=Math.min(4500,Math.max(220,text.length*5));
+  function tick(now:number){
+   if(!start)start=now;
+   const progress=Math.min(1,(now-start)/duration);
+   const count=Math.ceil(progress*text.length);
+   if(count!==last){last=count;setShown(count);}
+   if(progress<1)frame=requestAnimationFrame(tick);
+  }
+  frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame);
+ },[text]);
+ useEffect(()=>{onGrow()},[shown,onGrow]);
+ return <p><span aria-hidden={shown<text.length}>{text.slice(0,shown)}</span>{shown<text.length&&<><span className="klin-chat-sr-only">{text}</span><span className="klin-reply-caret" aria-hidden="true"/></>}</p>
 }
 
 function newLocalId() {
@@ -63,6 +114,10 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [loadingConversation, setLoadingConversation] = useState(false);
   const [sending, setSending] = useState(false);
+  const [stage,setStage]=useState<ChatStage|null>(null);
+  const [animatedId,setAnimatedId]=useState<string|null>(null);
+  const sendLock=useRef(false);
+  const stickToBottom=useRef(true);
   const [creatingConversation, setCreatingConversation] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [showArchived, setShowArchived] = useState(false);
@@ -102,7 +157,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       const result = await api<ConversationResponse>(`/api/conversations/${id}`);
       setActiveId(id);
       setAttachments([]);
-      setMessages(result.messages ?? []);
+      setAnimatedId(null);stickToBottom.current=true;setMessages(result.messages ?? []);
       setMobileHistoryOpen(false);
     } catch (error) {
       setHistoryError(error instanceof Error ? error.message : "Could not open this conversation.");
@@ -115,11 +170,8 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     void loadHistory();
   }, [loadHistory]);
 
-  useEffect(() => {
-    if (messages.length > 0) {
-      bottomRef.current?.scrollIntoView({ block: "end", behavior: "smooth" });
-    }
-  }, [messages.length]);
+  const followReply=useCallback(()=>{if(stickToBottom.current&&scrollRef.current)scrollRef.current.scrollTop=scrollRef.current.scrollHeight;},[]);
+  useEffect(()=>{if(messages.length>0||stage)followReply()},[messages.length,stage,followReply]);
 
   const startConversation = async () => {
     if (creatingConversation) return;
@@ -133,7 +185,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       });
       setConversations((current) => [result.conversation, ...current.filter((item) => item.id !== result.conversation.id)]);
       setActiveId(result.conversation.id);
-      setAttachments([]);
+      setAnimatedId(null);setAttachments([]);
       setMessages([]);
       setMobileHistoryOpen(false);
       requestAnimationFrame(() => textareaRef.current?.focus());
@@ -186,49 +238,30 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   const sendMessage = async (event?: FormEvent) => {
     event?.preventDefault();
     const content = input.trim() || (attachments.length ? "Please review these attachments." : "");
-    if (!content || sending || uploading || uploadLock.current || loadingConversation) return;
+    if (!content || sendLock.current || sending || uploading || uploadLock.current || loadingConversation || creatingConversation) return;
+    sendLock.current=true;
     const sentFiles=[...attachments];
     setHistoryError("");
     setNotice("");
-    setSending(true);
-    let conversationId = activeId;
-
+    setSending(true);setStage("sending");setAnimatedId(null);stickToBottom.current=true;
+    let conversationId=activeId;
+    let acknowledged=false;
+    const optimistic:ChatMessage={id:newLocalId(),role:"user",content,status:"sending",metadata:{attachments:sentFiles},created_at:new Date().toISOString()};
+    setMessages(current=>[...current,optimistic]);
+    setInput("");setComposerHeight(24);setAttachments([]);
+    if(textareaRef.current)textareaRef.current.style.height="24px";
     try {
-      if (!conversationId) {
-        const created = await api<{ conversation: Conversation }>("/api/conversations", {
-          method: "POST",
-          body: JSON.stringify({ title: content.slice(0, 80) || "New conversation", assistant_key: assistantKey }),
-        });
-        conversationId = created.conversation.id;
-        setActiveId(conversationId);
-        setConversations((current) => [created.conversation, ...current]);
+      if(!conversationId){
+        const created=await api<{conversation:Conversation}>("/api/conversations",{method:"POST",body:JSON.stringify({title:content.slice(0,80)||"New conversation",assistant_key:assistantKey})});
+        conversationId=created.conversation.id;setActiveId(conversationId);setConversations(current=>[created.conversation,...current]);
       }
-
-      const optimistic: ChatMessage = {
-        id: newLocalId(),
-        role: "user",
-        content,
-        status: "sending",
-        metadata:{attachments:sentFiles},
-        created_at: new Date().toISOString(),
-      };
-      setMessages((current) => [...current, optimistic]);
-      setInput("");
-      setComposerHeight(24);
-      if (textareaRef.current) textareaRef.current.style.height = "24px";
-
-      const saved = await api<{
-        message: ChatMessage;
-        assistant?: { status?: string; detail?: string; message?: ChatMessage };
-      }>(`/api/conversations/${conversationId}/messages`, {
-        method: "POST",
-        body: JSON.stringify({ content, attachment_ids:sentFiles.map(f=>f.id) }),
+      const saved=await sendWithProgress(`/api/conversations/${conversationId}/messages`,{content,attachment_ids:sentFiles.map(f=>f.id)},next=>{
+        setStage(next);
+        if(next==="answering"){acknowledged=true;setMessages(current=>current.map(m=>m.id===optimistic.id?{...m,status:"complete"}:m));}
       });
-
-      setMessages((current) => [
-        ...current.map((message) => message.id === optimistic.id ? saved.message : message),
-        ...(saved.assistant?.message ? [saved.assistant.message] : []),
-      ]);
+      setStage(null);
+      if(saved.assistant?.message)setAnimatedId(saved.assistant.message.id);
+      setMessages(current=>[...current.map(m=>m.id===optimistic.id?{...saved.message,uiKey:optimistic.id}:m),...(saved.assistant?.message?[saved.assistant.message]:[])]);
       setAttachments([]);
       if (saved.assistant?.status === "not_connected" || saved.assistant?.status === "failed") {
         setNotice(saved.assistant.detail || "Your message was saved, but Klinie could not generate a reply.");
@@ -242,11 +275,9 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       });
     } catch (error) {
       setHistoryError(error instanceof Error ? error.message : "Message could not be saved.");
-      setMessages((current) => current.map((message) =>
-        message.status === "sending" ? { ...message, status: "failed" } : message,
-      ));
+      setMessages(current=>current.map(m=>m.id===optimistic.id?{...m,status:acknowledged?"complete":"unconfirmed"}:m));
     } finally {
-      setSending(false);
+      setStage(null);sendLock.current=false;setSending(false);
     }
   };
 
@@ -366,7 +397,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       <button className="klin-clean-history-filter" onClick={()=>{setShowArchived(v=>!v);void loadHistory(!showArchived)}}>{showArchived?"Show recent chats":"Archived chats"}</button>
       <div className="klin-clean-history-list">{loadingHistory?<p>Loading…</p>:conversations.length===0?<p>No chats yet.</p>:conversations.map(t=><div className="klin-clean-history-row" key={t.id}><button className="klin-clean-history-title" disabled={sending||loadingConversation||uploading} onClick={()=>void openConversation(t.id)}><MessageSquare size={16}/><span>{t.title||"New conversation"}</span></button><button className="klin-clean-icon" disabled={sending||loadingConversation||uploading} aria-label={showArchived?"Restore chat":"Archive chat"} onClick={()=>void archiveConversation(t)}>{showArchived?<RefreshCw size={15}/>:<Archive size={15}/>}</button></div>)}</div>
     </aside></>}
-    <div className="klin-clean-chat-scroll" ref={scrollRef}>
+    <div className="klin-clean-chat-scroll" ref={scrollRef} onScroll={e=>{const node=e.currentTarget;stickToBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<100;}}>
       {loadingConversation?<div className="klin-clean-chat-loading" role="status">Opening chat…</div>:visibleMessages.length===0?
         <div className="klin-clean-welcome">
           <div className="klin-clean-welcome-spacer"/>
@@ -375,7 +406,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
             {!loadingHistory&&conversations.length>0&&<button onClick={()=>setMobileHistoryOpen(true)}><Archive size={17}/><span>Continue a recent chat</span></button>}
           </div>
         </div>:
-        <div className="klin-clean-messages">{visibleMessages.map(m=><article key={m.id} className={"klin-clean-message "+(m.role==="user"?"user":"assistant")}><div>{m.role!=="user"&&<strong>{assistantName}</strong>}<p>{m.content}</p>{Array.isArray(m.metadata?.attachments)&&<div className="klin-chat-attachments">{m.metadata.attachments.filter(f=>f&&validFileId(f.id)&&typeof f.name==="string").slice(0,5).map(f=><button key={f.id} type="button" onClick={()=>void downloadFile(f)} className="klin-chat-file-chip"><span>{f.name}</span><small>{(Number(f.size_bytes)/1048576).toFixed(2)} MB · Download</small></button>)}</div>}<div className="klin-clean-message-meta"><small>{m.status==="failed"?"Not saved":formatTime(m.created_at)}</small>{m.role==="assistant"&&<button onClick={()=>void speakMessage(m)} disabled={Boolean(speakingId)} aria-label="Read response aloud"><Volume2 size={15}/>{speakingId===m.id?"Playing…":"Listen"}</button>}</div></div></article>)}<div ref={bottomRef}/></div>}
+        <div className="klin-clean-messages">{visibleMessages.map(m=><article key={m.uiKey||m.id} className={"klin-clean-message "+(m.role==="user"?"user":"assistant")+(m.status==="sending"?" klin-message-arriving":"")+(m.id===animatedId?" klin-message-arriving":"")}><div>{m.role!=="user"&&<strong>{assistantName}</strong>}{m.id===animatedId&&m.role==="assistant"?<AnimatedReply text={m.content} onGrow={followReply}/>:<p>{m.content}</p>}{Array.isArray(m.metadata?.attachments)&&<div className="klin-chat-attachments">{m.metadata.attachments.filter(f=>f&&validFileId(f.id)&&typeof f.name==="string").slice(0,5).map(f=><button key={f.id} type="button" onClick={()=>void downloadFile(f)} className="klin-chat-file-chip"><span>{f.name}</span><small>{(Number(f.size_bytes)/1048576).toFixed(2)} MB · Download</small></button>)}</div>}<div className="klin-clean-message-meta"><small>{m.status==="sending"?"Sending…":m.status==="unconfirmed"?"Delivery unconfirmed":m.status==="failed"?"Not saved":formatTime(m.created_at)}</small>{m.role==="assistant"&&<button onClick={()=>void speakMessage(m)} disabled={Boolean(speakingId)} aria-label="Read response aloud"><Volume2 size={15}/>{speakingId===m.id?"Playing…":"Listen"}</button>}</div></div></article>)}{stage&&<div className="klin-chat-progress" role="status" aria-live="polite"><div className="klin-chat-progress-dots" aria-hidden="true"><i/><i/><i/></div><span>{stage==="sending"?"Sending message…":stage==="reading"?"Reading message…":"Answering your question…"}</span></div>}<div ref={bottomRef}/></div>}
     </div>
     <div className="klin-clean-composer-area">
       {(notice||historyError)&&<p className="klin-clean-chat-notice" role="status">{historyError||notice}</p>}
@@ -386,7 +417,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
         <button type="button" className="klin-clean-attach" title="Attach files (up to 25 MB each)" aria-label="Attach files" disabled={uploading||sending||attachments.length>=CHAT_FILE_COUNT} onClick={()=>fileInput.current?.click()}><Plus size={22}/></button>
         <textarea ref={textareaRef} value={input} onChange={e=>onInputChange(e.target.value)} onKeyDown={onComposerKeyDown} placeholder={`Ask ${assistantName}`} rows={1} style={{height:composerHeight}} aria-label={`Message ${assistantName}`}/>
         <button type="button" className={"klin-clean-voice"+(recording?" recording":"")} disabled={transcribing||sending} onClick={()=>void toggleRecording()} aria-label={recording?"Stop recording":"Record voice message"}>{transcribing?<RefreshCw size={20}/>:recording?<Square size={20}/>:<Mic size={21}/>}</button>
-        <button className="klin-clean-send" type="submit" disabled={(!input.trim()&&!attachments.length)||sending||loadingConversation||uploading} aria-label="Send message">{sending?<RefreshCw size={20}/>:<Send size={20}/>}</button>
+        <button className="klin-clean-send" type="submit" disabled={(!input.trim()&&!attachments.length)||sending||loadingConversation||uploading} aria-label="Send message">{sending?<RefreshCw className="klin-send-spinning" size={20}/>:<Send size={20}/>}</button>
       </form>
       <p className="klin-clean-disclaimer">{assistantName} can make mistakes. Check important information.</p>
     </div>
