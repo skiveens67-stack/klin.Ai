@@ -1,4 +1,5 @@
 "use client";
+import { passwordProblem } from "@/lib/password-policy";
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -166,10 +167,7 @@ export default function SettingsPanel({ email }: { email: string }) {
       setError("Enter your current password to confirm this change.");
       return;
     }
-    if (password.length < 8 || password.length > 128) {
-      setError("Use a password between 8 and 128 characters.");
-      return;
-    }
+    const problem = passwordProblem(password); if (problem) { setError(problem); return; }
     if (password !== confirmPassword) {
       setError("The passwords do not match.");
       return;
@@ -283,15 +281,15 @@ export default function SettingsPanel({ email }: { email: string }) {
         )}
       </section>
       <section className="settings-card" id="security">
-        <div className="settings-card-heading"><KeyRound size={18} /><div><h2>Change password</h2><p>Verify your current password before choosing a new one.</p></div></div>
+        <div className="settings-card-heading"><KeyRound size={18} /><div><h2>Change password</h2><p>Verify your current password and choose a unique passphrase of at least 15 characters.</p></div></div>
         {!passwordChallengeId ? (
           <form className="settings-form" onSubmit={updatePassword}>
             <label htmlFor="current-password">Current password</label>
             <input id="current-password" type="password" autoComplete="current-password" maxLength={128} required value={currentPassword} onChange={(event) => setCurrentPassword(event.target.value)} />
             <label htmlFor="new-password">New password</label>
-            <input id="new-password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} />
+            <input id="new-password" type="password" autoComplete="new-password" minLength={15} maxLength={128} required value={password} onChange={(event) => setPassword(event.target.value)} />
             <label htmlFor="confirm-password">Confirm new password</label>
-            <input id="confirm-password" type="password" autoComplete="new-password" minLength={8} maxLength={128} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
+            <input id="confirm-password" type="password" autoComplete="new-password" minLength={15} maxLength={128} required value={confirmPassword} onChange={(event) => setConfirmPassword(event.target.value)} />
             <small className="settings-help">Klin sends a one-time code to your verified security email. Your new password is not saved or sent to the server until you enter that code.</small>
             {error && <p className="settings-error" role="alert">{error}</p>}
             {status && <p className="settings-success" role="status">{status}</p>}
