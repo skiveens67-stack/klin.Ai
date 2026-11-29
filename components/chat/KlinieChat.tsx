@@ -47,8 +47,8 @@ async function api<T>(url: string, init?: RequestInit): Promise<T> {
 
 type ChatStage="sending"|"reading"|"answering"|"searching"|"youtube"|"researching";
 type SendResult={message:ChatMessage;assistant?:{status?:string;detail?:string;message?:ChatMessage}};
-async function sendWithProgress(url:string,body:unknown,onStage:(stage:ChatStage)=>void):Promise<SendResult>{
- const response=await fetch(url,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/x-ndjson"},body:JSON.stringify(body)});
+async function sendWithProgress(url:string,body:unknown,onStage:(stage:ChatStage)=>void,signal?:AbortSignal):Promise<SendResult>{
+ const response=await fetch(url,{method:"POST",credentials:"same-origin",cache:"no-store",headers:{"Content-Type":"application/json","Accept":"application/x-ndjson"},body:JSON.stringify(body),signal});
  if(!response.headers.get("content-type")?.includes("application/x-ndjson")){
   const result=await response.json() as SendResult&ApiError;
   if(!response.ok)throw Error(result.error||"Could not send message.");
@@ -126,6 +126,8 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   const [stage,setStage]=useState<ChatStage|null>(null);
   const [animatedId,setAnimatedId]=useState<string|null>(null);
   const sendLock=useRef(false);
+  const stopRef=useRef<AbortController|null>(null);
+  const [thinking,setThinking]=useState<"minimal"|"medium"|"high">("minimal");
   const stickToBottom=useRef(true);
   const [creatingConversation, setCreatingConversation] = useState(false);
   const [historyError, setHistoryError] = useState("");
@@ -260,7 +262,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     event?.preventDefault();
     const content = override?override.text.trim():input.trim() || (attachments.length ? "Please review these attachments." : "");
     if (!content || sendLock.current || sending || uploading || uploadLock.current || loadingConversation || creatingConversation) return null;
-    sendLock.current=true;
+    sendLock.current=true;const stop=new AbortController();stopRef.current=stop;
     const sentFiles=override?.files??[...attachments];
     setHistoryError("");
     setNotice("");
@@ -276,10 +278,10 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
         const created=await api<{conversation:Conversation}>("/api/conversations",{method:"POST",body:JSON.stringify({title:content.slice(0,80)||"New conversation",assistant_key:assistantKey})});
         conversationId=created.conversation.id;setActiveId(conversationId);setConversations(current=>[created.conversation,...current]);
       }
-      const saved=await sendWithProgress(`/api/conversations/${conversationId}/messages`,{content,attachment_ids:sentFiles.map(f=>f.id),request_id:optimistic.id,language,reply_length:override?.voice?"short":replyLength,research:override?.voice?null:research,export_type:override?.voice?null:format},next=>{
+      const saved=await sendWithProgress(`/api/conversations/${conversationId}/messages`,{content,attachment_ids:sentFiles.map(f=>f.id),request_id:optimistic.id,language,reply_length:override?.voice?"short":replyLength,thinking:override?.voice?"minimal":thinking,research:override?.voice?null:research,export_type:override?.voice?null:format},next=>{
         setStage(next);
         if(next==="answering"){acknowledged=true;setMessages(current=>current.map(m=>m.id===optimistic.id?{...m,status:"complete"}:m));}
-      });
+      },stop.signal);
       setStage(null);
       if(saved.assistant?.message)setAnimatedId(saved.assistant.message.id);
       setMessages(current=>[...current.map(m=>m.id===optimistic.id?{...saved.message,uiKey:optimistic.id}:m),...(saved.assistant?.message?[saved.assistant.message]:[])]);
@@ -296,12 +298,12 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       });
       return saved.assistant?.status==="complete"?saved.assistant.message?.content??null:null;
     } catch (error) {
-      setHistoryError(error instanceof Error ? error.message : "Message delivery could not be confirmed.");
+      setHistoryError(stop.signal.aborted?"Response stopped. Check history if a reply finished before cancellation.":error instanceof Error ? error.message : "Message delivery could not be confirmed.");
       if(!acknowledged){setInput(content);setAttachments(sentFiles); }
       setMessages(current=>current.map(m=>m.id===optimistic.id?{...m,status:acknowledged?"complete":"unconfirmed"}:m));
       return null;
     } finally {
-      setStage(null);sendLock.current=false;setSending(false);void refreshBalance();
+      setStage(null);stopRef.current=null;sendLock.current=false;setSending(false);void refreshBalance();
     }
   };
 
@@ -435,7 +437,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       <div className="klin-clean-history-list">{loadingHistory?<p>Loading…</p>:conversations.length===0?<p>No chats yet.</p>:conversations.map(t=><div className="klin-clean-history-row" key={t.id}><button className="klin-clean-history-title" disabled={sending||loadingConversation||uploading} onClick={()=>void openConversation(t.id)}><MessageSquare size={16}/><span>{t.title||"New conversation"}</span></button><button className="klin-clean-icon" disabled={sending||loadingConversation||uploading} aria-label={showArchived?"Restore chat":"Archive chat"} onClick={()=>void archiveConversation(t)}>{showArchived?<RefreshCw size={15}/>:<Archive size={15}/>}</button></div>)}</div>
     </aside></>}
     <div className="klin-chat-utility"><a href="/wallet" title="Open Wallet">{chatBalance===null?"Wallet":chatBalance.toFixed(1)+" chat Gems"} <small>· 0.7 / message</small></a><button type="button" aria-label="Voice and language settings" onClick={()=>setPrefsOpen(v=>!v)}><Settings2 size={18}/></button></div>
-    {prefsOpen&&<section className="klin-chat-preferences" aria-label="Chat settings"><div className="klin-chat-preferences-heading"><strong>Chat settings</strong><button onClick={()=>setPrefsOpen(false)} aria-label="Close settings"><X size={18}/></button></div><label>Language<select value={language} onChange={e=>savePrefs(e.target.value,voice,replyLength)}>{LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.label}</option>)}</select></label><label>Voice<select value={voice} onChange={e=>savePrefs(language,e.target.value,replyLength)}>{VOICES.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select></label><label>Reply length<select value={replyLength} onChange={e=>savePrefs(language,voice,e.target.value)}><option value="short">Short</option><option value="balanced">Balanced</option><option value="detailed">Detailed</option></select></label><small>Preferences are saved on this device.</small></section>}
+    {prefsOpen&&<section className="klin-chat-preferences" aria-label="Chat settings"><div className="klin-chat-preferences-heading"><strong>Chat settings</strong><button onClick={()=>setPrefsOpen(false)} aria-label="Close settings"><X size={18}/></button></div><label>Language<select value={language} onChange={e=>savePrefs(e.target.value,voice,replyLength)}>{LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.label}</option>)}</select></label><label>Voice<select value={voice} onChange={e=>savePrefs(language,e.target.value,replyLength)}>{VOICES.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select></label><label>Reply length<select value={replyLength} onChange={e=>savePrefs(language,voice,e.target.value)}><option value="short">Short</option><option value="balanced">Balanced</option><option value="detailed">Detailed</option></select></label><label>Thinking level<select value={thinking} onChange={e=>setThinking(e.target.value as "minimal"|"medium"|"high")}><option value="minimal">Instant</option><option value="medium">Medium</option><option value="high">High</option></select></label><small>Voice, language and length are saved on this device.</small></section>}
     {callMode&&<KlinVoiceCall language={language} voice={voice} onTurn={text=>sendMessage(undefined,{text,files:[],voice:true})} onEnd={()=>setCallMode(false)}/>}
     <div className="klin-clean-chat-scroll" ref={scrollRef} onScroll={e=>{const node=e.currentTarget;stickToBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<100;}}>
       {loadingConversation?<div className="klin-clean-chat-loading" role="status">Opening chat…</div>:visibleMessages.length===0?
@@ -461,7 +463,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
         <button type="button" className="klin-clean-attach" title="Chat tools" aria-label="Open chat tools" aria-expanded={toolsOpen} disabled={uploading||sending} onClick={()=>setToolsOpen(v=>!v)}><Plus size={22}/></button>
         <textarea ref={textareaRef} value={input} onChange={e=>onInputChange(e.target.value)} onKeyDown={onComposerKeyDown} placeholder={`Ask ${assistantName}`} rows={1} style={{height:composerHeight}} aria-label={`Message ${assistantName}`}/>
         <button type="button" className={"klin-clean-voice"+(recording?" recording":"")} disabled={transcribing||sending||Boolean(speakingId)} onClick={()=>void toggleRecording()} aria-label={recording?"Stop recording":"Record voice message"}>{transcribing?<RefreshCw size={20}/>:recording?<Square size={20}/>:<Mic size={21}/>}</button>
-        {!input.trim()&&!attachments.length&&!sending?<button type="button" className="klin-clean-send" onClick={startCall} disabled={recording||transcribing||uploading||Boolean(speakingId)} aria-label="Start voice call"><Phone size={20}/></button>:<button className="klin-clean-send" type="submit" disabled={(!input.trim()&&!attachments.length)||sending||loadingConversation||uploading} aria-label="Send message">{sending?<RefreshCw className="klin-send-spinning" size={20}/>:<Send size={20}/>}</button>}
+        {sending?<button type="button" className="klin-clean-send" onClick={()=>stopRef.current?.abort()} aria-label="Stop response"><Square size={18}/></button>:!input.trim()&&!attachments.length?<button type="button" className="klin-clean-send" onClick={startCall} disabled={recording||transcribing||uploading||Boolean(speakingId)} aria-label="Start voice call"><Phone size={20}/></button>:<button className="klin-clean-send" type="submit" disabled={(!input.trim()&&!attachments.length)||sending||loadingConversation||uploading} aria-label="Send message">{sending?<RefreshCw className="klin-send-spinning" size={20}/>:<Send size={20}/>}</button>}
       </form>
       <p className="klin-clean-disclaimer">{assistantName} can make mistakes. Check important information.</p>
     </div>
