@@ -5,6 +5,12 @@ import {hasTrustedOrigin,readLimitedJson} from "@/lib/request-security";
 import {CHAT_FILE_BUCKET,CHAT_FILE_MAX,cleanFileName,fileMime,validFileId} from "@/lib/chat-files";
 export const dynamic="force-dynamic";
 const reply=(body:Record<string,unknown>,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"no-store"}});
+export async function GET(){
+ try{const auth=await createSupabaseServerClient();const {data:{user},error}=await auth.auth.getUser();if(error||!user)return reply({error:"Sign in required."},401);
+ const db=createSupabaseAdminClient();const {data,error:readError}=await db.from("klin_chat_files").select("id,name,mime,size_bytes,status,created_at").eq("user_id",user.id).neq("status","deleted").order("created_at",{ascending:false}).limit(10);
+ if(readError)return reply({error:"Could not load files."},503);return reply({files:data??[]});
+ }catch{return reply({error:"File service unavailable."},503);}
+}
 export async function POST(request:Request){
  if(!hasTrustedOrigin(request))return reply({error:"Untrusted request origin."},403);
  try{
@@ -40,7 +46,7 @@ export async function POST(request:Request){
  }
  if(b.action==="delete"){
  // Keep pending reservations for the lifetime of any outstanding upload token.
- if(f.status==="uploading"&&Date.now()-new Date(f.created_at).getTime()<7200000)return reply({error:"Incomplete uploads can be removed after the upload link expires."},409);
+ if(Date.now()-new Date(f.created_at).getTime()<7200000)return reply({error:"Files can be permanently deleted after their upload link expires (up to two hours)."},409);
  const {error:removeError}=await storage.remove([f.path]);if(removeError)return reply({error:"Could not remove file."},503);
  const {error:write}=await db.from("klin_chat_files").update({status:"deleted"}).eq("id",f.id).eq("user_id",user.id);
  if(write)return reply({error:"Could not update file status."},503);
