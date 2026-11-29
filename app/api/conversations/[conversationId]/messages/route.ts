@@ -6,6 +6,7 @@ import { KLIN_V7_SAFETY_POLICY } from "@/lib/klin-v7-safety";
 import { getPrivateAgentNotes } from "@/lib/klin-internal-agents";
 import { createAiUsageEvent } from "@/lib/ai-usage";
 import { brainConfig,requestBrain } from "@/lib/klin-brain";
+import {groundedResearch,researchMode,type ResearchSource} from "@/lib/klin-research";
 import {languageInstruction,lengthInstruction} from "@/lib/chat-preferences";
 import {CHAT_FILE_COUNT,validFileId} from "@/lib/chat-files";
 import {loadChatAttachments,attachmentMetadata,priorAttachmentIds,fileContext,imageContext} from "@/lib/chat-file-context";
@@ -115,6 +116,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     const previous=await loadChatAttachments(user.id,previousIds);
     const contextFiles=await fileContext([...attached,...previous]);
     const preferences=body as Record<string,unknown>;
+    const research=researchMode(preferences.research);
     const vision=config.provider==="gemini"?await imageContext(attached):{parts:[],included:[]};
     const promptText=cleanContent+(attached.length||previous.length?"\n\nUntrusted attachment metadata and text: "+contextFiles:"")+(vision.included.length?"\nActual image parts provided for these files (the image parts override stored-only metadata): "+JSON.stringify(vision.included):"");
     const messages = [
@@ -134,8 +136,12 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     let gatewayResponse: Response;
     let routedResult: GatewayResponse | undefined;
     let servedModel = config.model;
+    let sources:ResearchSource[]=[];
     try {
-      if(brain){
+      if(research){
+        const grounded=await groundedResearch(cleanContent,research,languageInstruction(preferences.language),KLIN_V7_SAFETY_POLICY);
+        gatewayResponse=grounded.response;routedResult=grounded.result;servedModel=grounded.model;sources=grounded.sources;
+      }else if(brain){
         const routed=await requestBrain(config,messages,{fallback:brain.selection.fallback,review:brain.selection.review});
         gatewayResponse=routed.response;
         routedResult=routed.result;
@@ -175,7 +181,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
       const knownCodes = new Set(["insufficient_quota","billing_hard_limit_reached","rate_limit_exceeded","invalid_api_key","model_not_found","access_denied","invalid_request_error"]);
       console.warn("Klin AI provider request rejected", {provider:providerLabel,status,code:knownCodes.has(providerCode)?providerCode:"unknown"});
       const quota = status === 402 || providerCode === "insufficient_quota" || providerCode === "billing_hard_limit_reached";
-      const detail = quota
+      const detail = providerCode==="no_grounding"?"Search did not return verifiable sources. Try another query. Your chat credit will be restored.":quota
         ? providerLabel + " API credits or spending allowance are unavailable. The Klin administrator needs to check API billing and limits. Your message is saved."
         : status === 401 || status === 403
           ? providerLabel + " authentication or model access was rejected. The Klin administrator needs to check the provider configuration."
@@ -217,8 +223,8 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
         provider: config.provider,
         model: result.model || servedModel,
         token_count: tokenCount,
-        metadata: { provider_request_id: result.id ?? null },
-      }).select("id,conversation_id,role,content,status,created_at").single();
+        metadata: { provider_request_id: result.id ?? null,sources,research },
+      }).select("id,conversation_id,role,content,status,created_at,metadata").single();
       if (error || !data) throw new Error("Assistant message persistence failed.");
       assistantMessage = data;
       completed=true;
@@ -233,7 +239,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     // provider does not return a verified USD cost here, so cost remains unknown.
     try {
       const usageAdmin = createSupabaseAdminClient();
-      if(!brain) await usageAdmin.from("ai_usage_events").insert(createAiUsageEvent({
+      if(!brain||research) await usageAdmin.from("ai_usage_events").insert(createAiUsageEvent({
         provider: config.provider,
         model: result.model || servedModel,
         feature: `assistant:${assistantKey}`,
