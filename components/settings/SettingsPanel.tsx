@@ -1,4 +1,5 @@
 "use client";
+import ProfileMediaEditor from "@/components/settings/ProfileMediaEditor";
 import { passwordProblem } from "@/lib/password-policy";
 
 import { useEffect, useState } from "react";
@@ -74,7 +75,6 @@ export default function SettingsPanel({ email }: { email: string }) {
           full_name: profile.full_name,
           username: profile.username,
           display_name: profile.display_name,
-          avatar_url: profile.avatar_url || null,
           bio: profile.bio || null,
         }),
       });
@@ -226,6 +226,7 @@ export default function SettingsPanel({ email }: { email: string }) {
 
   return (
     <main className="settings-page">
+      <ProfileMediaEditor/>
       <div className="settings-heading">
         <div className="settings-eyebrow">KLIN WORKSPACE</div>
         <h1>Settings</h1>
