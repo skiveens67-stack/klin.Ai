@@ -38,6 +38,9 @@ export async function POST(request: Request) {
     const supabase = await createSupabaseServerClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    const { data: seller, error: sellerError } = await supabase.from("klin_seller_profiles").select("business_status,identity_status").eq("user_id",user.id).maybeSingle();
+    if (sellerError) return NextResponse.json({ error: "Seller eligibility is unavailable." }, { status: 503 });
+    if (seller?.business_status !== "verified" || seller?.identity_status !== "verified_adult") return NextResponse.json({ error: "Complete business approval and verified adult ID and selfie checks before creating listings." }, { status: 403 });
     const { data, error } = await supabase.from("marketplace_listings")
       .insert({ project_id: input.project_id, seller_user_id: user.id, listing_type: input.listing_type, price_minor: input.listing_type === "fixed_price" ? price : null, status: "draft" })
       .select("id,project_id,listing_type,price_minor,currency,status,creator_share_bps,platform_share_bps,charity_share_bps,created_at").single();
