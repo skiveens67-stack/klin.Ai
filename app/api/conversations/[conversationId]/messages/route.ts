@@ -8,6 +8,7 @@ import { createAiUsageEvent } from "@/lib/ai-usage";
 import { brainConfig,requestBrain } from "@/lib/klin-brain";
 import {exportKind} from "@/lib/chat-export";
 import {groundedResearch,researchMode,automaticResearch,type ResearchSource} from "@/lib/klin-research";
+import {parseMessageDraft} from "@/lib/klin-message-draft";
 import {accountIntent} from "@/lib/klin-account-intent";
 import {ownAccountAnswer} from "@/lib/klin-account-context";
 import {languageInstruction,lengthInstruction} from "@/lib/chat-preferences";
@@ -57,7 +58,8 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     if(attached.length!==ids.length)return NextResponse.json({error:"One or more attachments are unavailable. Upload them again."},{status:400});
     progress?.("reading");
     const cleanContent = content.trim();
-    const accountSection=accountIntent(cleanContent);
+    const messageDraft=parseMessageDraft(cleanContent);
+    const accountSection=messageDraft?null:accountIntent(cleanContent);
     const { data: priorMessages, error: historyError } = await supabase.from("messages")
       .select("role,content,metadata").eq("conversation_id", conversationId).eq("user_id", user.id)
       .in("role", ["user", "assistant"]).order("created_at", { ascending: false }).limit(20);
@@ -67,7 +69,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     const messageId=validFileId(requestId)?requestId:crypto.randomUUID();
     const {error:grantError}=await createSupabaseAdminClient().rpc("klin_claim_free_gems",{p_user:user.id});
     if(grantError)return NextResponse.json({error:"Unable to refresh free plan credits. Try again."},{status:503});
-    const {data:message,error:insertError}=await createSupabaseAdminClient().rpc("klin_charge_chat_message",{p_user:user.id,p_conversation:conversationId,p_id:messageId,p_content:cleanContent,p_metadata:{attachments:attachmentMetadata(attached),...(accountSection?{account_lookup:true}:{})}});
+    const {data:message,error:insertError}=await createSupabaseAdminClient().rpc("klin_charge_chat_message",{p_user:user.id,p_conversation:conversationId,p_id:messageId,p_content:cleanContent,p_metadata:{attachments:attachmentMetadata(attached),...(accountSection||messageDraft?{account_lookup:true}:{})}});
     if(insertError||!message){
       const detail=insertError?.message||"";
       if(/insufficient/i.test(detail))return NextResponse.json({error:"Not enough Gems. Each message costs 0.7 Gems. Open Wallet to add credits."},{status:402});
@@ -83,6 +85,12 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
 
     // Account lookups are answered locally from the authenticated user's records.
     // Never forward account records to web search or an external model.
+    if(messageDraft){
+      progress?.("answering");
+      const {data:saved,error}=await createSupabaseAdminClient().from("messages").insert({conversation_id:conversationId,user_id:user.id,role:"assistant",content:"Review the recipient and message below. Nothing has been sent.",status:"complete",provider:"klin-draft",metadata:{account_lookup:true,message_draft:messageDraft}}).select("id,conversation_id,role,content,status,created_at,metadata").single();
+      if(error||!saved)throw Error("Unable to save draft");completed=true;
+      return NextResponse.json({message,assistant:{status:"complete",message:saved}},{status:201,headers:{"Cache-Control":"no-store"}});
+    }
     if(accountSection){
       progress?.("answering");
       try{
