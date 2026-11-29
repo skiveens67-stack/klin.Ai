@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Image from "next/image";
+import Link from "next/link";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FileImage, FilePlus2, RefreshCw } from "lucide-react";
 
@@ -151,7 +152,7 @@ export default function MediaLibrary() {
 
       <section className="module-card">
         <div className="module-card-title"><span className="module-count">COMING SOON</span><h2>AI Video Creator</h2></div>
-        <p className="offline-drafts-copy">Video generation is being prepared for Klin early access. Video creation stays unavailable until a video provider, pricing controls and safety checks are connected.</p>
+        <p className="offline-drafts-copy">Video generation is being prepared for Klin early access. Video creation stays unavailable until a video provider, pricing controls and safety checks are connected.</p><Link className="klin-guide-primary" href="/tv">Open Klin TV</Link>
       </section>
 
 
