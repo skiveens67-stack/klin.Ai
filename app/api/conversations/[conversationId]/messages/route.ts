@@ -62,6 +62,8 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
 
     const requestId=(body as Record<string,unknown>).request_id;
     const messageId=validFileId(requestId)?requestId:crypto.randomUUID();
+    const {error:grantError}=await createSupabaseAdminClient().rpc("klin_claim_free_gems",{p_user:user.id});
+    if(grantError)return NextResponse.json({error:"Unable to refresh free plan credits. Try again."},{status:503});
     const {data:message,error:insertError}=await createSupabaseAdminClient().rpc("klin_charge_chat_message",{p_user:user.id,p_conversation:conversationId,p_id:messageId,p_content:cleanContent,p_metadata:{attachments:attachmentMetadata(attached)}});
     if(insertError||!message){
       const detail=insertError?.message||"";
