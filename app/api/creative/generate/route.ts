@@ -1,3 +1,4 @@
+import {refreshPlanGems} from "@/lib/klin-plan-gems";
 import {NextResponse} from "next/server";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
@@ -21,7 +22,7 @@ export async function POST(request:Request){
  const kind=b.kind as "image"|"video";const own=b.own;const key=own?request.headers.get("x-gemini-api-key")?.trim():shared()?process.env.GEMINI_API_KEY?.trim():undefined;
  if(!key||key.length<20||key.length>256||/\s/.test(key))return reply({error:own?"Enter your Gemini key.":"Klin shared image/video access is not enabled yet. Use your own Gemini key or contact support."},503);
  db=createSupabaseAdminClient();userId=user.id;
- const grant=await db.rpc("klin_claim_free_gems",{p_user:user.id});if(grant.error)return reply({error:"Could not refresh Gems."},503);
+ const grant=await refreshPlanGems(user);if(grant.error)return reply({error:"Could not refresh Gems."},503);
  const {data:cost,error}=await db.rpc("klin_reserve_media",{p_user:user.id,p_id:b.id,p_kind:kind,p_own:own});if(error){const m=error.message??"";return reply({error:/insufficient/i.test(m)?"Not enough wallet Gems.":/limit|pending|duplicate/i.test(m)?m:"Could not reserve Gems."},/insufficient/i.test(m)?402:/limit|pending|duplicate/i.test(m)?429:503);}
  id=b.id;
  const model=kind==="image"?"gemini-3.1-flash-image":"gemini-omni-1.2-flash";
