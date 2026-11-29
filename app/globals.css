@@ -2168,3 +2168,21 @@ body {
     white-space: nowrap;
   }
 }
+
+/* Single-row desktop workspace bar; additional tools stay in the sidebar. */
+@media (min-width:701px) {
+ .klin-topbar { display:flex !important; flex-wrap:nowrap !important; align-items:center; gap:12px; height:auto !important; min-height:58px; }
+ .klin-topbar-left { flex:0 0 auto; min-width:0; }
+ .klin-topbar-actions { display:flex !important; flex:1 1 auto; min-width:0; flex-wrap:nowrap !important; justify-content:flex-end; gap:8px; white-space:nowrap; }
+ .klin-topbar-actions .klin-history-link { display:inline-flex !important; flex:0 0 auto; white-space:nowrap; }
+}
+@media (min-width:701px) and (max-width:1250px) {
+ .klin-topbar-actions .klin-history-link { padding:0 7px; font-size:11px; }
+ .klin-topbar-actions { gap:5px; justify-content:flex-start; }
+ .klin-topbar-actions .klin-create-trigger { font-size:10px; padding:0 7px; }
+}
+.klin-shop-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;}
+.klin-shop-card {border:1px solid #29456c;border-radius:16px;padding:18px;background:#101e30;display:grid;gap:10px;color:#eaf2ff;}
+.klin-shop-card h2 {font-size:18px;font-weight:700;overflow-wrap:anywhere;}
+.klin-shop-card p {overflow-wrap:anywhere;}
+.klin-shop-card .module-submit {width:fit-content;}
