@@ -21,7 +21,7 @@ export async function ownAccountAnswer(userId:string,section:AccountSection,lang
    lines.push((es?"Tu plan: ":"Your plan: ")+(active.length?active.map(s=>planNames[s.plan_code]??"Membership").join(", "):"Starter (Free)"));
    for(const s of active){const end=date(s.current_period_end);if(end)lines.push((planNames[s.plan_code]??"Membership")+(s.cancel_at_period_end?(es?" termina el ":" ends on "):(es?" · periodo hasta ":" · current period ends "))+end+".");if(s.status==="trialing")lines.push(es?"Periodo de prueba activo.":"Trial period active.");}
    if(extras.length)lines.push((es?"Complementos: ":"Add-ons: ")+extras.map(s=>planNames[s.plan_code]??"Add-on").join(", "));
-   if(!active.length&&!extras.length)lines.push(es?"Incluye 500 Gems de bienvenida una vez y 50 cada siete días.":"Includes a one-time 500-Gem welcome grant and 50 Gems every seven days.");
+   if(!active.length&&!extras.length)lines.push(es?"Incluye 150 Gems de bienvenida una vez y 50 cada siete días.":"Includes a one-time 150-Gem welcome grant and 50 Gems every seven days.");
   }
   if(wants("wallet")){
    const [w,c,g]=await Promise.all([db.from("wallets").select("balance_gems,purchased_gems,subscription_gems").eq("user_id",userId).maybeSingle(),db.from("klin_chat_credit_accounts").select("tenths").eq("user_id",userId).maybeSingle(),db.from("klin_free_gem_grants").select("next_weekly_at").eq("user_id",userId).maybeSingle()]);
