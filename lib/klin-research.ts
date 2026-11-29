@@ -2,6 +2,14 @@ import "server-only";
 export type ResearchMode="web"|"youtube"|"deep";
 export type ResearchSource={title:string;url:string};
 export function researchMode(value:unknown):ResearchMode|null{return value==="web"||value==="youtube"||value==="deep"?value:null}
+export function automaticResearch(query:string):ResearchMode|null{
+ const q=query.trim().toLowerCase();
+ if(!q||/\b(don.t|do not|without|no)\s+(?:use\s+(?:the\s+)?)?(?:search|browse|web|internet|look\s+up)\b/.test(q))return null;
+ if(/\b(deep\s+(?:research|search|dive)|in.depth research|comprehensive research|research report|compare.{0,80}(?:sources|studies|evidence)|systematic review|investigate.{0,80}(?:sources|evidence|current|latest))\b|investigaci[oó]n profunda/.test(q))return "deep";
+ if(/\b(youtube|youtu\.be)\b/.test(q)&&/\b(find|search|show|recommend|look|video|tutorial|link|watch|buscar|busca|encontrar|vídeo|video)\b/.test(q))return "youtube";
+ if(/\b(search (?:the )?(?:web|internet|online|for)|browse|look (?:it |this )?up|google it|find (?:me|a|the|some|out)|fact.check|verify|latest|current|today|tonight|tomorrow|this week|this month|recent news|breaking news|weather|stock price|exchange rate|near me|nearby|live score|opening hours|how much does.{0,60}cost|where can i (?:buy|get|find)|who is the (?:president|ceo)|what.s happening|research|sources|citations|official website)\b|(?:busca|buscar|noticias|actualidad|precio actual|hoy|mañana|cerca de mí|investiga|derni[eè]res nouvelles|aujourd.hui|recherche sur le web)/.test(q))return "web";
+ return null;
+}
 export async function groundedResearch(query:string,mode:ResearchMode,language:string,policy:string){
  const key=process.env.GEMINI_API_KEY?.trim();
  if(!key)throw Error("Research requires a configured Gemini key.");
