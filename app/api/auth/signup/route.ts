@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { passwordProblem } from "@/lib/password-policy";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { hasTrustedOrigin, readLimitedJson } from "@/lib/request-security";
 
@@ -30,9 +31,8 @@ export async function POST(request: Request) {
   if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return NextResponse.json({ error: "Enter a valid email address." }, { status: 400 });
   }
-  if (password.length < 8 || password.length > 128) {
-    return NextResponse.json({ error: "Password must be between 8 and 128 characters." }, { status: 400 });
-  }
+  const problem = passwordProblem(password, email, username);
+  if (problem) return NextResponse.json({ error: problem }, { status: 400 });
   const resendKey = process.env.RESEND_API_KEY;
   if (!resendKey) return NextResponse.json({ error: "Klin email verification is not configured. Contact Klin support." }, { status: 503 });
 
