@@ -10,13 +10,16 @@ export async function GET() {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
+    const admin=createSupabaseAdminClient();
+    const {error:grantError}=await admin.rpc("klin_claim_free_gems",{p_user:user.id});
+    if(grantError)return NextResponse.json({error:"Unable to refresh free plan credits."},{status:503});
     const [{ data: wallet, error: walletError }, { data: transactions, error: txError }] = await Promise.all([
       supabase.from("wallets").select("balance_gems,purchased_gems,subscription_gems,currency,updated_at").eq("user_id", user.id).maybeSingle(),
       supabase.from("wallet_transactions").select("id,delta_gems,balance_after,transaction_type,wallet_bucket,status,description,created_at").eq("user_id", user.id).order("created_at", { ascending: false }).limit(25),
     ]);
     if (walletError || txError) return NextResponse.json({ error: "Unable to load wallet." }, { status: 500 });
 
-    const {data:chat,error:chatError}=await createSupabaseAdminClient().from("klin_chat_credit_accounts").select("tenths").eq("user_id",user.id).maybeSingle();
+    const {data:chat,error:chatError}=await admin.from("klin_chat_credit_accounts").select("tenths").eq("user_id",user.id).maybeSingle();
     if(chatError)return NextResponse.json({error:"Unable to load chat credits."},{status:503});
     return NextResponse.json({ wallet: {...(wallet ?? {balance_gems:0,currency:"GEMS"}),chat_credit_tenths:chat?.tenths??0}, transactions: transactions ?? [] }, { headers: { "Cache-Control": "no-store" } });
   } catch {
