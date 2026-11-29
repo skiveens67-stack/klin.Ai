@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { passwordProblem } from "@/lib/password-policy";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { hasTrustedOrigin, readLimitedJson } from "@/lib/request-security";
@@ -36,9 +37,7 @@ export async function POST(request: Request) {
     if (challenge.consumed_at || new Date(challenge.expires_at).getTime() <= Date.now() || challenge.attempts >= 5) {
       return NextResponse.json({ error: "This security code expired or can no longer be used. Start again." }, { status: 410 });
     }
-    if (challenge.change_type === "password" && (newPassword.length < 8 || newPassword.length > 128)) {
-      return NextResponse.json({ error: "New password must be between 8 and 128 characters." }, { status: 400 });
-    }
+    if (challenge.change_type === "password") { const problem = passwordProblem(newPassword, user.email ?? ""); if (problem) return NextResponse.json({ error: problem }, { status: 400 }); }
     if (challenge.change_type === "email" && newPassword) return NextResponse.json({ error: "Unexpected password value." }, { status: 400 });
 
     const suppliedHash = hashSecurityCode(user.id, challengeId, code);
