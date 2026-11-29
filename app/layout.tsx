@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import "./globals.css";
+import "./clean-workspace.css";
 
 export const metadata: Metadata = {
   title: { default: "Klin — Your AI Workspace", template: "%s | Klin" },
