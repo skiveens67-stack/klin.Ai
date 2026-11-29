@@ -7,6 +7,13 @@ type Result={id?:string;model?:string;choices?:Array<{message?:{content?:unknown
 const endpoint="https://ai-gateway.vercel.sh/v1/chat/completions";
 function configuredModel(value:string|undefined){return value&&/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i.test(value)?value:undefined}
 export function brainConfig(prompt:string){
+ const geminiKey=process.env.GEMINI_API_KEY?.trim();
+ if(geminiKey){
+  const general=process.env.KLIN_GEMINI_MODEL?.trim()||"gemini-3.5-flash-lite";
+  const selection=chooseBrainModels(prompt,{general},false);
+  const config:Config={apiKey:geminiKey,model:general,provider:"gemini",endpoint:"https://generativelanguage.googleapis.com/v1beta/openai/chat/completions"};
+  return {config,selection};
+ }
  const directKey=process.env.OPENAI_API_KEY?.trim();
  if(directKey){
   const general=process.env.KLIN_OPENAI_MODEL?.trim()||"gpt-5.4-mini";
