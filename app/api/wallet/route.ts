@@ -1,3 +1,4 @@
+import {refreshPlanGems} from "@/lib/klin-plan-gems";
 import { NextResponse } from "next/server";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -11,7 +12,7 @@ export async function GET() {
     if (authError || !user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
 
     const admin=createSupabaseAdminClient();
-    const {error:grantError}=await admin.rpc("klin_claim_free_gems",{p_user:user.id});
+    const {error:grantError}=await refreshPlanGems(user);
     if(grantError)return NextResponse.json({error:"Unable to refresh free plan credits."},{status:503});
     const [{ data: wallet, error: walletError }, { data: transactions, error: txError }] = await Promise.all([
       supabase.from("wallets").select("balance_gems,purchased_gems,subscription_gems,currency,updated_at").eq("user_id", user.id).maybeSingle(),
