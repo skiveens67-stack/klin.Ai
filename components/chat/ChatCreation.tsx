@@ -164,20 +164,22 @@ function KliniePaintAnimation({image,alt,reveal,onLoad}:{image?:string;alt?:stri
    g.strokeStyle="#5b83b655";g.lineWidth=1;g.strokeRect(pad,pad,aw,ah);
    let yaw=Math.PI,brush=false,rx=point.x+pad,ry=point.y+pad;
    if(source&&mg&&rg){
-    const p=(now-paintingStart)/1000,edgeTime=steps.length?3.8:0,fillTime=4.3;
-    if(p<edgeTime){advance(steps,total(steps)*Math.min(1,p/edgeTime),"edge")}
+    const elapsed=(now-paintingStart)/1000,entranceTime=1.7,p=Math.max(0,elapsed-entranceTime),edgeTime=steps.length?3.8:0,fillTime=4.3;
+    if(elapsed<entranceTime){/* Wait until Klinie has flown in and turned around. */}
+    else if(p<edgeTime){advance(steps,total(steps)*Math.min(1,p/edgeTime),"edge")}
     else if(p<edgeTime+fillTime){advance(steps,total(steps),"edge");advance(sweep,total(sweep)*Math.min(1,(p-edgeTime)/fillTime),"fill")}
     else {mg.fillStyle="#fff";mg.fillRect(0,0,aw,ah)}
     rg.clearRect(0,0,aw,ah);rg.globalCompositeOperation="source-over";rg.drawImage(source,0,0,aw,ah);rg.globalCompositeOperation="destination-in";rg.drawImage(mask,0,0);rg.globalCompositeOperation="source-over";g.drawImage(rendered,pad,pad);
     brush=true;rx=point.x+pad;ry=point.y+pad;
+    if(elapsed<entranceTime){const fly=Math.min(1,elapsed/.85);rx=-50+(point.x+pad+50)*(1-Math.pow(1-fly,3));ry=point.y+pad-Math.sin(Math.PI*fly)*45;yaw=Math.PI*Math.min(1,Math.max(0,(elapsed-.8)/.65));brush=elapsed>1.35;}
     if(p>=edgeTime+fillTime){const exit=p-edgeTime-fillTime;yaw=Math.PI*(1-Math.min(1,exit/.7));rx=w-40+Math.max(0,exit-.7)*190;ry=90-Math.max(0,exit-.7)*70;brush=false;if(exit>1.45){finish();return}}
    }else{
     // Do not draw imaginary outlines before the actual image arrives.
     const entrance=Math.min(1,t/.9);rx=-45+(w*.67+45)*(1-Math.pow(1-entrance,3));ry=h*.44+Math.sin(t*2.5)*6;
     yaw=Math.PI*Math.min(1,Math.max(0,(t-.85)/.85));brush=t>1.65;
-    g.fillStyle="#bcd9fa";g.font="500 15px system-ui";g.textAlign="center";g.fillText(image?"Generating animation…":"Generating animation…",w/2,h-40);
+    g.fillStyle="#bcd9fa";g.font="500 15px system-ui";g.textAlign="center";g.fillText("Generating animation…",w/2,h-40);
    }
-   drawKlinie(g,rx,ry,yaw,t,brush,1.15);
+   if(source){drawKlinie(g,rx,ry,yaw,t,brush,1.15);}
    raf=requestAnimationFrame(tick);
   };
   raf=requestAnimationFrame(tick);
@@ -209,8 +211,8 @@ export default function ChatCreation({request,id,onBalance,autoCost,onAutoStart,
  if(media){
    const waiting=busy||job?.state==="reserved"||(!data&&!notice)||(autoCost!==undefined&&!!data?.shared&&cost===autoCost&&!job&&!autoAttempt.current);
    return <section className="klin-inline-media" aria-label={creationLabel(request.kind)+" generation"} style={{width:"min(100%,440px)",display:"grid",gap:8,marginTop:9,color:"#eaf4ff"}}>
-     <style>{`@keyframes klinMediaOrbit{to{transform:rotate(360deg)}} @media(prefers-reduced-motion:reduce){.klin-media-glow{animation:none!important}}`}</style>
-     {job?.state==="ready"&&job.url?<><div style={{borderRadius:19,overflow:"hidden",background:"#102542"}}>{request.kind==="image"?<KliniePaintAnimation image={job.url} alt={request.prompt} reveal={paintReveal} onLoad={()=>onGrow?.()}/>:<video src={job.url} controls playsInline onLoadedMetadata={()=>onGrow?.()} style={{display:"block",width:"100%",height:"auto"}}/>}</div><div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"#b1c7e2"}}><span>{job.cost} Gems</span><a href={job.url} target="_blank" rel="noopener noreferrer">Open or download</a></div></>:waiting?<>{request.kind==="image"?<div role="status" aria-live="polite" aria-label="Generating animation"><KliniePaintAnimation/></div>:<div role="status" aria-live="polite" style={{position:"relative",overflow:"hidden",borderRadius:19,isolation:"isolate",background:"#102542",aspectRatio:"16/9",display:"grid",placeItems:"center",border:"1px solid #335779"}}><div className="klin-media-glow" style={{position:"absolute",inset:"-40%",background:"conic-gradient(from 30deg,#0b1935,#1e4981,#406eb0,#10234e,#183f76,#0b1935)",filter:"blur(28px)",animation:"klinMediaOrbit 7s linear infinite",opacity:.75}}/><div style={{position:"relative",zIndex:1,display:"grid",justifyItems:"center",gap:10,color:"#edf6ff",fontSize:14,fontWeight:600}}><Film size={26}/><span>Creating video…</span></div></div>}<small>{cost===undefined?"Checking availability":cost+" Gems"}{request.kind==="video"?" · 3-second clip":""}</small></>:job?.state==="ready"?<><p>Creation saved.</p><button type="button" onClick={()=>void load()}>Load media</button></>:job?<p role="status">Generation did not complete. Start a new request to try again.</p>:<>{data&&!data.shared?<p>Generation is unavailable right now.</p>:data&&cost!==undefined?<button type="button" onClick={()=>void generate()}>Create {request.kind} · {cost} Gems</button>:<button type="button" onClick={()=>void load()}>Check availability</button>}</>}
+     <style>{`@keyframes klinMediaOrbit{to{transform:rotate(360deg)}} @media(prefers-reduced-motion:reduce){.klin-media-glow,.klin-creation-spinner{animation:none!important}}`}</style>
+     {job?.state==="ready"&&job.url?<><div style={{borderRadius:19,overflow:"hidden",background:"#102542"}}>{request.kind==="image"?<KliniePaintAnimation image={job.url} alt={request.prompt} reveal={paintReveal} onLoad={()=>onGrow?.()}/>:<video src={job.url} controls playsInline onLoadedMetadata={()=>onGrow?.()} style={{display:"block",width:"100%",height:"auto"}}/>}</div><div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"#b1c7e2"}}><span>{job.cost} Gems</span><a href={job.url} target="_blank" rel="noopener noreferrer">Open or download</a></div></>:waiting?<>{request.kind==="image"?<p role="status" aria-live="polite" style={{display:"flex",alignItems:"center",gap:9,margin:"6px 0",color:"#c5d9f3"}}><span className="klin-creation-spinner" aria-hidden="true" style={{width:13,height:13,border:"2px solid #345a83",borderTopColor:"#b9ddff",borderRadius:"50%",animation:"klinMediaOrbit 1s linear infinite"}}/>Generating animation…</p>:<div role="status" aria-live="polite" style={{position:"relative",overflow:"hidden",borderRadius:19,isolation:"isolate",background:"#102542",aspectRatio:"16/9",display:"grid",placeItems:"center",border:"1px solid #335779"}}><div className="klin-media-glow" style={{position:"absolute",inset:"-40%",background:"conic-gradient(from 30deg,#0b1935,#1e4981,#406eb0,#10234e,#183f76,#0b1935)",filter:"blur(28px)",animation:"klinMediaOrbit 7s linear infinite",opacity:.75}}/><div style={{position:"relative",zIndex:1,display:"grid",justifyItems:"center",gap:10,color:"#edf6ff",fontSize:14,fontWeight:600}}><Film size={26}/><span>Creating video…</span></div></div>}<small>{cost===undefined?"Checking availability":cost+" Gems"}{request.kind==="video"?" · 3-second clip":""}</small></>:job?.state==="ready"?<><p>Creation saved.</p><button type="button" onClick={()=>void load()}>Load media</button></>:job?<p role="status">Generation did not complete. Start a new request to try again.</p>:<>{data&&!data.shared?<p>Generation is unavailable right now.</p>:data&&cost!==undefined?<button type="button" onClick={()=>void generate()}>Create {request.kind} · {cost} Gems</button>:<button type="button" onClick={()=>void load()}>Check availability</button>}</>}
      {notice&&!waiting&&<p role="status">{notice}</p>}
    </section>;
  }
