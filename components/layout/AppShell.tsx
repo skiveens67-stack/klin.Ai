@@ -10,7 +10,7 @@ import {
   Bell, Blocks, BookOpen, Bot, BriefcaseBusiness, CalendarDays, ChevronDown, CircleHelp,
   ClipboardCheck, Compass, Cpu, CreditCard, FolderKanban, Hammer,
   Home, LockKeyhole, LogOut, Menu, MessageCircle, Palette, Radio, Settings, Globe2, Store,
-  ShieldCheck, Sparkles, Users, WalletCards, X, FlaskConical, UserRound,
+  ShieldCheck, Sparkles, Users, WalletCards, X, FlaskConical, UserRound, PawPrint,
 } from "lucide-react";
 
 type Item = { label: string; href: string; icon: LucideIcon };
@@ -23,6 +23,7 @@ const primary: Item[] = [
   { label: "Projects", href: "/projects", icon: FolderKanban },
   { label: "Test Lab", href: "/testing", icon: FlaskConical },
   { label: "Marketplace", href: "/marketplace", icon: Compass },
+  { label: "Klin Pets", href: "/pets", icon: PawPrint },
 ];
 
 const moreGroups: { title: string; items: Item[] }[] = [
