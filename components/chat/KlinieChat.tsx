@@ -85,7 +85,7 @@ function AnimatedReply({text,onGrow}:{text:string;onGrow:()=>void}){
  useEffect(()=>{
   if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){setShown(text.length);return;}
   let frame=0;let start=0;let last=0;
-  const duration=Math.min(4500,Math.max(220,text.length*5));
+  const duration=Math.min(18000,Math.max(650,text.length*22));
   function tick(now:number){
    if(!start)start=now;
    const progress=Math.min(1,(now-start)/duration);
@@ -131,8 +131,11 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   const [animatedId,setAnimatedId]=useState<string|null>(null);
   const sendLock=useRef(false);
   const stopRef=useRef<AbortController|null>(null);
-  const [thinking,setThinking]=useState<"minimal"|"medium"|"high">("minimal");
+  const [thinking,setThinking]=useState<"minimal"|"medium"|"high">("medium");
   const stickToBottom=useRef(true);
+  const [following,setFollowing]=useState(true);
+  const touchStartY=useRef<number|null>(null);
+  const pauseFollowing=useCallback(()=>{stickToBottom.current=false;setFollowing(false)},[]);
   const [creatingConversation, setCreatingConversation] = useState(false);
   const [historyError, setHistoryError] = useState("");
   const [showArchived, setShowArchived] = useState(false);
@@ -149,8 +152,8 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   const audioRef=useRef<HTMLAudioElement|null>(null),speechEpoch=useRef(0);
   const [messageMenu,setMessageMenu]=useState<string|null>(null),[actionBusy,setActionBusy]=useState(false);
   const [chatBalance,setChatBalance]=useState<number|null>(null);
-  useEffect(()=>{try{const p=JSON.parse(localStorage.getItem("klin-chat-preferences-v1")||"{}");if(LANGUAGES.some(l=>l.code===p.language))setLanguage(p.language);if(VOICES.some(v=>v.id===p.voice))setVoice(p.voice);if(["short","balanced","detailed"].includes(p.replyLength))setReplyLength(p.replyLength)}catch{}},[]);
-  function savePrefs(l:string,v:string,len:string){setLanguage(l);setVoice(v);setReplyLength(len);try{localStorage.setItem("klin-chat-preferences-v1",JSON.stringify({language:l,voice:v,replyLength:len}))}catch{}}
+  useEffect(()=>{try{const p=JSON.parse(localStorage.getItem("klin-chat-preferences-v1")||"{}");if(LANGUAGES.some(l=>l.code===p.language))setLanguage(p.language);if(VOICES.some(v=>v.id===p.voice))setVoice(p.voice);if(["short","balanced","detailed"].includes(p.replyLength))setReplyLength(p.replyLength);if(["minimal","medium","high"].includes(p.thinking))setThinking(p.thinking)}catch{}},[]);
+  function savePrefs(l:string,v:string,len:string){setLanguage(l);setVoice(v);setReplyLength(len);try{localStorage.setItem("klin-chat-preferences-v1",JSON.stringify({language:l,voice:v,replyLength:len,thinking}))}catch{}}
   const refreshBalance=useCallback(async()=>{try{const w=await api<{wallet:{balance_gems:number;chat_credit_tenths?:number}}>("/api/wallet");setChatBalance(Number(w.wallet.balance_gems)+Number(w.wallet.chat_credit_tenths||0)/10)}catch{setChatBalance(null)}},[]);
   useEffect(()=>{void refreshBalance()},[refreshBalance]);
   useEffect(()=>()=>{audioRef.current?.pause();if(typeof speechSynthesis!=="undefined")speechSynthesis.cancel();audioStreamRef.current?.getTracks().forEach(t=>t.stop())},[]);
@@ -184,7 +187,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       const result = await api<ConversationResponse>(`/api/conversations/${id}`);
       setActiveId(id);
       setAttachments([]);
-      setAnimatedId(null);stickToBottom.current=true;setMessages(result.messages ?? []);
+      setAnimatedId(null);stickToBottom.current=true;setFollowing(true);setMessages(result.messages ?? []);
       setMobileHistoryOpen(false);
     } catch (error) {
       setHistoryError(error instanceof Error ? error.message : "Could not open this conversation.");
@@ -212,7 +215,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       });
       setConversations((current) => [result.conversation, ...current.filter((item) => item.id !== result.conversation.id)]);
       setActiveId(result.conversation.id);
-      setAnimatedId(null);setAttachments([]);
+      setAnimatedId(null);setAttachments([]);stickToBottom.current=true;setFollowing(true);
       setMessages([]);
       setMobileHistoryOpen(false);
       requestAnimationFrame(() => textareaRef.current?.focus());
@@ -270,7 +273,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     const sentFiles=override?.files??[...attachments];
     setHistoryError("");
     setNotice("");
-    setSending(true);setStage("sending");setAnimatedId(null);stickToBottom.current=true;
+    setSending(true);setStage("sending");setAnimatedId(null);stickToBottom.current=true;setFollowing(true);
     let conversationId=activeId;
     let acknowledged=false;
     const optimistic:ChatMessage={id:crypto.randomUUID(),role:"user",content,status:"sending",metadata:{attachments:sentFiles},created_at:new Date().toISOString()};
@@ -294,12 +297,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
         setNotice(saved.assistant.detail || "Your message was saved, but Klinie could not generate a reply.");
       }
       setFormat(null);await loadHistory(showArchived);
-      requestAnimationFrame(() => {
-        if (textareaRef.current) {
-          textareaRef.current.focus();
-          textareaRef.current.style.height = "24px";
-        }
-      });
+      // Preserve the reader’s scroll position and keyboard state when a reply finishes.
       return saved.assistant?.status==="complete"?saved.assistant.message?.content??null:null;
     } catch (error) {
       setHistoryError(stop.signal.aborted?"Response stopped. Check history if a reply finished before cancellation.":error instanceof Error ? error.message : "Message delivery could not be confirmed.");
@@ -441,9 +439,9 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       <div className="klin-clean-history-list">{loadingHistory?<p>Loading…</p>:conversations.length===0?<p>No chats yet.</p>:conversations.map(t=><div className="klin-clean-history-row" key={t.id}><button className="klin-clean-history-title" disabled={sending||loadingConversation||uploading} onClick={()=>void openConversation(t.id)}><MessageSquare size={16}/><span>{t.title||"New conversation"}</span></button><button className="klin-clean-icon" disabled={sending||loadingConversation||uploading} aria-label={showArchived?"Restore chat":"Archive chat"} onClick={()=>void archiveConversation(t)}>{showArchived?<RefreshCw size={15}/>:<Archive size={15}/>}</button></div>)}</div>
     </aside></>}
     <div className="klin-chat-utility"><a href="/wallet" title="Open Wallet">{chatBalance===null?"Wallet":chatBalance.toFixed(1)+" chat Gems"} <small>· 0.7 / message</small></a><a href="/rewards">Earn Gems</a><button type="button" aria-label="Voice and language settings" onClick={()=>setPrefsOpen(v=>!v)}><Settings2 size={18}/></button></div>
-    {prefsOpen&&<section className="klin-chat-preferences" aria-label="Chat settings"><div className="klin-chat-preferences-heading"><strong>Chat settings</strong><button onClick={()=>setPrefsOpen(false)} aria-label="Close settings"><X size={18}/></button></div><label>Language<select value={language} onChange={e=>savePrefs(e.target.value,voice,replyLength)}>{LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.label}</option>)}</select></label><label>Voice<select value={voice} onChange={e=>savePrefs(language,e.target.value,replyLength)}>{VOICES.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select></label><label>Reply length<select value={replyLength} onChange={e=>savePrefs(language,voice,e.target.value)}><option value="short">Short</option><option value="balanced">Balanced</option><option value="detailed">Detailed</option></select></label><label>Thinking level<select value={thinking} onChange={e=>setThinking(e.target.value as "minimal"|"medium"|"high")}><option value="minimal">Instant</option><option value="medium">Medium</option><option value="high">High</option></select></label><small>Voice, language and length are saved on this device.</small></section>}
+    {prefsOpen&&<section className="klin-chat-preferences" aria-label="Chat settings"><div className="klin-chat-preferences-heading"><strong>Chat settings</strong><button onClick={()=>setPrefsOpen(false)} aria-label="Close settings"><X size={18}/></button></div><label>Language<select value={language} onChange={e=>savePrefs(e.target.value,voice,replyLength)}>{LANGUAGES.map(l=><option key={l.code} value={l.code}>{l.label}</option>)}</select></label><label>Voice<select value={voice} onChange={e=>savePrefs(language,e.target.value,replyLength)}>{VOICES.map(v=><option key={v.id} value={v.id}>{v.label}</option>)}</select></label><label>Reply length<select value={replyLength} onChange={e=>savePrefs(language,voice,e.target.value)}><option value="short">Short</option><option value="balanced">Balanced</option><option value="detailed">Detailed</option></select></label><label>Thinking level<select value={thinking} onChange={e=>{const next=e.target.value as "minimal"|"medium"|"high";setThinking(next);try{localStorage.setItem("klin-chat-preferences-v1",JSON.stringify({language,voice,replyLength,thinking:next}))}catch{}}}><option value="minimal">Instant</option><option value="medium">Medium</option><option value="high">High</option></select></label><small>Voice, language, reply length and thinking level are saved on this device.</small></section>}
     {callMode&&<KlinVoiceCall language={language} voice={voice} onTurn={text=>sendMessage(undefined,{text,files:[],voice:true})} onEnd={()=>setCallMode(false)}/>}
-    <div className="klin-clean-chat-scroll" ref={scrollRef} onScroll={e=>{const node=e.currentTarget;stickToBottom.current=node.scrollHeight-node.scrollTop-node.clientHeight<100;}}>
+    <div className="klin-clean-chat-scroll" ref={scrollRef} onScroll={e=>{const node=e.currentTarget;if(node.scrollHeight-node.scrollTop-node.clientHeight>100&&stickToBottom.current)pauseFollowing();}} onWheel={e=>{if(e.deltaY<0)pauseFollowing()}} onTouchStart={e=>{touchStartY.current=e.touches[0]?.clientY??null}} onTouchMove={e=>{const y=e.touches[0]?.clientY;if(y!==undefined&&touchStartY.current!==null&&y-touchStartY.current>12)pauseFollowing()}} onTouchEnd={()=>{touchStartY.current=null}}>
       {loadingConversation?<div className="klin-clean-chat-loading" role="status">Opening chat…</div>:visibleMessages.length===0?
         <div className="klin-clean-welcome">
           <div className="klin-clean-welcome-spacer"/>
@@ -457,6 +455,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
 <div className="klin-clean-message-meta"><small>{m.status==="sending"?"Sending…":m.status==="unconfirmed"?"Delivery unconfirmed":m.status==="failed"?"Not saved":formatTime(m.created_at)}</small>{m.role==="assistant"&&<button onClick={()=>void speakMessage(m)} disabled={Boolean(speakingId)} aria-label="Read response aloud"><Volume2 size={15}/>{speakingId===m.id?"Playing…":"Listen"}</button>}{m.role==="assistant"&&<><button disabled={sending||actionBusy} aria-label="Like response" aria-pressed={m.metadata?.feedback==="like"} onClick={()=>void messageAction(m,"feedback",m.metadata?.feedback==="like"?null:"like")}><ThumbsUp size={15}/></button><button disabled={sending||actionBusy} aria-label="Dislike response" aria-pressed={m.metadata?.feedback==="dislike"} onClick={()=>void messageAction(m,"feedback",m.metadata?.feedback==="dislike"?null:"dislike")}><ThumbsDown size={15}/></button></>}{m.status!=="sending"&&<button aria-label="Message actions" onClick={()=>setMessageMenu(messageMenu===m.id?null:m.id)}><MoreHorizontal size={18}/></button>}</div>{messageMenu===m.id&&<div className="klin-message-actions">{m.role==="user"&&<><button disabled={sending} onClick={()=>{setMessageMenu(null);onInputChange(m.content);setAttachments(m.metadata?.attachments??[]);requestAnimationFrame(()=>textareaRef.current?.focus())}}><Pencil size={14}/> Edit &amp; resend</button><button disabled={sending} onClick={()=>{setMessageMenu(null);void sendMessage(undefined,{text:m.content,files:m.metadata?.attachments??[]})}}><RefreshCw size={14}/> Resend</button></>}{m.role==="assistant"&&<><button onClick={()=>exportMessage(m,"pdf")}><FileText size={14}/> Download PDF</button><button onClick={()=>exportMessage(m,"txt")}>Download text</button><button onClick={()=>exportMessage(m,"md")}>Download Markdown</button></>}<button disabled={sending||actionBusy} onClick={()=>void messageAction(m,"delete")}><Trash2 size={14}/> Delete</button></div>}</div></article>)}{stage&&<div className="klin-chat-progress" role="status" aria-live="polite"><div className="klin-chat-progress-dots" aria-hidden="true"><i/><i/><i/></div><span>{stage==="sending"?"Sending message…":stage==="reading"?"Reading message…":stage==="searching"?"Searching the web…":stage==="youtube"?"Finding YouTube videos…":stage==="researching"?"Researching sources…":"Answering your question…"}</span></div>}<div ref={bottomRef}/></div>}
     </div>
     <div className="klin-clean-composer-area">
+      {!following&&messages.length>0&&<button type="button" className="klin-chat-file-chip" style={{alignSelf:"center",margin:"0 auto 8px"}} onClick={()=>{stickToBottom.current=true;setFollowing(true);followReply()}}>Jump to latest reply ↓</button>}
       {(notice||historyError)&&<p className="klin-clean-chat-notice" role="status">{historyError||notice}</p>}
       {attachments.length>0&&<div className="klin-chat-attachments">{attachments.map(f=><div key={f.id} className="klin-chat-file-chip"><span>{f.name}</span><small>{(f.size_bytes/1048576).toFixed(2)} MB</small><button type="button" disabled={sending||uploading} aria-label={"Remove "+f.name+" from draft"} onClick={()=>setAttachments(list=>list.filter(x=>x.id!==f.id))}><X size={15}/></button></div>)}</div>}
       {uploading&&<p role="status" className="klin-clean-chat-notice">Uploading files…</p>}
