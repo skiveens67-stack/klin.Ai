@@ -430,6 +430,9 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     }
   };
 
+  const defaultSuggestions=[{label:"Plan a project",prompt:"Help me plan a new project step by step."},{label:"Create something",prompt:"Help me decide what to create."},{label:"Review an idea",prompt:"Review my idea and suggest ways to improve it."}];
+  const recentTopics=useChatHistory?conversations.filter(t=>!t.archived_at&&t.id!==activeId&&t.title&&t.title!=="New conversation"&&!/\b(?:password|passcode|secret|api key|token|credit card|bank account|medical|diagnosis|address|phone number)\b|@|\d{7,}/i.test(t.title)).slice(0,3):[];
+  const suggestedMessages=recentTopics.length?recentTopics.map(t=>({label:"Continue: "+t.title.slice(0,65),prompt:"Continue our previous conversation titled "+JSON.stringify(t.title.slice(0,120))+". Recap what we discussed and suggest the next step."})):defaultSuggestions;
   const visibleMessages = messages;
   useEffect(() => { const history = () => setMobileHistoryOpen(true); const fresh = () => { if (!sending && !loadingConversation && !creatingConversation && !uploading) { setActiveId(null); setMessages([]); setInput(""); setAttachments([]); setComposerHeight(24); setNotice(""); setHistoryError(""); setMobileHistoryOpen(false); requestAnimationFrame(() => textareaRef.current?.focus()); } }; window.addEventListener("klin:chat:history", history); window.addEventListener("klin:chat:new", fresh); return () => { window.removeEventListener("klin:chat:history", history); window.removeEventListener("klin:chat:new", fresh); }; }, [sending, loadingConversation, creatingConversation, uploading]);
 
@@ -448,8 +451,8 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       {loadingConversation?<div className="klin-clean-chat-loading" role="status">Opening chat…</div>:visibleMessages.length===0?
         <div className="klin-clean-welcome">
           <div className="klin-clean-welcome-spacer"/><div className="klin-dialogue-welcome"><span>KLIN / CHAT</span><h1>What are we working on?</h1><p>Ask a question, explore an idea, or describe a project.</p></div>
-          <div className="klin-clean-suggestions">
-            {[{label:"Plan a project",prompt:"Help me plan a new project step by step."},{label:"Build a website or app",prompt:"Help me start building a website or app."},{label:"Review an idea",prompt:"Review my idea and suggest ways to improve it."}].map(s=><button key={s.label} onClick={()=>{onInputChange(s.prompt);requestAnimationFrame(()=>textareaRef.current?.focus())}}><MessageSquare size={17}/><span>{s.label}</span></button>)}
+          <div className="klin-clean-suggestions">{recentTopics.length>0&&<small className="klin-dialogue-suggestions-label">Continue from your recent chats</small>}
+            {suggestedMessages.map(s=><button key={s.label} onClick={()=>{onInputChange(s.prompt);requestAnimationFrame(()=>textareaRef.current?.focus())}}><MessageSquare size={17}/><span>{s.label}</span></button>)}
             {!loadingHistory&&conversations.length>0&&<button onClick={()=>setMobileHistoryOpen(true)}><Archive size={17}/><span>Continue a recent chat</span></button>}
           </div>
         </div>:
