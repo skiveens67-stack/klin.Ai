@@ -23,8 +23,10 @@ export async function POST(request:Request){
  if(!key||key.length<20||key.length>256||/\s/.test(key))return reply({error:own?"Enter your Gemini key.":"Klin shared image/video access is not enabled yet. Use your own Gemini key or contact support."},503);
  db=createSupabaseAdminClient();userId=user.id;
  const grant=await refreshPlanGems(user);if(grant.error)return reply({error:"Could not refresh Gems."},503);
+ if(b.expected_cost!==undefined){const {data:subs,error:se}=await db.from("subscriptions").select("plan_code,status,current_period_end").eq("user_id",user.id);if(se)return reply({error:"Unable to verify price."},503);const paid=(subs??[]).some(s=>s.plan_code!=="free"&&["active","trialing"].includes(s.status)&&(!s.current_period_end||Date.parse(s.current_period_end)>Date.now()));const expected=own?(kind==="image"?3:5):kind==="image"?(paid?8:10):(paid?25:30);if(b.expected_cost!==expected)return reply({error:"Gem price changed. Refresh the creation card and confirm again."},409);}
  const {data:cost,error}=await db.rpc("klin_reserve_media",{p_user:user.id,p_id:b.id,p_kind:kind,p_own:own});if(error){const m=error.message??"";return reply({error:/insufficient/i.test(m)?"Not enough wallet Gems.":/limit|pending|duplicate/i.test(m)?m:"Could not reserve Gems."},/insufficient/i.test(m)?402:/limit|pending|duplicate/i.test(m)?429:503);}
  id=b.id;
+ if(b.expected_cost!==undefined&&cost!==b.expected_cost)return reply({error:"Gem price changed. Reserved Gems will be refunded."},409);
  const model=kind==="image"?"gemini-3.1-flash-image":"gemini-omni-1.2-flash";
  const safePrompt=KLIN_V7_SAFETY_POLICY+"\nGenerate only lawful, non-abusive original media. Do not create sexual imagery of minors, non-consensual intimate imagery, deceptive impersonation, or targeted harassment.\nUser request:\n"+b.prompt;
  const format=kind==="image"?{type:"image",mime_type:"image/png",image_size:"1K",aspect_ratio:"1:1"}:{type:"video",duration:"3s",resolution:"360p",aspect_ratio:"16:9"};
