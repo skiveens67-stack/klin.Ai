@@ -119,8 +119,10 @@ function KliniePaintAnimation({image,alt,reveal,onLoad}:{image?:string;alt?:stri
  useEffect(()=>{
   skipped.current=false;setDone(false);setFailed(false);
   if(image&&(!reveal||window.matchMedia("(prefers-reduced-motion: reduce)").matches)){setDone(true);return}
+  if(!image&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){const cg=canvasRef.current?.getContext("2d");if(cg){cg.fillStyle="#10243e";cg.fillRect(0,0,300,150);cg.fillStyle="#eaf4ff";cg.font="12px system-ui";cg.textAlign="center";cg.fillText("Creating image…",150,75)}return}
   const canvas=canvasRef.current,g=canvas?.getContext("2d");if(!canvas||!g){if(image)setDone(true);return}
   let alive=true,raf=0,timeout=0,source:HTMLImageElement|null=null;
+  const finish=()=>{if(!alive)return;skipped.current=true;cancelAnimationFrame(raf);window.clearTimeout(timeout);setDone(true)};
   const w=480,h=480,pad=18,aw=w-pad*2,ah=h-pad*2;
   canvas.width=w;canvas.height=h;
   const mask=document.createElement("canvas"),rendered=document.createElement("canvas");mask.width=rendered.width=aw;mask.height=rendered.height=ah;
@@ -144,16 +146,16 @@ function KliniePaintAnimation({image,alt,reveal,onLoad}:{image?:string;alt?:stri
   };
   if(image){
    const img=new Image();img.crossOrigin="anonymous";img.referrerPolicy="no-referrer";
-   timeout=window.setTimeout(()=>{if(alive&&!source)setDone(true)},12000);
-   img.onload=()=>{if(!alive)return;window.clearTimeout(timeout);try{
+   timeout=window.setTimeout(()=>{if(alive&&!source)finish()},12000);
+   img.onload=()=>{if(!alive)return;try{
     // The supplied image output is square; keep original proportions in the preview.
     if(!mg||!rg)throw Error("Canvas unavailable");
     const ratio=Math.min(aw/img.naturalWidth,ah/img.naturalHeight),iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
     // Analyze a fitted copy so stroke coordinates and displayed pixels align.
     const fit=document.createElement("canvas");fit.width=aw;fit.height=ah;const fg=fit.getContext("2d");if(!fg)throw Error("Canvas unavailable");fg.fillStyle="#0b1c38";fg.fillRect(0,0,aw,ah);fg.drawImage(img,(aw-iw)/2,(ah-ih)/2,iw,ih);
-    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{steps=paintingSteps(imageContours(fitted,aw,ah),point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);source=fitted;paintingStart=performance.now()}catch{setDone(true)}};fitted.onerror=()=>setDone(true);fitted.src=fit.toDataURL("image/png");
-   }catch{setDone(true)}};
-   img.onerror=()=>{if(alive)setDone(true)};img.src=image;
+    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{steps=paintingSteps(imageContours(fitted,aw,ah),point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);source=fitted;window.clearTimeout(timeout);paintingStart=performance.now()}catch{finish()}};fitted.onerror=()=>finish();fitted.src=fit.toDataURL("image/png");
+   }catch{finish()}};
+   img.onerror=()=>{if(alive)finish()};img.src=image;
   }
   const tick=(now:number)=>{
    if(!alive||skipped.current)return;
@@ -168,7 +170,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad}:{image?:string;alt?:stri
     else {mg.fillStyle="#fff";mg.fillRect(0,0,aw,ah)}
     rg.clearRect(0,0,aw,ah);rg.globalCompositeOperation="source-over";rg.drawImage(source,0,0,aw,ah);rg.globalCompositeOperation="destination-in";rg.drawImage(mask,0,0);rg.globalCompositeOperation="source-over";g.drawImage(rendered,pad,pad);
     brush=true;rx=point.x+pad;ry=point.y+pad;
-    if(p>=edgeTime+fillTime){const exit=p-edgeTime-fillTime;yaw=Math.PI*(1-Math.min(1,exit/.7));rx=w-40+Math.max(0,exit-.7)*190;ry=90-Math.max(0,exit-.7)*70;brush=false;if(exit>1.45){setDone(true);return}}
+    if(p>=edgeTime+fillTime){const exit=p-edgeTime-fillTime;yaw=Math.PI*(1-Math.min(1,exit/.7));rx=w-40+Math.max(0,exit-.7)*190;ry=90-Math.max(0,exit-.7)*70;brush=false;if(exit>1.45){finish();return}}
    }else{
     // Do not draw imaginary outlines before the actual image arrives.
     const entrance=Math.min(1,t/.9);rx=-45+(w*.67+45)*(1-Math.pow(1-entrance,3));ry=h*.44+Math.sin(t*2.5)*6;
