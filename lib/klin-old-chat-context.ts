@@ -2,7 +2,7 @@ import "server-only";
 import type {createSupabaseServerClient} from "@/lib/supabase/server";
 type Client=Awaited<ReturnType<typeof createSupabaseServerClient>>;
 const common=new Set("what where when which who how why can could would should does did have has had was were are the and for with from about into this that these those your you my mine our tell show please make create remember recall previous earlier old past chat chats conversation conversations history said asked know want need like".split(" "));
-function words(s:string){return [...new Set((s.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu)||[]).filter(w=>!common.has(w)))].slice(0,40)}
+function words(s:string){return [...new Set((s.toLowerCase().match(/[a-z0-9\u00c0-\uffff]{3,}/gu)||[]).filter(w=>!common.has(w)))].slice(0,40)}
 const privateContent=/\b(?:password|passcode|secret key|api key|access token|bearer token|credit card|social security|bank account|private key|recovery phrase|seed phrase|verification code)\b|\b(?:sk-[a-z0-9_-]{12,}|klin_sk_[a-f0-9]+)\b/i;
 export async function relevantOldChats(db:Client,userId:string,currentId:string,query:string){
  if(privateContent.test(query))return "";
