@@ -247,19 +247,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
       const knownCodes = new Set(["insufficient_quota","billing_hard_limit_reached","rate_limit_exceeded","invalid_api_key","model_not_found","access_denied","invalid_request_error"]);
       console.warn("Klin AI provider request rejected", {provider:providerLabel,status,code:knownCodes.has(providerCode)?providerCode:"unknown"});
       const quota = status === 402 || providerCode === "insufficient_quota" || providerCode === "billing_hard_limit_reached";
-      const detail = providerCode==="search_not_configured"?"Live web search is not configured. Your reserved Gems will be restored.":providerCode==="search_quota"?"Live search is temporarily busy. Your reserved Gems will be restored.":providerCode==="search_access"?"Live search is unavailable. Your reserved Gems will be restored.":providerCode==="search_unreachable"?"Live search could not be reached. Your reserved Gems will be restored.":providerCode==="no_grounding"?"Search did not return verifiable sources. Try another query. Your chat credit will be restored.":quota
-        ? providerLabel + " API credits or spending allowance are unavailable. The Klin administrator needs to check API billing and limits. Your message is saved."
-        : status === 401 || status === 403
-          ? providerLabel + " authentication or model access was rejected. The Klin administrator needs to check the provider configuration."
-          : status === 429
-            ? providerCode === "rate_limit_exceeded"
-              ? providerLabel + " is temporarily rate-limiting requests. Try again after a short interval."
-              : providerLabel + " rejected the request with a usage limit (429). Check API billing, available credits, and rate limits before trying again."
-            : status >= 500
-              ? providerLabel + " is temporarily unavailable. Your message is saved."
-              : providerCode === "model_not_found"
-                ? providerLabel + " does not allow access to the configured model. The Klin administrator needs to check model availability."
-                : providerLabel + " rejected this request. The Klin administrator needs to check the AI configuration.";
+      const detail = providerCode==="search_not_configured"||providerCode==="search_access"||providerCode==="search_unreachable"?"Live search is unavailable right now. Your reserved Gems will be restored.":providerCode==="search_quota"?"Live search is busy. Your reserved Gems will be restored.":providerCode==="no_grounding"?"Search did not return verifiable sources. Try another query. Your chat credit will be restored.":quota||status===429?"Klinie is temporarily at capacity. Please try again later.": "Klinie could not complete your request. Your message is saved.";
       return NextResponse.json({
         message,
         assistant: { status: "failed", detail },
