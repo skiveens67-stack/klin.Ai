@@ -1,0 +1,3 @@
+alter table public.subscriptions drop constraint subscriptions_provider_check;
+alter table public.subscriptions add constraint subscriptions_provider_check check(provider in ('stripe','paddle','manual'));
+alter table public.subscriptions add constraint subscriptions_manual_no_billing check(provider<>'manual' or (provider_customer_id is null and provider_price_id is null and provider_subscription_id is null));

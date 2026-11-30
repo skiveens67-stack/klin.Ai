@@ -202,7 +202,7 @@ export async function POST(request: Request) {
           current_period_end: unixToIso(subscription.current_period_end),
           cancel_at_period_end: subscription.cancel_at_period_end === true,
           canceled_at: unixToIso(subscription.canceled_at),
-          metadata,
+          metadata: {...metadata,klin_live_plan_verified: event.livemode===true&&typeof metadata.plan_code==="string"&&!!priceId&&process.env["STRIPE_PRICE_"+metadata.plan_code.toUpperCase()]===priceId},
         }, { onConflict: "provider_subscription_id" });
         if (subscriptionError) throw subscriptionError;
       }

@@ -10,6 +10,7 @@ export default function KlinLoading({
   return (
     <div className="klin-loading-screen" role="status" aria-live="polite">
       <div className="klin-loading-card">
+        <img src="/klin-logo.svg" className="klin-loading-brand" alt="Klin" />
         <div className="klin-loading-indicator" aria-hidden="true">
           <span />
           <span />

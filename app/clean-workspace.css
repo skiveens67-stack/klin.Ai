@@ -1,0 +1,193 @@
+
+/* Klin v8: one navigation shell, one brand asset, and dedicated chat layout.
+   New selectors deliberately avoid legacy utility and dashboard selectors. */
+.klin-clean-shell{width:100%;height:100dvh;min-height:0;overflow:hidden;color:#f4f4f5;background:#08090b;font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+.klin-clean-column{position:relative;display:flex;flex-direction:column;height:100%;min-width:0;min-height:0}
+.klin-clean-header{flex:none;display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:12px;min-height:64px;padding:8px clamp(14px,3vw,32px);background:#08090b;color:#f5f5f5}
+.klin-clean-icon{display:inline-grid!important;place-items:center;width:42px;height:42px;min-width:42px;border:1px solid #ffffff12!important;border-radius:50%!important;background:#242529!important;color:#ededf0!important;padding:0!important;text-decoration:none;box-shadow:none!important}
+.klin-clean-icon:hover{background:#33353a!important}
+.klin-clean-switch{display:grid;grid-template-columns:1fr 1fr;justify-self:center;width:min(100%,220px);padding:4px;gap:3px;background:#25262a;border:1px solid #ffffff0e;border-radius:999px}
+.klin-clean-switch a{padding:9px 14px;text-align:center;color:#c2c2c8;text-decoration:none;font-size:14px;line-height:20px;border-radius:999px;font-weight:550}
+.klin-clean-switch a.active{background:#121315;color:#fff;box-shadow:0 1px 4px #0004}
+.klin-clean-content{flex:1;min-height:0;min-width:0;overflow:auto;background:#08090b}
+.klin-clean-chat-shell .klin-clean-content{overflow:hidden}
+.klin-clean-scrim,.klin-clean-history-scrim{position:fixed;inset:0;z-index:90;display:block;border:0!important;background:#000a!important;width:100%;height:100%;border-radius:0!important}
+.klin-clean-drawer,.klin-clean-history{position:fixed;z-index:91;inset:0 auto 0 0;width:min(88vw,320px);display:flex;flex-direction:column;padding:16px;gap:16px;overflow:hidden;background:#141517;border-right:1px solid #ffffff18;box-shadow:12px 0 60px #0006}
+.klin-clean-brand{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:48px}
+.klin-clean-brand img{display:block;width:136px;height:auto;filter:none!important}
+.klin-clean-nav{display:flex;flex-direction:column;gap:4px;overflow-y:auto;min-height:0;flex:1}
+.klin-clean-nav a,.klin-clean-nav button{display:flex;align-items:center;gap:12px;text-decoration:none;text-align:left;color:#dddde0!important;background:transparent!important;border:0!important;border-radius:10px!important;padding:13px 10px!important;font-size:15px;font-weight:500;width:100%;box-shadow:none!important}
+.klin-clean-nav a[aria-current=page],.klin-clean-nav a:hover,.klin-clean-nav button:hover{background:#292a2d!important;color:#fff!important}
+.klin-clean-account{margin-top:auto;display:flex;gap:10px;align-items:center;padding-top:12px;border-top:1px solid #ffffff14}
+.klin-clean-account>a{display:flex;min-width:0;flex:1;align-items:center;gap:10px;color:inherit;text-decoration:none}
+.klin-clean-avatar{width:36px;height:36px;display:grid;place-items:center;flex:none;overflow:hidden;border-radius:50%;background:#303136;color:#eee}
+.klin-clean-account-name{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.klin-clean-account-name small{display:block;font-size:11px;color:#a4a4ac;margin-top:3px}
+.klin-clean-shell .offline-status.is-online{display:none!important}.klin-clean-shell .offline-status.is-offline{position:static!important;display:flex!important;justify-content:center;align-self:stretch;margin:0!important;border-radius:0!important;font-size:12px;padding:8px}
+.klin-clean-chat{height:100%;display:flex;flex-direction:column;min-height:0;background:#08090b;color:#f4f4f5}
+.klin-clean-chat-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+.klin-clean-welcome{min-height:100%;display:flex;flex-direction:column;width:min(100%,750px);margin:auto;padding:12px 20px 20px;gap:12px}
+.klin-clean-welcome-spacer{flex:1;min-height:20px}
+.klin-clean-suggestions{display:grid;gap:4px}
+.klin-clean-suggestions button{display:flex;align-items:center;gap:13px;background:transparent!important;border:none!important;box-shadow:none!important;border-radius:9px!important;padding:13px 8px!important;color:#c6c6cc!important;text-align:left;font-size:15px;font-weight:450}
+.klin-clean-suggestions button:hover{background:#202124!important;color:#fff!important}
+.klin-clean-suggestions svg{flex:none;color:#a9a9b0}
+.klin-clean-chat-loading{display:grid;place-items:center;min-height:100%;color:#a7a7ae}
+.klin-clean-messages{width:min(100%,780px);margin:0 auto;padding:18px 20px;display:flex;flex-direction:column;gap:22px}
+.klin-clean-message{display:flex;justify-content:flex-start;min-width:0}.klin-clean-message.user{justify-content:flex-end}
+.klin-clean-message>div{min-width:0;max-width:100%;padding:4px 0}.klin-clean-message.user>div{max-width:min(85%,600px);background:#25262a;border-radius:20px;padding:12px 16px}
+.klin-clean-message p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.65}.klin-clean-message strong{display:block;font-size:13px;color:#a1a1ab;margin-bottom:7px}
+.klin-clean-message-meta{display:flex;align-items:center;gap:10px;color:#888891;font-size:11px;margin-top:8px}
+.klin-clean-message-meta button{display:inline-flex;gap:5px;align-items:center;background:transparent!important;color:#a7a7b0!important;border:none!important;padding:2px 4px!important;font-size:11px}
+.klin-clean-composer-area{flex:none;max-width:820px;width:100%;margin:0 auto;padding:8px 16px max(8px,env(safe-area-inset-bottom))}
+.klin-clean-composer{display:flex;align-items:flex-end;gap:8px;padding:8px 10px 8px 16px;background:#292a2d;border:1px solid #ffffff1a;border-radius:26px}
+.klin-clean-composer textarea{flex:1;min-width:0;width:100%;min-height:38px!important;max-height:160px;box-sizing:content-box;border:0!important;outline:none!important;box-shadow:none!important;resize:none;overflow:auto;background:transparent!important;color:#f5f5f5!important;font:inherit;font-size:16px;line-height:24px;padding:7px 0!important;margin:0}
+.klin-clean-composer textarea::placeholder{color:#a4a4a9}.klin-clean-composer button{flex:none;display:grid;place-items:center;width:40px;height:40px;border:0!important;border-radius:50%!important;padding:0!important;box-shadow:none!important}
+.klin-clean-voice{background:transparent!important;color:#e5e5e5!important}.klin-clean-voice.recording{background:#6b2525!important;color:#fff!important}.klin-clean-send{background:#3b70dc!important;color:#fff!important}.klin-clean-send:disabled{background:#44454a!important;color:#a1a1a8!important;opacity:1}
+.klin-clean-disclaimer{text-align:center;margin:7px 0 0;font-size:10px;color:#9999a2;line-height:1.4}
+.klin-clean-chat-notice{font-size:12px;line-height:1.5;color:#e3c995;padding:8px 10px;border-radius:10px;background:#232019;margin:0 0 8px;overflow-wrap:anywhere;max-height:100px;overflow:auto}
+.klin-clean-history-header{display:flex;align-items:center;justify-content:space-between}.klin-clean-history-header h2{font-size:18px;margin:0}
+.klin-clean-new,.klin-clean-history-filter{border:0!important;background:#292a2d!important;color:#eee!important;padding:12px!important;border-radius:12px!important;display:flex;align-items:center;justify-content:center;gap:9px}
+.klin-clean-history-filter{background:transparent!important;font-size:13px;color:#aaa!important}
+.klin-clean-history-list{flex:1;min-height:0;overflow:auto}.klin-clean-history-row{display:flex;align-items:center;gap:4px;padding:3px 0}
+.klin-clean-history-title{flex:1;min-width:0;background:transparent!important;border:0!important;display:flex;align-items:center;gap:10px;text-align:left;padding:10px 5px!important;color:#ddd!important;font-size:13px}.klin-clean-history-title svg{flex:none}.klin-clean-history-title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.klin-clean-history-row>.klin-clean-icon{width:32px;height:32px;min-width:32px;background:transparent!important;border:0!important}
+.klin-clean-work{width:min(100%,900px);margin:auto;padding:32px clamp(16px,4vw,32px) 40px}
+.klin-clean-work-heading h1{font-size:clamp(24px,4vw,34px);font-weight:650;margin:0 0 8px;letter-spacing:-.03em}.klin-clean-work-heading p{font-size:14px;color:#a9a9b1;margin:0 0 24px;line-height:1.5}
+.klin-clean-search{display:flex;align-items:center;gap:12px;background:#242529;border:1px solid #ffffff15;border-radius:16px;padding:12px 14px;color:#b8b8c0}.klin-clean-search input{flex:1;min-width:0;background:transparent!important;border:0!important;outline:0!important;box-shadow:none!important;color:#fff!important;padding:0!important;font-size:16px}
+.klin-clean-categories{display:flex;gap:6px;overflow-x:auto;margin:18px 0 24px;padding-bottom:4px;scrollbar-width:none}.klin-clean-categories button{flex:none;background:transparent!important;border:1px solid #ffffff15!important;color:#bdbdc3!important;border-radius:999px!important;padding:9px 13px!important;font-size:13px;white-space:nowrap}.klin-clean-categories button.active{background:#292a2e!important;color:#fff!important}
+.klin-clean-tool-group h2{font-size:13px;color:#92929c;font-weight:550;margin:10px 0}.klin-clean-tool{display:flex;align-items:center;gap:14px;padding:16px 4px;border-bottom:1px solid #ffffff12;text-decoration:none;color:#f2f2f5}.klin-clean-tool>svg{flex:none;color:#b3b3bd}.klin-clean-tool>span{flex:1;display:grid;gap:4px;min-width:0}.klin-clean-tool strong{font-size:16px;font-weight:550}.klin-clean-tool small{font-size:13px;color:#a0a0a9;line-height:1.4}.klin-clean-tool:hover{background:#17181a}
+@media(max-width:700px){.klin-clean-header{min-height:60px;padding:8px 14px;gap:10px}.klin-clean-switch{width:min(100%,195px)}.klin-clean-welcome{padding:12px 16px 12px}.klin-clean-composer-area{padding:8px 12px max(8px,env(safe-area-inset-bottom))}.klin-clean-work{padding-top:22px}.klin-clean-tool{padding:15px 2px}.klin-clean-disclaimer{font-size:10px}}
+/* Same asset, same colors on authentication and workspace surfaces. */
+img[src="/klin-logo.svg"]{filter:none!important;object-fit:contain!important}
+
+.auth-brand img[src="/klin-logo.svg"]{width:136px!important;height:auto!important;padding:0!important;background:transparent!important;border:0!important;border-radius:0!important;filter:none!important;box-shadow:none!important}.klin-loading-brand{display:block;width:136px;height:auto;margin:0 auto 20px;filter:none!important}
+.klin-clean-content .klin-guide-page,.klin-clean-content .module-page{max-width:1000px;margin:0 auto;padding:clamp(16px,3vw,32px);gap:18px}
+.klin-clean-content .klin-guide-hero,.klin-clean-content .klin-tv-hero,.klin-clean-content .klin-guide-panel,.klin-clean-content .module-card{background:#141517!important;border-color:#ffffff18!important;box-shadow:none!important;color:#eee!important}
+.klin-clean-content .klin-guide-hero,.klin-clean-content .klin-tv-hero{padding:20px!important;border-radius:16px!important}.klin-clean-content .klin-guide-hero h1,.klin-clean-content .klin-tv-hero h1{font-size:clamp(24px,4vw,32px)!important}.klin-clean-content .klin-guide-hero p,.klin-clean-content .klin-guide-panel p{color:#b8b8bf!important}
+.klin-clean-content .klin-guide-steps>div,.klin-clean-content .klin-shop-card{background:#191a1d!important;border-color:#ffffff16!important;box-shadow:none!important}.klin-clean-content .klin-guide-form input:not([type=checkbox]),.klin-clean-content .klin-guide-form textarea,.klin-clean-content .klin-guide-form select{background:#222326!important;border-color:#ffffff26!important;color:#eee!important}.klin-clean-content .klin-guide-primary{background:#3974d9!important;border-color:#3974d9!important;color:white!important}.klin-clean-content .klin-guide-secondary{background:#25262a!important;color:#ededee!important;border-color:#ffffff21!important}
+
+/* Roomier Work and billing navigation, with no extra header rows. */
+.klin-clean-work{width:min(100%,960px);padding:clamp(24px,5vw,52px) clamp(20px,5vw,44px) 48px}
+.klin-clean-work-heading p{margin-bottom:28px}
+.klin-clean-categories{margin:22px 0 28px;gap:10px}
+.klin-clean-tool{padding:20px 4px;gap:16px;min-height:76px}
+.klin-clean-tool small{line-height:1.5}
+.klin-clean-tool-group h2{margin:0 0 12px}
+.klin-clean-billing-tabs{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 24px;padding:5px;width:fit-content;background:#222326;border-radius:999px}
+.klin-clean-billing-tabs a{display:inline-flex;align-items:center;min-height:40px;padding:9px 18px;color:#bdbdc4!important;text-decoration:none;border-radius:999px;font-size:14px}
+.klin-clean-billing-tabs a[aria-current=page]{background:#08090b;color:#fff!important}
+.klin-clean-content .klin-workforce-page{width:min(100%,1050px);margin:0 auto;padding:clamp(20px,4vw,40px)}
+.klin-clean-content .klin-workforce-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:24px 0}
+.klin-clean-content .klin-workforce-columns{gap:24px}
+.klin-clean-content .klin-workforce-panel{padding:22px;gap:14px}
+.klin-clean-content .klin-guide-page{padding:clamp(20px,4vw,40px);gap:24px}
+.klin-clean-content .klin-guide-form{gap:20px}
+.klin-clean-content .klin-guide-panel{padding:24px}
+@media(max-width:700px){.klin-clean-work{padding:24px 20px 36px}.klin-clean-tool{padding:17px 2px;min-height:72px}.klin-clean-content .klin-workforce-columns{grid-template-columns:minmax(0,1fr)}.klin-clean-content .klin-guide-panel{padding:18px}.klin-clean-content .klin-workforce-panel{padding:18px}.klin-clean-billing-tabs a{padding:9px 15px}}
+
+/* Private chat attachments: compact chips that never crowd the composer. */
+.klin-clean-attach{background:transparent!important;color:#ececf0!important}
+.klin-chat-attachments{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.klin-chat-file-chip{position:relative;display:grid;gap:4px;text-align:left;min-width:0;max-width:220px;padding:10px 32px 10px 12px;border:1px solid #ffffff26!important;border-radius:12px!important;background:#222326!important;color:#eee!important;box-shadow:none!important}
+.klin-chat-file-chip>span{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.klin-chat-file-chip>small{color:#aaaab3;font-size:10px}
+.klin-chat-file-chip>button{position:absolute;top:7px;right:5px;border:0!important;background:transparent!important;color:#bbb!important;padding:4px}
+.klin-clean-composer input[type=file]{display:none!important}
+@media(max-width:450px){.klin-clean-composer{padding:6px 8px;gap:4px}.klin-clean-composer button{width:34px;height:36px}.klin-clean-composer textarea{font-size:16px;min-width:0}.klin-chat-file-chip{max-width:100%}}
+
+/* Chat motion: lightweight, responsive, and respects device accessibility settings. */
+.klin-clean-message.user>div{background:#26282e!important;border:1px solid #ffffff0d;border-radius:20px 20px 5px 20px;padding:12px 15px}
+.klin-clean-message.user .klin-clean-message-meta{justify-content:flex-end}
+.klin-message-arriving{animation:klin-bubble-arrive 210ms cubic-bezier(.2,.8,.3,1) both}
+@keyframes klin-bubble-arrive{from{opacity:0;transform:translateY(7px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.klin-chat-progress{display:inline-flex;align-items:center;align-self:flex-start;gap:12px;max-width:100%;padding:13px 15px;margin:0 0 4px;border:1px solid #ffffff12;border-radius:18px 18px 18px 5px;background:#1b1d22;color:#c2c7d1;font-size:13px;line-height:1.45;animation:klin-bubble-arrive 180ms ease-out}
+.klin-chat-progress-dots{display:flex;align-items:center;gap:4px;flex:none}
+.klin-chat-progress-dots i{display:block;width:6px;height:6px;border-radius:50%;background:#8bb4ff;animation:klin-dot-wave 1.2s ease-in-out infinite}
+.klin-chat-progress-dots i:nth-child(2){animation-delay:150ms}.klin-chat-progress-dots i:nth-child(3){animation-delay:300ms}
+@keyframes klin-dot-wave{0%,65%,100%{opacity:.45;transform:translateY(0)}30%{opacity:1;transform:translateY(-4px)}}
+.klin-reply-caret{display:inline-block;width:6px;height:13px;margin-left:4px;border-radius:3px;background:#8bb4ff;vertical-align:baseline;animation:klin-caret-blink .85s steps(2,start) infinite}
+@keyframes klin-caret-blink{to{visibility:hidden}}
+.klin-send-spinning{animation:klin-send-spin 1s linear infinite}@keyframes klin-send-spin{to{transform:rotate(360deg)}}
+.klin-chat-sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@media(prefers-reduced-motion:reduce){.klin-message-arriving,.klin-chat-progress,.klin-chat-progress-dots i,.klin-reply-caret,.klin-send-spinning{animation:none!important}}
+
+/* Compact assistant controls, source links and attachments. */
+.klin-chat-utility{flex:none;display:flex;align-items:center;justify-content:flex-end;gap:12px;padding:4px 22px 8px;font-size:12px;color:#9da4b0}.klin-chat-utility a{color:#b8becb;text-decoration:none}.klin-chat-utility small{color:#828a96;font-size:10px}
+.klin-chat-utility button,.klin-chat-preferences-heading button,.klin-chat-mode button{display:grid;place-items:center;color:#b9bec7!important;background:transparent!important;border:0!important;padding:5px!important;border-radius:50%}
+.klin-chat-preferences{position:absolute;z-index:40;top:95px;right:16px;max-width:calc(100% - 32px);width:300px;background:#191b20;border:1px solid #353740;border-radius:18px;padding:18px;box-shadow:0 10px 40px #0008;display:grid;gap:14px;color:#eee}.klin-chat-preferences-heading{display:flex;align-items:center;justify-content:space-between}.klin-chat-preferences label{display:grid;gap:7px;font-size:13px;color:#bfc5ce}.klin-chat-preferences select{border:1px solid #40434b!important;background:#272930!important;color:#f5f5f7!important;padding:10px;border-radius:9px;width:100%}.klin-chat-preferences small{font-size:11px;color:#9198a3}
+.klin-chat-tools{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;padding:10px;margin-bottom:8px;border:1px solid #ffffff17;border-radius:18px;background:#191b20;max-height:38dvh;overflow:auto}.klin-chat-tools button,.klin-message-actions button{display:flex;align-items:center;gap:9px;color:#e6e8ec!important;border:0!important;background:transparent!important;text-align:left;padding:10px 8px!important;font-size:13px;border-radius:9px}.klin-chat-tools button:hover,.klin-message-actions button:hover{background:#30333b!important}.klin-chat-tools svg,.klin-message-actions svg{flex:none}
+.klin-chat-mode{display:inline-flex;align-items:center;gap:8px;border:1px solid #425e87;background:#18263a;padding:4px 7px 4px 12px;color:#a9cbff;border-radius:18px;margin:4px 5px 7px 0;font-size:12px}
+.klin-chat-call{flex:none;margin:3px 18px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;background:#172c25;color:#a8e1c4;border:1px solid #315b48;border-radius:14px;font-size:12px}.klin-chat-call span,.klin-chat-call button{display:flex;align-items:center;gap:7px}.klin-chat-call button{background:#74363a!important;color:#fff!important;border:0!important;border-radius:10px;padding:8px!important}
+.klin-chat-image{display:flex!important;flex-direction:column;gap:6px;max-width:min(280px,100%);padding:0!important;border:0!important;background:transparent!important;overflow:hidden;text-align:left}.klin-chat-image img{display:block;width:100%;max-height:330px;object-fit:contain;border-radius:13px;background:#17191f}.klin-chat-image small{font-size:11px;color:#b4bac4}
+.klin-chat-sources{margin:12px 0 8px;padding:10px 12px;border:1px solid #ffffff14;border-radius:12px;color:#c0c7d2;font-size:12px}.klin-chat-sources summary{cursor:pointer;font-weight:600}.klin-chat-sources a,.klin-clean-message p a{display:inline;color:#9cbeff!important;overflow-wrap:anywhere;text-decoration:underline;text-underline-offset:3px}.klin-chat-sources a{display:block;margin-top:8px}
+.klin-clean-message-meta button[aria-pressed="true"]{color:#92bbff!important;background:#223750!important;border-radius:7px}.klin-message-actions{margin-top:6px;display:grid;gap:2px;padding:7px;border:1px solid #ffffff17;border-radius:12px;background:#191b20;max-width:230px}.klin-message-actions button{font-size:12px}
+@media(max-width:450px){.klin-chat-utility{padding:2px 16px 6px}.klin-chat-tools{gap:3px;padding:7px}.klin-chat-tools button{font-size:12px;padding:9px 4px!important}.klin-chat-call{margin:3px 12px 7px}.klin-clean-message-meta{gap:7px;flex-wrap:wrap}}
+
+/* Dedicated voice conversation surface. */
+.klin-live-call{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(24px,env(safe-area-inset-top)) 22px max(20px,env(safe-area-inset-bottom));background:#090b10;color:#f4f5f8;overflow:auto}
+.klin-live-call header{display:flex;flex-direction:column;align-items:center;gap:7px;margin:8px 0 18px}.klin-live-call header strong{font-size:19px;font-weight:600}.klin-live-call header small,.klin-live-note{font-size:12px;color:#9199a8;text-align:center}
+.klin-live-center{flex:1;min-height:0;width:min(100%,560px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:15px;padding:20px 0}.klin-live-center h2{font-size:19px;margin:9px 0 0;font-weight:550}.klin-live-transcript{text-align:center;font-size:15px;line-height:1.5;color:#c6cbd6;max-height:24dvh;overflow:auto;overflow-wrap:anywhere;margin:0}.klin-live-error{color:#f0b6b0;text-align:center;font-size:13px;margin:0}
+.klin-live-orb{position:relative;display:grid;place-items:center;width:min(52vw,230px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 33% 26%,#d9e9ff 0%,#8dbbff 24%,#4174cd 55%,#152b65 95%);box-shadow:0 0 50px #467ed547;overflow:hidden;flex:none}
+.klin-live-orb div{position:absolute;width:90%;height:90%;border-radius:43%;background:linear-gradient(120deg,#c1dcff70,#496aff12);animation:klin-orb-rotate 9s linear infinite}.klin-live-orb div:nth-child(2){animation-duration:14s;transform:rotate(40deg);background:linear-gradient(65deg,#103f9a50,#ffffff70)}.klin-live-orb div:nth-child(3){animation-duration:20s;background:linear-gradient(200deg,#d3edff66,#405ed855)}
+.klin-live-orb.listening{animation:klin-orb-pulse 2.2s ease-in-out infinite}.klin-live-orb.thinking{animation:klin-orb-pulse 1.5s ease-in-out infinite}.klin-live-orb.speaking{animation:klin-orb-pulse .8s ease-in-out infinite}.klin-live-orb.muted,.klin-live-orb.paused{opacity:.48;filter:grayscale(.65)}
+@keyframes klin-orb-rotate{to{transform:rotate(360deg)}}@keyframes klin-orb-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
+.klin-live-call footer{width:min(100%,360px);display:flex;justify-content:center;gap:18px;margin:12px 0 16px}.klin-live-control{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:#262b34!important;border:1px solid #ffffff13!important;color:white!important;border-radius:24px!important;min-width:78px;min-height:76px;padding:12px!important;font-size:11px}.klin-live-control svg{width:23px;height:23px}.klin-live-control:disabled{opacity:.4}.klin-live-control.klin-live-end{background:#a62f3d!important;border-color:#b9404c!important}.klin-live-resume{background:#284a78!important;color:#fff!important;border:1px solid #466795!important;border-radius:14px;padding:10px 20px!important}
+@media(prefers-reduced-motion:reduce){.klin-live-orb,.klin-live-orb div{animation:none!important}}
+
+.klin-message-draft{margin-top:12px;border:1px solid #ffffff20;border-radius:15px;padding:14px;display:grid;gap:12px;background:#1a1c22;max-width:100%;}.klin-message-draft strong,.klin-message-draft label{display:flex;gap:8px;align-items:center;}.klin-message-draft label{display:grid;font-size:12px;color:#bac0ca;}.klin-message-draft input,.klin-message-draft textarea{width:100%;min-width:0;box-sizing:border-box;background:#252831!important;color:#fff!important;border:1px solid #ffffff21!important;border-radius:8px;padding:9px!important;font:inherit;}.klin-message-draft button{padding:10px!important;border-radius:10px;background:#264c7c!important;color:white!important;border:1px solid #5276a5!important;margin:3px 4px 3px 0;}.klin-message-draft button:disabled{opacity:.4;}.klin-draft-preview{white-space:pre-wrap;overflow-wrap:anywhere;background:#22242b;padding:10px;border-radius:8px;}.klin-chat-plugin-link{padding:10px;color:#a9c8ff;text-decoration:none;font-size:13px;}
+
+/* Original chat layout with a navy-blue palette only. */
+.klin-clean-chat-shell,.klin-clean-chat-shell .klin-clean-column{background:#071429!important;color:#eef6ff}
+.klin-clean-chat-shell .klin-clean-header{background:#071429!important;color:#eef6ff}
+.klin-clean-chat-shell .klin-clean-switch{background:#142a48!important;border-color:#27476c!important}
+.klin-clean-chat-shell .klin-clean-switch a{color:#a9c2df!important}
+.klin-clean-chat-shell .klin-clean-switch a.active{background:#102344!important;color:#fff!important}
+.klin-clean-chat-shell .klin-clean-icon{background:#173452!important;color:#e2efff!important;border-color:#ffffff12!important}
+.klin-clean-chat-shell .klin-clean-icon:hover{background:#22466e!important}
+.klin-clean-chat{background:#071429!important;color:#eef6ff}
+.klin-chat-utility{color:#a6c1de!important}
+.klin-chat-utility a,.klin-chat-utility small{color:#a8c8ef!important}
+.klin-clean-chat-scroll{overflow-anchor:none}
+.klin-clean-message.user>div{background:#142d50!important;border-color:#ffffff0d!important;color:#f2f8ff}
+.klin-clean-message strong{color:#9cbde2}
+.klin-clean-message-meta,.klin-clean-message-meta button{color:#a4bbd8!important}
+.klin-clean-composer-area{background:#071429!important}
+.klin-clean-composer{background:#102542!important;border-color:#ffffff1a!important}
+.klin-clean-composer textarea::placeholder{color:#9dbbdd}
+.klin-clean-send{background:#1766cc!important}
+.klin-clean-voice,.klin-clean-attach{color:#b5d6f8!important}
+.klin-clean-chat-notice{background:#142c49!important;color:#d6e8ff!important}
+.klin-clean-chat-shell .klin-clean-history,.klin-clean-chat-shell .klin-clean-drawer,.klin-clean-chat .klin-chat-preferences,.klin-clean-chat .klin-chat-tools,.klin-clean-chat .klin-message-actions{background:#102541!important;border-color:#345271!important}
+.klin-clean-chat .klin-chat-preferences{max-height:calc(100dvh - 170px);overflow:auto}
+.klin-clean-chat .klin-chat-preferences select{background:#193958!important;border-color:#3a6287!important;color:#f1f7ff!important}
+.klin-history-consent{display:flex!important;justify-content:space-between;align-items:center;gap:12px!important}
+.klin-history-consent input{width:20px!important;height:20px!important;accent-color:#4299ef}
+.klin-clean-chat .klin-clean-suggestions button{color:#c4dfff!important}
+.klin-clean-chat .klin-clean-suggestions button:hover{background:#102b4b!important}
+.klin-clean-chat .klin-clean-suggestions svg{color:#a9c4e4}
+.klin-clean-disclaimer{color:#a4bbd8}
+.klin-clean-chat .klin-chat-progress{color:#b3d5ff!important}
+
+/* Original animated Klin emoji pack. Animations stop after three cycles. */
+.klin-emoji{transform-origin:center;animation-duration:1s;animation-iteration-count:3;animation-timing-function:ease-in-out}
+.klin-emoji-bounce{animation-name:klinEmojiBounce}
+.klin-emoji-wiggle{animation-name:klinEmojiWiggle}
+.klin-emoji-pulse{animation-name:klinEmojiPulse}
+.klin-emoji-float{animation-name:klinEmojiFloat;animation-duration:1.6s}
+.klin-emoji-spin{animation-name:klinEmojiSpin;animation-duration:1.5s}
+.klin-emoji-still{animation:none}
+@keyframes klinEmojiBounce{0%,100%{transform:translateY(0)}45%{transform:translateY(-16%) scale(1.07)}75%{transform:translateY(0) scale(.96,1.04)}}
+@keyframes klinEmojiWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-11deg)}75%{transform:rotate(11deg)}}
+@keyframes klinEmojiPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}
+@keyframes klinEmojiFloat{0%,100%{transform:translateY(0) rotate(-5deg)}50%{transform:translateY(-17%) rotate(5deg)}}
+@keyframes klinEmojiSpin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.klin-emoji-maker{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:center}
+.klin-emoji-maker label{display:grid;gap:5px;min-width:0;font-size:12px}
+.klin-emoji-maker select,.klin-emoji-maker input{min-width:0;width:100%;background:#0c203b;color:#e9f4ff;border:1px solid #365f8b;border-radius:7px;padding:7px}
+.klin-emoji-maker input[type=color]{height:36px;padding:3px}
+.klin-emoji-preview{grid-column:1/-1;display:grid;place-items:center;font-size:40px;padding:8px}
+.klin-emoji-maker small{grid-column:1/-1;color:#b6cce8}
+.klin-emoji-maker button{grid-column:1/-1}
+.klin-emoji-saved>div{display:flex;flex-wrap:wrap;gap:4px;padding:5px 0}
+.klin-emoji-saved span{display:inline-flex;align-items:center;border:1px solid #365f8b;border-radius:8px}
+.klin-emoji-saved button{background:transparent;border:0;padding:4px;color:inherit}
+@media(prefers-reduced-motion:reduce){.klin-emoji{animation:none!important}}

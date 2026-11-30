@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import AccountAvatar from "@/components/account/AccountAvatar";
 import { Bell, CreditCard, ExternalLink, LoaderCircle, ShieldCheck, UserRound } from "lucide-react";
 
 type Profile = { full_name?: string | null; username?: string | null; display_name?: string | null; bio?: string | null; avatar_url?: string | null };
@@ -63,14 +64,14 @@ export default function AccountOverview({ email }: { email: string }) {
       </header>
       {error && <p className="klin-account-alert" role="alert">{error}</p>}
       <section className="klin-account-card">
-        <div className="klin-account-card-icon"><UserRound size={20} /></div>
+        <div className="klin-account-card-icon klin-account-avatar"><AccountAvatar fallback={displayName}/></div>
         <div className="klin-account-card-body">
           <div className="klin-account-label">PROFILE</div>
           <h2>{loading ? "Loading profile…" : displayName}</h2>
           <p>{email || "Email unavailable"}{profile?.username ? " · @" + profile.username : ""}</p>
           {profile?.bio && <p>{profile.bio}</p>}
         </div>
-        <Link className="klin-account-action" href="/settings">Edit profile <ExternalLink size={14} /></Link>
+        <Link className="klin-account-action" href="/settings#profile-picture">Edit profile <ExternalLink size={14} /></Link>
       </section>
       <section className="klin-account-card">
         <div className="klin-account-card-icon"><CreditCard size={20} /></div>

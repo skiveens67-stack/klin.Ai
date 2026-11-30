@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { Check, CreditCard, ShieldCheck, Sparkles } from "lucide-react";
+import PaddleSandboxCheckout from "@/components/billing/PaddleSandboxCheckout";
 
 const memberships = [
-  { name: "Starter", code: "free", price: "$0", detail: "Core Klin workspace and V7 Ultra Safe protection." },
+  { name: "Starter", code: "free", price: "$0", detail: "Core Klin workspace, 150 welcome Gems, then 50 Gems weekly." },
   { name: "Plus", code: "plus", price: "$9.99/mo", detail: "More everyday Klin usage and creative tools." },
   { name: "Pro", code: "pro", price: "$24.99/mo", detail: "Higher usage for power users and creators." },
   { name: "Creator", code: "creator", price: "$19.99/mo", detail: "Creator tools and publishing workflows." },
@@ -27,15 +29,16 @@ const enterprisePlan = {
 } as const;
 
 const sharedFeatures = [
-  "Klinie AI chat and Xzello",
+  "Klinie AI chat and creative assistance",
   "Saved projects and version history",
   "QA Test Lab",
   "Marketplace and Social access",
   "Wallet, credits, and account security",
 ];
 
+const welcomeGems:Record<string,number>={"plus":300,"pro":600,"creator":450,"galaxy":750,"studio_pro":1200,"family_fortress":850,"developer":1800,"merchant_enterprise":1800,"ultimate":3000,"business":5000,"enterprise":5000,"builder_starter":500,"builder_pro":1000,"builder_business":2500,"klin_v6_ultra":300};
 const membershipFeatures: Record<string, string[]> = {
-  free: [...sharedFeatures, "1 job listing and 1 employee"],
+  free: [...sharedFeatures, "150 welcome Gems", "50 Gems every seven days", "1 job listing and 1 employee"],
   plus: [...sharedFeatures, "2 job listings and up to 3 employees", "Expanded everyday workspace usage"],
   pro: [...sharedFeatures, "5 job listings and up to 10 employees", "Higher-capacity project workflows", "Longer builds may require a deposit"],
   creator: [...sharedFeatures, "Creator publishing workflows", "2 job listings and up to 3 employees"],
@@ -97,28 +100,32 @@ export default function PricingPlans() {
     if (code === "free") return <span className="klin-plan-included">Free · no payment</span>;
     if (code === "enterprise") return <a className="klin-plan-button" href="https://klin.help" target="_blank" rel="noopener noreferrer">Contact support</a>;
     const enabled = enabledPlanCodes.includes(code);
-    return <button className="klin-plan-button" type="button" disabled={busy !== "" || loadingPlans || !enabled} onClick={() => void checkout(code)}>
-      {busy === code ? "Opening checkout…" : loadingPlans ? "Checking…" : enabled ? "Choose plan" : "Stripe setup required"}
-    </button>;
+    return <div style={{ display: "grid", gap: "8px" }}>
+      <button className="klin-plan-button" type="button" disabled={busy !== "" || loadingPlans || !enabled} onClick={() => void checkout(code)}>
+        {busy === code ? "Opening checkout…" : loadingPlans ? "Checking…" : enabled ? "Choose plan with Stripe" : "Stripe setup required"}
+      </button>
+      <PaddleSandboxCheckout planCode={code} />
+    </div>;
   };
 
   return (
     <main className="klin-plans-page">
+      <nav className="klin-clean-billing-tabs" aria-label="Billing"><Link href="/wallet">Wallet</Link><Link href="/plans" aria-current="page">Payment plans</Link></nav>
       <header className="klin-plans-header">
         <div><div className="klin-eyebrow"><span /> KLIN MEMBERSHIPS</div><h1>Plans & Pricing</h1><p>All plan options are listed here. Compare what each plan includes and see which checkouts are currently enabled.</p></div>
         <div className="klin-plans-header-mark"><CreditCard size={27} /></div>
       </header>
       {error && <div className="klin-plan-error" role="alert">{error}</div>}
-      <section className="klin-plan-explainer"><ShieldCheck size={19} /><p><strong>Clear payment status.</strong> Prices shown are the current Klin plan prices. A paid plan can only be purchased after its Stripe price and server-side checkout are configured. A disabled checkout cannot take a payment.</p></section>
+      <section className="klin-plan-explainer"><ShieldCheck size={19} /><p><strong>Clear payment status.</strong> Prices shown are the current Klin plan prices. Stripe checkout remains separately controlled by its server-side configuration. Paddle is available here only as a sandbox test; a completed sandbox checkout does not activate a membership.</p></section>
 
       <section className="klin-plans-section">
-        <div className="klin-plans-section-title"><div><span>01 / MEMBERSHIP</span><h2>Choose your Klin membership</h2><p>Monthly access for your main Klin workspace.</p></div><span className="klin-plans-count">11 options</span></div>
+        <div className="klin-plans-section-title"><div><span>01 / MEMBERSHIP</span><h2>Choose your Klin membership</h2><p>Monthly access for your main Klin workspace. Welcome Gems are granted once per plan to the first eligible account on a remembered browser. Switching back to a plan cannot reset them.</p></div><span className="klin-plans-count">11 options</span></div>
         <div className="klin-plans-grid">
           {memberships.map(plan => <article className={"klin-plan-card" + (plan.code === "pro" ? " is-featured" : "")} key={plan.code}>
             <div className="klin-plan-card-top"><strong>{plan.name}</strong>{plan.code === "pro" && <span className="klin-plan-recommended">POPULAR</span>}</div>
             <div className="klin-plan-price">{plan.price}</div><p>{plan.detail}</p>
             <div className="klin-plan-status">{plan.code === "free" ? "Free plan · active" : loadingPlans ? "Checking Stripe setup…" : enabledPlanCodes.includes(plan.code) ? "Stripe checkout enabled" : "Stripe checkout not configured"}</div>
-            <ul className="klin-plan-feature-list">{(membershipFeatures[plan.code] ?? []).map(feature => <li key={feature}><Check size={14} /> <span>{feature}</span></li>)}</ul>
+            <ul className="klin-plan-feature-list">{plan.code!=="free"&&<li><Check size={14}/><span>{welcomeGems[plan.code]} one-time welcome Gems (eligible live membership)</span></li>}{(membershipFeatures[plan.code] ?? []).map(feature => <li key={feature}><Check size={14} /> <span>{feature}</span></li>)}</ul>
             {planButton(plan.code)}
           </article>)}
         </div>
@@ -149,7 +156,7 @@ export default function PricingPlans() {
             <div className="klin-plan-card-top"><strong>{plan.name}</strong></div><div className="klin-plan-price">{plan.price}</div>
             <p>{plan.agents} · maximum build window: {plan.duration}</p><div className="klin-plan-status">{plan.discount}</div>
             <ul className="klin-plan-feature-list">
-              <li><Check size={14} /> <span>Builder worker capacity shown above</span></li>
+              {plan.code!=="free"&&<li><Check size={14}/><span>{welcomeGems[plan.code]} one-time welcome Gems</span></li>}<li><Check size={14} /> <span>Builder worker capacity shown above</span></li>
               <li><Check size={14} /> <span>Project progress and saved project history</span></li>
               <li><Check size={14} /> <span>{plan.discount}</span></li>
             </ul>
@@ -160,7 +167,7 @@ export default function PricingPlans() {
 
       <section className="klin-plans-section klin-intelligence-plan">
         <div className="klin-plans-section-title"><div><span>04 / INTELLIGENCE</span><h2>Klin V6 Ultra Smart</h2><p>A separate intelligence add-on. Worker capacity remains controlled by your Builder plan.</p></div></div>
-        <div className="klin-intelligence-card"><span className="klin-action-icon violet"><Sparkles size={20} /></span><div><strong>V6 Ultra Smart intelligence</strong><p>Its own subscription; it does not replace the free V7 Ultra Safe layer.</p></div>{planButton("klin_v6_ultra")}</div>
+        <div className="klin-intelligence-card"><span className="klin-action-icon violet"><Sparkles size={20} /></span><div><strong>V6 Ultra Smart intelligence</strong><p>Its own subscription; 300 one-time welcome Gems for eligible live activation. It does not replace the free V7 Ultra Safe layer.</p></div>{planButton("klin_v6_ultra")}</div>
         <p className="klin-plan-footnote">Klin V7 Ultra Safe is free and always on. It is not a paid upgrade. Image and video creation are Coming Soon and are not active features in any plan.</p>
       </section>
 

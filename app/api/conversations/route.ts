@@ -15,7 +15,7 @@ export async function GET(request: Request) {
       return NextResponse.json({ error: "archived must be true, false, or all." }, { status: 400 });
     }
 
-    if (!["klinie", "xzello"].includes(assistantFilter)) return NextResponse.json({ error: "Unsupported assistant." }, { status: 400 });
+    if (assistantFilter !== "klinie") return NextResponse.json({ error: "Unsupported assistant." }, { status: 400 });
 
     let conversationsQuery = supabase.from("conversations")
       .select("id,title,assistant_key,archived_at,created_at,updated_at")
@@ -46,7 +46,7 @@ export async function POST(request: Request) {
     const input = body as Record<string, unknown>;
     const title = typeof input.title === "string" ? input.title.trim() : "New conversation";
     const assistantKey = input.assistant_key === undefined ? "klinie" : input.assistant_key;
-    if (assistantKey !== "klinie" && assistantKey !== "xzello") return NextResponse.json({ error: "Unsupported assistant." }, { status: 400 });
+    if (assistantKey !== "klinie") return NextResponse.json({ error: "Unsupported assistant." }, { status: 400 });
     if (title.length < 1 || title.length > 120) return NextResponse.json({ error: "Conversation title must be 1–120 characters." }, { status: 400 });
 
     const supabase = await createSupabaseServerClient();
