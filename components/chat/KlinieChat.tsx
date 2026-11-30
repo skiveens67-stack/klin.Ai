@@ -285,7 +285,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
         const created=await api<{conversation:Conversation}>("/api/conversations",{method:"POST",body:JSON.stringify({title:content.slice(0,80)||"New conversation",assistant_key:assistantKey})});
         conversationId=created.conversation.id;setActiveId(conversationId);setConversations(current=>[created.conversation,...current]);
       }
-      const saved=await sendWithProgress(`/api/conversations/${conversationId}/messages`,{content,attachment_ids:sentFiles.map(f=>f.id),request_id:optimistic.id,language,reply_length:override?.voice?"short":replyLength,thinking:override?.voice?"minimal":thinking,research:override?.voice?null:research,export_type:override?.voice?null:format},next=>{
+      const saved=await sendWithProgress(`/api/conversations/${conversationId}/messages`,{content,attachment_ids:sentFiles.map(f=>f.id),request_id:optimistic.id,time_zone:Intl.DateTimeFormat().resolvedOptions().timeZone,language,reply_length:override?.voice?"short":replyLength,thinking:override?.voice?"minimal":thinking,research:override?.voice?null:research,export_type:override?.voice?null:format},next=>{
         setStage(next);
         if(next==="answering"){acknowledged=true;setMessages(current=>current.map(m=>m.id===optimistic.id?{...m,status:"complete"}:m));}
       },stop.signal);
