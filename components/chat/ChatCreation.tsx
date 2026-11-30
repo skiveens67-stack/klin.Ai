@@ -5,50 +5,187 @@ import {creationLabel,type CreationRequest} from "@/lib/klin-creation-intent";
 type Job={id:string;state:string;cost:number;url?:string|null};
 type MediaStatus={jobs:Job[];shared:boolean;imageCost:number;videoCost:number;imageLimit?:number;videoLimit?:number;sharedImageLimit?:number;sharedVideoLimit?:number};
 
-/* Klinie's paint performance is decorative until the provider returns real pixels.
-   The final reveal uses the actual image, never a fabricated intermediate result. */
-const sketchPath="M 78 100 C 125 57 206 73 278 100 S 233 133 168 130 S 72 139 78 160 S 213 180 278 164 S 276 201 206 198 S 81 200 78 225 S 209 259 278 236";
-const revealPath="M 24 34 L 336 34 L 336 102 L 24 102 L 24 170 L 336 170 L 336 238 L 24 238 L 24 306 L 336 306";
-function PaintMascot({brush=true}:{brush?:boolean}){
- return <g aria-hidden="true">
-  <path d="M-59 -17 Q-78 -22 -91 -13 M-57 -7 Q-75 -6 -83 3" fill="none" stroke="#8cc6ff" strokeWidth="2.5" strokeLinecap="round" opacity=".65"/>
-  <ellipse cx="-35" cy="-11" rx="30" ry="12" fill="#529dff" opacity=".11"/>
-  <path d="M-54 -24 Q-70 -44 -78 -32 Q-77 -16 -56 -10 M-18 -27 Q-5 -43 4 -36 Q6 -21 -14 -13" fill="#80b8ff" fillOpacity=".42" stroke="#a4d6ff" strokeWidth="1.5"/>
-  <rect x="-61" y="-45" width="43" height="39" rx="15" fill="#183e83" stroke="#a7d5ff" strokeWidth="1.6"/>
-  <rect x="-56" y="-40" width="33" height="29" rx="11" fill="#0a1735"/>
-  <path d="M-48 -32 L-46 -20 M-39 -35 L-37 -18 M-30 -31 L-29 -23" stroke="#e3f2ff" strokeWidth="4" strokeLinecap="round"/>
-  <path d="M-42 -5 L-45 2 M-32 -5 L-27 1" stroke="#7cb9fa" strokeWidth="3" strokeLinecap="round"/>
-  {brush&&<g className="klin-paint-brush"><path d="M-20 -15 Q-14 -23 -10 -17" fill="none" stroke="#b7deff" strokeWidth="5" strokeLinecap="round"/><path d="M-14 -19 L-4 -5" stroke="#eab979" strokeWidth="5" strokeLinecap="round"/><path d="M-6 -8 L-1 -3" stroke="#e8eef8" strokeWidth="5"/><path d="M-3 -5 Q5 -2 0 0 Q-6 3 -3 -5" fill="#f9bd72"/></g>}
- </g>;
+
+type PaintPoint={x:number;y:number};
+type PaintStroke={points:PaintPoint[];width:number};
+type PaintStep={from:PaintPoint;to:PaintPoint;width:number;length:number;paint:boolean};
+/* Extract continuous, high-contrast contours from a downsample of the actual image.
+   The full-resolution original is never changed. */
+function imageContours(src:HTMLImageElement,w:number,h:number):PaintStroke[]{
+ const sw=96,sh=Math.max(32,Math.round(96*h/w)),sample=document.createElement("canvas");
+ sample.width=sw;sample.height=sh;
+ const g=sample.getContext("2d",{willReadFrequently:true});if(!g)throw Error("No canvas context");
+ g.drawImage(src,0,0,sw,sh);
+ const rgba=g.getImageData(0,0,sw,sh).data,lum=new Float32Array(sw*sh),mag=new Float32Array(sw*sh);
+ for(let i=0;i<lum.length;i++)lum[i]=.2126*rgba[i*4]+.7152*rgba[i*4+1]+.0722*rgba[i*4+2];
+ let sum=0;
+ for(let y=1;y<sh-1;y++)for(let x=1;x<sw-1;x++){
+  const i=y*sw+x;
+  const dx=lum[i-sw+1]+2*lum[i+1]+lum[i+sw+1]-lum[i-sw-1]-2*lum[i-1]-lum[i+sw-1];
+  const dy=lum[i+sw-1]+2*lum[i+sw]+lum[i+sw+1]-lum[i-sw-1]-2*lum[i-sw]-lum[i-sw+1];
+  mag[i]=Math.hypot(dx,dy);sum+=mag[i];
+ }
+ const threshold=Math.max(55,sum/(sw*sh)*1.65),used=new Uint8Array(sw*sh),paths:PaintStroke[]=[];
+ const order=Array.from({length:mag.length},(_,i)=>i).filter(i=>mag[i]>=threshold).sort((a,b)=>mag[b]-mag[a]);
+ for(const seed of order){
+  if(used[seed])continue;
+  const line=[seed];used[seed]=1;
+  for(let direction=0;direction<2;direction++){
+   if(direction)line.reverse();
+   for(let n=0;n<100;n++){
+    const i=line[line.length-1],x=i%sw,y=Math.floor(i/sw);
+    let next=-1,best=threshold-1;
+    for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+     if(!dx&&!dy)continue;
+     const nx=x+dx,ny=y+dy;if(nx<1||ny<1||nx>=sw-1||ny>=sh-1)continue;
+     const j=ny*sw+nx;if(!used[j]&&mag[j]>best){best=mag[j];next=j}
+    }
+    if(next<0)break;used[next]=1;line.push(next);
+   }
+  }
+  if(line.length>=4)paths.push({points:line.map(i=>({x:(i%sw+.5)*w/sw,y:(Math.floor(i/sw)+.5)*h/sh})),width:Math.max(3,w/sw*1.3)});
+  if(paths.length>=52)break;
+ }
+ return paths.sort((a,b)=>b.points.length-a.points.length).slice(0,32);
+}
+function paintingSteps(paths:PaintStroke[],initial:PaintPoint):PaintStep[]{
+ let last=initial;const out:PaintStep[]=[];
+ const add=(p:PaintPoint,width:number,paint:boolean)=>{const length=Math.hypot(p.x-last.x,p.y-last.y);if(length>.01)out.push({from:last,to:p,width,length,paint});last=p};
+ for(const stroke of paths){if(!stroke.points.length)continue;add(stroke.points[0],stroke.width,false);for(const p of stroke.points.slice(1))add(p,stroke.width,true)}
+ return out;
+}
+function paintSweep(w:number,h:number,initial:PaintPoint):PaintStep[]{
+ const paths:PaintStroke[]=[];const rows=13,step=h/rows;
+ for(let y=0;y<rows;y++){const py=(y+.5)*step;paths.push({width:step*1.12,points:y%2?[{x:w,y:py},{x:0,y:py}]:[{x:0,y:py},{x:w,y:py}]})}
+ return paintingSteps(paths,initial);
+}
+/* A shaded, projected articulated robot. Yaw exposes a genuine distinct rear
+   shell, vents, jetpack and joints, rather than mirroring the front face. */
+function drawKlinie(g:CanvasRenderingContext2D,x:number,y:number,yaw:number,t:number,brush:boolean,s:number){
+ g.save();g.translate(x,y);g.scale(s,s);
+ const cos=Math.cos(yaw),sin=Math.sin(yaw),front=cos>=0,bodyX=-37,bodyY=-29,sw=Math.max(.28,Math.abs(cos));
+ const ellipse=(x:number,y:number,rx:number,ry:number,color:string)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()};
+ const metal=(x:number,y:number,w:number,h:number,r:number,light="#c2e3f8",dark="#102644")=>{
+  const p=g.createLinearGradient(x,y,x+w,y+h);p.addColorStop(0,light);p.addColorStop(.22,"#6897be");p.addColorStop(.48,"#2e527c");p.addColorStop(.72,dark);p.addColorStop(1,"#507fa4");
+  g.fillStyle=p;g.strokeStyle="#a3c9e5";g.lineWidth=.65;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();g.stroke();
+ };
+ const limb=(a:PaintPoint,b:PaintPoint,width:number)=>{g.lineCap="round";g.strokeStyle="#15283f";g.lineWidth=width+2;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.strokeStyle="#7fa9c7";g.lineWidth=width;g.stroke();g.strokeStyle="#d0e4ef";g.lineWidth=1.1;g.stroke()};
+ ellipse(bodyX,bodyY+52,24,5,"#030a1766");
+ g.save();g.translate(bodyX,bodyY);g.scale(sw,1);
+ // feet, segmented legs, pelvis and twin propulsion nozzles
+ for(const side of [-1,1]){
+  const lx=side*10;
+  limb({x:lx,y:20},{x:lx+side*2,y:33},7);ellipse(lx+side*2,28,4,4,"#142b46");
+  metal(lx-6+side*2,32,13,9,3);
+  const plume=g.createLinearGradient(0,39,0,60);plume.addColorStop(0,"#d4fbff");plume.addColorStop(.3,"#4ed8ff");plume.addColorStop(1,"#298bff00");
+  g.fillStyle=plume;g.beginPath();g.moveTo(lx-3+side*2,41);g.quadraticCurveTo(lx+side*2,62+3*Math.sin(t*18+side),lx+4+side*2,41);g.fill();
+ }
+ metal(-13,13,26,10,4);metal(-20,-11,40,32,10);
+ // shoulder joints and free arm
+ ellipse(-22,-4,7,7,"#122843");ellipse(-22,-4,4.5,4.5,"#8fb2cc");
+ limb({x:-24,y:-1},{x:-31,y:11},7);limb({x:-31,y:11},{x:-26,y:23},5);
+ metal(-30,21,9,6,2);
+ if(front){
+  ellipse(0,3,7,7,"#132b4b");ellipse(0,3,4,4,"#57ddff");ellipse(-1,2,1.5,1.5,"#e0ffff");
+  g.strokeStyle="#98b7d0";g.lineWidth=.8;g.beginPath();g.moveTo(-13,10);g.lineTo(13,10);g.stroke();
+ }else{
+  metal(-16,-7,12,26,4,"#8eb4d2","#13223d");metal(4,-7,12,26,4,"#8eb4d2","#13223d");
+  for(const side of [-1,1])for(let j=0;j<3;j++){g.fillStyle="#102039";g.fillRect(side*10-3,-2+j*5,6,2)}
+  ellipse(0,15,2,2,"#73e6ff");
+ }
+ metal(-6,-18,12,9,3);metal(-28,-49,56,37,13,"#e2f2fb","#193657");
+ if(front){
+  const visor=g.createLinearGradient(0,-44,0,-17);visor.addColorStop(0,"#173454");visor.addColorStop(.5,"#030d1d");visor.addColorStop(1,"#1b3c61");
+  g.fillStyle=visor;g.beginPath();g.roundRect(-23,-44,46,25,9);g.fill();
+  g.shadowColor="#4de3ff";g.shadowBlur=8;ellipse(-9,-31,5,5.5,"#8ceeff");ellipse(9,-31,5,5.5,"#8ceeff");g.shadowBlur=0;
+  ellipse(-10,-32,1.8,1.8,"#e8ffff");ellipse(8,-32,1.8,1.8,"#e8ffff");
+ }else{
+  metal(-20,-43,40,24,7,"#85b5d7","#142b49");
+  g.fillStyle="#142740";for(let j=0;j<4;j++)g.fillRect(-11,-39+j*4,22,1.7);
+  ellipse(0,-17,3,2,"#47bfff");
+ }
+ for(const side of [-1,1]){metal(side*28-4,-41,8,20,4);ellipse(side*28,-31,2,3,"#5ee0ff")}
+ g.restore();
+ // articulated painting arm in the screen plane, brush tip at the actual painted point.
+ const shoulder={x:bodyX+12*sw+sin*5,y:bodyY-3},elbow={x:-19,y:-15+Math.sin(t*4)*2},hand={x:brush?-8:elbow.x+2,y:brush?-8:elbow.y+9};
+ limb(shoulder,elbow,7);ellipse(elbow.x,elbow.y,4.2,4.2,"#193450");ellipse(elbow.x,elbow.y,2.1,2.1,"#97bcd7");limb(elbow,hand,5);metal(hand.x-4,hand.y-3,8,7,3);
+ if(brush){g.strokeStyle="#c78c58";g.lineWidth=3.3;g.beginPath();g.moveTo(hand.x-3,hand.y-5);g.lineTo(-2,-2);g.stroke();g.strokeStyle="#d9e9f1";g.lineWidth=3;g.beginPath();g.moveTo(-5,-5);g.lineTo(-2,-2);g.stroke();ellipse(0,0,2.4,2.4,"#f9e4ca")}
+ g.restore();
 }
 function KliniePaintAnimation({image,alt,reveal,onLoad}:{image?:string;alt?:string;reveal?:boolean;onLoad?:()=>void}){
- const [loaded,setLoaded]=useState(false);
- const animate=Boolean(image&&reveal&&loaded);
- return <div className={"klin-paint-scene"+(image?" klin-paint-finished":"")+(animate?" klin-paint-reveal":"")} style={{position:"relative",overflow:"hidden",borderRadius:19,background:"#0b1c38",aspectRatio:image?undefined:"1",isolation:"isolate"}}>
- <style>{`
- .klin-paint-stroke{stroke-dasharray:1;stroke-dashoffset:1;animation:klinPaintSketch 5.5s linear 1.2s infinite}
- .klin-paint-brush{transform-box:fill-box;transform-origin:left center;animation:klinBrushAppear .45s ease-out .65s both}
- .klin-paint-reveal .klin-paint-real{animation:klinPaintReveal 3s steps(5,end) both}
- .klin-paint-reveal .klin-paint-overlay{animation:klinPaintDismiss 3.35s linear both}
- .klin-paint-static{display:none}
- @keyframes klinPaintSketch{0%{stroke-dashoffset:1;opacity:.95}85%{stroke-dashoffset:0;opacity:.95}100%{stroke-dashoffset:0;opacity:.12}}
- @keyframes klinBrushAppear{from{opacity:0;transform:scale(.05) rotate(-35deg)}to{opacity:1;transform:scale(1) rotate(0)}}
- @keyframes klinPaintReveal{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
- @keyframes klinPaintDismiss{0%,89%{opacity:1}100%{opacity:0;visibility:hidden}}
- @media(prefers-reduced-motion:reduce){.klin-paint-motion,.klin-paint-overlay{display:none!important}.klin-paint-static{display:grid;place-items:center;position:absolute;inset:0;color:#d9eaff}.klin-paint-real{animation:none!important;clip-path:none!important}}
- `}</style>
- {image?<><img className="klin-paint-real" src={image} alt={alt||"Generated image"} onLoad={()=>{setLoaded(true);onLoad?.()}} referrerPolicy="no-referrer" style={{display:"block",width:"100%",height:"auto",visibility:reveal&&!loaded?"hidden":"visible"}}/>{animate&&<svg className="klin-paint-overlay" viewBox="0 0 360 340" preserveAspectRatio="none" aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%",pointerEvents:"none"}}><g><animateMotion path={revealPath} dur="3s" fill="freeze" calcMode="paced"/><PaintMascot/></g></svg>}</>:<>
- <svg className="klin-paint-motion" viewBox="0 0 360 360" aria-hidden="true" style={{display:"block",width:"100%",height:"100%"}}>
- <rect x="0" y="0" width="360" height="360" fill="#0b1c38"/>
- <rect x="34" y="44" width="292" height="240" rx="19" fill="#112949" stroke="#3e679a" strokeWidth="1.2"/>
- <rect x="46" y="56" width="268" height="216" rx="13" fill="#152f53" stroke="#28517d" strokeWidth="1"/>
- <path d="M 46 110 H 314 M 46 164 H 314 M 46 218 H 314 M 113 56 V 272 M 180 56 V 272 M 247 56 V 272" stroke="#8ab8eb" strokeOpacity=".07"/>
- <path d={sketchPath} pathLength="1" className="klin-paint-stroke" stroke="#91c7ff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" fill="none"/>
- <g><animateMotion path="M -20 65 Q 14 7 78 100" dur="1.2s" fill="freeze"/><animateMotion path={sketchPath} begin="1.2s" dur="5.5s" repeatCount="indefinite" calcMode="paced"/><PaintMascot/></g>
- <circle cx="91" cy="303" r="6" fill="#8cbcff"/><circle cx="111" cy="303" r="6" fill="#f5be80"/><circle cx="131" cy="303" r="6" fill="#8ee7d4"/>
- <text x="180" y="332" fill="#dbeaff" textAnchor="middle" fontSize="13" fontWeight="600">Klinie is painting…</text>
- </svg><div className="klin-paint-static">Creating image…</div>
- </>}
+ const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
+ const [done,setDone]=useState(false),[failed,setFailed]=useState(false);const skipped=useRef(false);
+ useEffect(()=>{notify.current=onLoad},[onLoad]);
+ useEffect(()=>{
+  skipped.current=false;setDone(false);setFailed(false);
+  if(image&&(!reveal||window.matchMedia("(prefers-reduced-motion: reduce)").matches)){setDone(true);return}
+  const canvas=canvasRef.current,g=canvas?.getContext("2d");if(!canvas||!g){if(image)setDone(true);return}
+  let alive=true,raf=0,timeout=0,source:HTMLImageElement|null=null;
+  const w=480,h=480,pad=18,aw=w-pad*2,ah=h-pad*2;
+  canvas.width=w;canvas.height=h;
+  const mask=document.createElement("canvas"),rendered=document.createElement("canvas");mask.width=rendered.width=aw;mask.height=rendered.height=ah;
+  const mg=mask.getContext("2d"),rg=rendered.getContext("2d");
+  const begin=performance.now();let paintingStart=0,steps:PaintStep[]=[],sweep:PaintStep[]=[],lastEdge=0,lastSweep=0,edgeIndex=0,sweepIndex=0,edgeUsed=0,sweepUsed=0;
+  let point:PaintPoint={x:aw*.65,y:ah*.35};
+  const total=(arr:PaintStep[])=>arr.reduce((n,p)=>n+p.length,0);
+  const advance=(arr:PaintStep[],target:number,phase:"edge"|"fill")=>{
+   let index=phase==="edge"?edgeIndex:sweepIndex,used=phase==="edge"?edgeUsed:sweepUsed;
+   if(!mg)return;
+   while(index<arr.length&&used<target){
+    const q=arr[index],end=phase==="edge"?lastEdge:lastSweep;
+    const a=Math.max(0,(used-end)/q.length),b=Math.min(1,(target-end)/q.length);
+    const at=(f:number)=>({x:q.from.x+(q.to.x-q.from.x)*f,y:q.from.y+(q.to.y-q.from.y)*f});
+    const p0=at(a),p1=at(b);point=p1;
+    if(q.paint){mg.strokeStyle="#fff";mg.lineCap="round";mg.lineJoin="round";mg.lineWidth=q.width;mg.beginPath();mg.moveTo(p0.x,p0.y);mg.lineTo(p1.x,p1.y);mg.stroke()}
+    used=end+b*q.length;
+    if(b>=.999999){index++;if(phase==="edge")lastEdge=end+q.length;else lastSweep=end+q.length;used=end+q.length}else break;
+   }
+   if(phase==="edge"){edgeIndex=index;edgeUsed=used}else{sweepIndex=index;sweepUsed=used}
+  };
+  if(image){
+   const img=new Image();img.crossOrigin="anonymous";img.referrerPolicy="no-referrer";
+   timeout=window.setTimeout(()=>{if(alive&&!source)setDone(true)},12000);
+   img.onload=()=>{if(!alive)return;window.clearTimeout(timeout);try{
+    // The supplied image output is square; keep original proportions in the preview.
+    if(!mg||!rg)throw Error("Canvas unavailable");
+    const ratio=Math.min(aw/img.naturalWidth,ah/img.naturalHeight),iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
+    // Analyze a fitted copy so stroke coordinates and displayed pixels align.
+    const fit=document.createElement("canvas");fit.width=aw;fit.height=ah;const fg=fit.getContext("2d");if(!fg)throw Error("Canvas unavailable");fg.fillStyle="#0b1c38";fg.fillRect(0,0,aw,ah);fg.drawImage(img,(aw-iw)/2,(ah-ih)/2,iw,ih);
+    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{steps=paintingSteps(imageContours(fitted,aw,ah),point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);source=fitted;paintingStart=performance.now()}catch{setDone(true)}};fitted.onerror=()=>setDone(true);fitted.src=fit.toDataURL("image/png");
+   }catch{setDone(true)}};
+   img.onerror=()=>{if(alive)setDone(true)};img.src=image;
+  }
+  const tick=(now:number)=>{
+   if(!alive||skipped.current)return;
+   const t=(now-begin)/1000;g.clearRect(0,0,w,h);
+   const bg=g.createRadialGradient(w*.5,h*.35,20,w*.5,h*.5,w*.8);bg.addColorStop(0,"#1b3a60");bg.addColorStop(1,"#07152c");g.fillStyle=bg;g.fillRect(0,0,w,h);
+   g.strokeStyle="#5b83b655";g.lineWidth=1;g.strokeRect(pad,pad,aw,ah);
+   let yaw=Math.PI,brush=false,rx=point.x+pad,ry=point.y+pad;
+   if(source&&mg&&rg){
+    const p=(now-paintingStart)/1000,edgeTime=steps.length?3.8:0,fillTime=4.3;
+    if(p<edgeTime){advance(steps,total(steps)*Math.min(1,p/edgeTime),"edge")}
+    else if(p<edgeTime+fillTime){advance(steps,total(steps),"edge");advance(sweep,total(sweep)*Math.min(1,(p-edgeTime)/fillTime),"fill")}
+    else {mg.fillStyle="#fff";mg.fillRect(0,0,aw,ah)}
+    rg.clearRect(0,0,aw,ah);rg.globalCompositeOperation="source-over";rg.drawImage(source,0,0,aw,ah);rg.globalCompositeOperation="destination-in";rg.drawImage(mask,0,0);rg.globalCompositeOperation="source-over";g.drawImage(rendered,pad,pad);
+    brush=true;rx=point.x+pad;ry=point.y+pad;
+    if(p>=edgeTime+fillTime){const exit=p-edgeTime-fillTime;yaw=Math.PI*(1-Math.min(1,exit/.7));rx=w-40+Math.max(0,exit-.7)*190;ry=90-Math.max(0,exit-.7)*70;brush=false;if(exit>1.45){setDone(true);return}}
+   }else{
+    // Do not draw imaginary outlines before the actual image arrives.
+    const entrance=Math.min(1,t/.9);rx=-45+(w*.67+45)*(1-Math.pow(1-entrance,3));ry=h*.44+Math.sin(t*2.5)*6;
+    yaw=Math.PI*Math.min(1,Math.max(0,(t-.85)/.85));brush=t>1.65;
+    g.fillStyle="#bcd9fa";g.font="500 15px system-ui";g.textAlign="center";g.fillText(image?"Preparing image strokes…":"Klinie is preparing the canvas…",w/2,h-40);
+   }
+   drawKlinie(g,rx,ry,yaw,t,brush,1.15);
+   raf=requestAnimationFrame(tick);
+  };
+  raf=requestAnimationFrame(tick);
+  return()=>{alive=false;cancelAnimationFrame(raf);window.clearTimeout(timeout)};
+ },[image,reveal]);
+ return <div style={{position:"relative",overflow:"hidden",borderRadius:19,background:"#0b1c38"}}>
+  {!done&&<canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/>}
+  {image&&done&&!failed&&<img ref={imgRef} src={image} alt={alt||"Generated image"} referrerPolicy="no-referrer" onLoad={()=>notify.current?.()} onError={()=>setFailed(true)} style={{display:"block",width:"100%",height:"auto"}}/>}
+  {image&&failed&&<p role="status" style={{padding:12}}>Image preview unavailable. Use the original download link below.</p>}
+  {image&&!done&&<button type="button" onClick={()=>{skipped.current=true;setDone(true)}} style={{position:"absolute",bottom:9,right:9,padding:"6px 10px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>Skip animation</button>}
  </div>;
 }
 
