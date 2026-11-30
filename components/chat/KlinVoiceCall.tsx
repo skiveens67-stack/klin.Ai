@@ -38,7 +38,7 @@ export default function KlinVoiceCall({language,voice,onTurn,onEnd}:Props){
     if(!alive||paused||epoch!==generation)return;
     if(!reply){paused=true;setPhase("paused");setError("No reply received. Check chat or your Gem balance, then resume.");return;}
     setLast(reply);await speak(reply,epoch);
-   }catch(e){if(alive&&!paused&&epoch===generation){paused=true;setPhase("paused");setError(e instanceof Error?e.message:"Voice request failed.");}}
+   }catch(e){if(alive&&!paused&&epoch===generation){paused=true;setPhase("paused");setError("Sorry, I’m having trouble right now. Try again later.");}}
    finally{busy=false;controller=null;if(alive&&!paused)listen();}
   }
   function listen(){
@@ -72,7 +72,7 @@ export default function KlinVoiceCall({language,voice,onTurn,onEnd}:Props){
    interrupt(){if(busy){generation++;controller?.abort();stopSpeech();paused=true;setPhase("paused");setError("Reply interrupted. Tap Resume to speak.");}},
    resume(){if(!alive||busy||!media||!ctx){setError("End the call and try again if microphone access failed.");return;}paused=false;setMuted(false);setError("");void ctx.resume().then(()=>listen()).catch(()=>setError("Could not resume microphone."));}
   };
-  async function start(){try{if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"||typeof AudioContext==="undefined")throw Error("Voice calls require a supported browser.");media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(!alive){media.getTracks().forEach(t=>t.stop());return;}media.getAudioTracks().forEach(t=>t.enabled=false);ctx=new AudioContext();await ctx.resume();if(!alive)return;listen();}catch(e){if(alive){paused=true;setPhase("paused");setError(e instanceof Error?e.message:"Microphone access failed.");}}}
+  async function start(){try{if(!navigator.mediaDevices?.getUserMedia||typeof MediaRecorder==="undefined"||typeof AudioContext==="undefined")throw Error("Voice calls require a supported browser.");media=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});if(!alive){media.getTracks().forEach(t=>t.stop());return;}media.getAudioTracks().forEach(t=>t.enabled=false);ctx=new AudioContext();await ctx.resume();if(!alive)return;listen();}catch(e){if(alive){paused=true;setPhase("paused");setError("Sorry, I’m having trouble right now. Try again later.");}}}
   const hidden=()=>{if(document.hidden){paused=true;generation++;clearRecording();controller?.abort();stopSpeech();setPhase("paused");setError("Voice paused while the app is in the background.");}};
   document.addEventListener("visibilitychange",hidden);void start();
   return()=>{alive=false;generation++;document.removeEventListener("visibilitychange",hidden);controller?.abort();clearRecording();stopSpeech();media?.getTracks().forEach(t=>t.stop());void ctx?.close().catch(()=>{});};
