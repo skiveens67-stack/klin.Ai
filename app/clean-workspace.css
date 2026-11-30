@@ -192,37 +192,13 @@ img[src="/klin-logo.svg"]{filter:none!important;object-fit:contain!important}
 .klin-emoji-saved button{background:transparent;border:0;padding:4px;color:inherit}
 @media(prefers-reduced-motion:reduce){.klin-emoji{animation:none!important}}
 
-
-/* Compact classic chat: navy colors, message-first layout, minimal chrome. */
+/* Classic chat geometry remains unchanged; only the palette is overridden. */
 .klin-clean-chat-shell .klin-clean-content{background:#071429!important}
-.klin-clean-chat-shell .klin-clean-header{min-height:52px;padding:5px 16px;gap:10px;border:0}
-.klin-clean-chat-shell .klin-clean-header .klin-clean-icon{width:38px;height:38px;min-width:38px;border-radius:50%!important}
-.klin-clean-chat-shell .klin-clean-switch{width:min(100%,190px);padding:3px;border-radius:999px!important}
-.klin-clean-chat-shell .klin-clean-switch a{padding:6px 12px;border-radius:999px!important}
-.klin-clean-chat .klin-chat-utility{justify-content:flex-start;padding:3px 18px 7px;gap:10px;flex-wrap:wrap;font-size:11px}
-.klin-clean-chat .klin-clean-welcome{padding:10px 16px 14px;gap:8px}
-.klin-clean-chat .klin-clean-suggestions{gap:4px}
-.klin-clean-chat .klin-clean-suggestions button{padding:9px 5px!important;border:0!important;background:transparent!important;box-shadow:none!important;border-radius:9px!important;font-weight:450}
-.klin-clean-chat .klin-clean-suggestions button:hover{background:#102b4b!important}
-.klin-clean-chat .klin-clean-messages{gap:22px;padding:16px 20px}
-.klin-clean-chat .klin-clean-message.assistant>div{background:transparent!important;border:0!important;box-shadow:none!important;padding:4px 0;max-width:100%}
-.klin-clean-chat .klin-clean-message.user>div{border-radius:20px!important;background:#102542!important;padding:12px 16px}
-.klin-clean-chat .klin-clean-message p{font-size:15px;line-height:1.65}
-.klin-clean-chat .klin-clean-composer-area{border:0!important;padding-top:6px}
-.klin-clean-chat .klin-clean-composer{border-radius:26px!important;gap:6px;padding:7px 10px;background:#102542!important}
-.klin-clean-chat .klin-clean-composer textarea{box-sizing:border-box;min-height:38px!important;padding:7px 0!important}
-.klin-clean-chat .klin-clean-composer .klin-clean-send{border-radius:50%!important;background:#1766cc!important}
-@media(max-width:700px){
- .klin-clean-chat .klin-clean-messages{padding:14px 19px;gap:20px}
- .klin-clean-chat .klin-clean-message p{font-size:16px;line-height:1.65}
- .klin-clean-chat .klin-clean-composer-area{padding:6px 12px max(8px,env(safe-area-inset-bottom))}
- .klin-clean-chat .klin-clean-composer button{width:36px;height:38px}
- .klin-clean-chat .klin-clean-disclaimer{margin:7px 0 0}
-}
-/* With a small keyboard-resized viewport, prioritize the conversation and composer. */
-@media(max-width:700px) and (max-height:520px) and (pointer:coarse){
- .klin-clean-chat-shell:has(.klin-clean-composer textarea:focus) .klin-clean-header,
- .klin-clean-chat-shell:has(.klin-clean-composer textarea:focus) .klin-chat-utility{display:none}
- .klin-clean-chat .klin-clean-messages{padding-top:10px}
- .klin-clean-chat .klin-clean-composer-area{padding-bottom:4px}
-}
+.klin-clean-chat-shell .klin-clean-header{border:0!important}
+.klin-clean-chat-shell .klin-clean-header .klin-clean-icon{border-radius:50%!important}
+.klin-clean-chat-shell .klin-clean-switch,.klin-clean-chat-shell .klin-clean-switch a{border-radius:999px!important}
+.klin-clean-chat .klin-clean-message.assistant>div{background:transparent!important;border:0!important;box-shadow:none!important}
+.klin-clean-chat .klin-clean-message.user>div{border-radius:20px!important}
+.klin-clean-chat .klin-clean-composer-area{border:0!important}
+.klin-clean-chat .klin-clean-composer{border-radius:26px!important}
+.klin-clean-chat .klin-clean-composer button{border-radius:50%!important}
