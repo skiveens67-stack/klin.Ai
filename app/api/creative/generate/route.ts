@@ -55,7 +55,10 @@ export async function POST(request:Request){
        response=out.has_nsfw_concepts?.some(Boolean)?new Response(null,{status:422}):match?new Response(JSON.stringify({data:[{b64_json:match[1]}]}),{status:200}):new Response(null,{status:502});
      }else response=alternative;
    }
- }else response=await fetch(kind==="image"?"https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent":"https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key,...(kind==="video"?{"Api-Revision":"2026-05-20"}:{})},body:JSON.stringify(kind==="image"?{contents:[{role:"user",parts:[{text:safePrompt+"\nReturn one finished image."}]}],generationConfig:{responseModalities:["IMAGE"],imageConfig:{aspectRatio:"1:1",imageSize:"1K"}}}:{model,input:[{type:"text",text:safePrompt}],response_format:format,store:false}),signal:AbortSignal.timeout(kind==="video"?240000:150000),cache:"no-store"});
+ }else {
+  if(!key)return reply({error:"Image or video creation is unavailable right now."},503);
+  response=await fetch(kind==="image"?"https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent":"https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key,...(kind==="video"?{"Api-Revision":"2026-05-20"}:{})},body:JSON.stringify(kind==="image"?{contents:[{role:"user",parts:[{text:safePrompt+"\nReturn one finished image."}]}],generationConfig:{responseModalities:["IMAGE"],imageConfig:{aspectRatio:"1:1",imageSize:"1K"}}}:{model,input:[{type:"text",text:safePrompt}],response_format:format,store:false}),signal:AbortSignal.timeout(kind==="video"?240000:150000),cache:"no-store"});
+ }
 
  if(!response.ok){
   let code="unknown";try{const errorBody=await response.json() as {error?:{status?:string;code?:string|number}};const value=errorBody.error?.status??errorBody.error?.code;if(typeof value==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(value))code=value}catch{}
