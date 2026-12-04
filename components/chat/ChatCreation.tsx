@@ -82,11 +82,11 @@ const robotMesh:RobotVec[][]=(()=>{
 const rv=(x:number,y:number,z:number):RobotVec=>[x,y,z];
 const plus=(a:RobotVec,b:RobotVec):RobotVec=>rv(a[0]+b[0],a[1]+b[1],a[2]+b[2]);
 const mix=(a:RobotVec,b:RobotVec,t:number):RobotVec=>rv(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t);
-function renderArtist(g:CanvasRenderingContext2D,yaw:number,t:number,mode:string){
+function renderArtist(g:CanvasRenderingContext2D,yaw:number,t:number,mode:string,moving=0){
  const w=208,h=250;g.clearRect(0,0,w,h);
- const walk=mode==="walk",paint=mode==="paint",step=t*2*Math.PI/1.12,pace=walk?Math.sin(step):0,bob=walk?-Math.abs(Math.sin(step))*3:Math.sin(t*2)*1.3;
+ const walk=mode==="walk",paint=mode==="paint",step=t*2*Math.PI/1.25,gait=walk?1:paint?Math.min(1,Math.max(0,moving)):0,pace=Math.sin(step)*gait,bob=-Math.abs(Math.sin(step))*3*gait+Math.sin(t*2)*.7;
  const cy=Math.cos(yaw),sy=Math.sin(yaw),turn=(p:RobotVec):RobotVec=>rv(p[0]*cy+p[2]*sy,p[1]+bob,p[2]*cy-p[0]*sy);
- const faces:RobotFace[]=[];
+ const faces:RobotFace[]=[];let brushTip:RobotVec|null=null;
  function shell(center:RobotVec,size:RobotVec,base:RobotVec,rotation=0,glow=false){
   const co=Math.cos(rotation),si=Math.sin(rotation);
   for(const quad of robotMesh){
@@ -126,8 +126,8 @@ function renderArtist(g:CanvasRenderingContext2D,yaw:number,t:number,mode:string
   const elbow=rv(side*25,-23,paint&&right?17:walk?-q*10:mode==="think"&&right?11:2);
   const hand=rv(side*25,paint&&right?-24+Math.sin(t*4)*4:mode==="think"&&right?-47:-7,paint&&right?33:walk?-q*16:mode==="think"&&right?22:4);
   shell(shoulder,rv(8,9,8),blue);link(shoulder,elbow,6.5,pearl);shell(elbow,rv(5,5,5),dark);link(elbow,hand,5.8,blue);shell(hand,rv(5.8,6.5,5),pearl);
-  if(right&&paint){const tip=plus(hand,rv(0,-7,14));link(hand,tip,1.8,gold);shell(tip,rv(2,2.5,2),teal)}
-  const hip=rv(side*10,7,0),knee=rv(side*11,27,walk?q*12:0),ankle=rv(side*11,47-(walk?Math.max(0,-q)*7:0),walk?q*16:0);
+  if(right&&paint){const tip=plus(hand,rv(0,-7,14));brushTip=turn(tip);link(hand,tip,1.8,gold);shell(tip,rv(2,2.5,2),teal)}
+  const hip=rv(side*10,7,0),knee=rv(side*11,27,q*12),ankle=rv(side*11,47-Math.max(0,-q)*7,q*16);
   link(hip,knee,7.8,blue);shell(knee,rv(6,6,6),dark);link(knee,ankle,6.6,pearl);shell(plus(ankle,rv(0,4,5)),rv(8.7,5.5,11),blue);
  }
  // Soft floor shadow, then visible mesh facets from far to near.
@@ -137,6 +137,8 @@ function renderArtist(g:CanvasRenderingContext2D,yaw:number,t:number,mode:string
  faces.sort((a,b)=>a.z-b.z);
  for(const face of faces){g.fillStyle=face.color;g.strokeStyle=face.color;g.lineWidth=.65;g.beginPath();face.p.forEach((p,i)=>{const x=p[0]*(1+p[2]*.0019),y=p[1]*(1+p[2]*.0019);if(i)g.lineTo(x,y);else g.moveTo(x,y)});g.closePath();g.fill();g.stroke()}
  g.restore();
+ const tip=brushTip as RobotVec|null;
+ return tip?{x:w/2+tip[0]*(1+tip[2]*.0019)*1.37,y:h*.54+tip[1]*(1+tip[2]*.0019)*1.37}:null;
 }
 function ArtistRobot({paused=false,walking=false}:{paused?:boolean;walking?:boolean}){
  const scene=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),pause=useRef(paused);
@@ -178,7 +180,7 @@ function WalkingRobot({paused}:{paused:boolean}){
  return <div ref={ref} style={{position:"absolute",left:"50%",bottom:"12%",width:108,transform:"translateX(-50%)"}}><ArtistRobot paused={paused} walking/></div>
 }
 function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:{image?:string;alt?:string;reveal?:boolean;onLoad?:()=>void;onComplete?:()=>void;paused?:boolean}){
- const robotRef=useRef<HTMLDivElement>(null);const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
+ const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
  const [done,setDone]=useState(false),[failed,setFailed]=useState(false),[phase,setPhase]=useState("Preparing canvas…");const skipped=useRef(false);const pauseRef=useRef(paused),completeRef=useRef(onComplete);
  useEffect(()=>{pauseRef.current=paused;completeRef.current=onComplete},[paused,onComplete]);
  useEffect(()=>{if(done)completeRef.current?.()},[done]);
@@ -194,8 +196,10 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   canvas.width=w;canvas.height=h;
   const mask=document.createElement("canvas"),rendered=document.createElement("canvas"),sketch=document.createElement("canvas");mask.width=rendered.width=sketch.width=aw;mask.height=rendered.height=sketch.height=ah;
   const mg=mask.getContext("2d"),rg=rendered.getContext("2d"),sg=sketch.getContext("2d");
+  const robotCanvas=document.createElement("canvas");robotCanvas.width=208;robotCanvas.height=250;const robotG=robotCanvas.getContext("2d");
+  if(!mg||!rg||!sg||!robotG){finish();return}
   const begin=performance.now();let lastFrame=0,elapsedActive=0,duration=45,lastPhase="",steps:PaintStep[]=[],sweep:PaintStep[]=[],lastEdge=0,lastSweep=0,edgeIndex=0,sweepIndex=0,edgeUsed=0,sweepUsed=0;
-  let point:PaintPoint={x:aw*.65,y:ah*.35};
+  let point:PaintPoint={x:aw*.65,y:ah*.35},previousPoint={...point},lastRobotTime=-1,tip:{x:number;y:number}|null=null,contact=false,moveAmount=0;
   const total=(arr:PaintStep[])=>arr.reduce((n,p)=>n+p.length,0);
   const advance=(arr:PaintStep[],target:number,phase:"edge"|"fill")=>{
    let index=phase==="edge"?edgeIndex:sweepIndex,used=phase==="edge"?edgeUsed:sweepUsed;
@@ -205,6 +209,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     const a=Math.max(0,(used-end)/q.length),b=Math.min(1,(target-end)/q.length);
     const at=(f:number)=>({x:q.from.x+(q.to.x-q.from.x)*f,y:q.from.y+(q.to.y-q.from.y)*f});
     const p0=at(a),p1=at(b);point=p1;
+    contact=q.paint;
     if(q.paint){const pen=phase==="edge"?sg:mg;if(pen){pen.strokeStyle=phase==="edge"?"#394b61":"#fff";pen.lineCap="round";pen.lineJoin="round";pen.lineWidth=phase==="edge"?Math.max(1,q.width*.28):q.width;pen.beginPath();pen.moveTo(p0.x,p0.y);pen.lineTo(p1.x,p1.y);pen.stroke()}}
     used=end+b*q.length;
     if(b>=.999999){index++;if(phase==="edge")lastEdge=end+q.length;else lastSweep=end+q.length;used=end+q.length}else break;
@@ -220,7 +225,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     const ratio=Math.min(aw/img.naturalWidth,ah/img.naturalHeight),iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
     // Analyze a fitted copy so stroke coordinates and displayed pixels align.
     const fit=document.createElement("canvas");fit.width=aw;fit.height=ah;const fg=fit.getContext("2d");if(!fg)throw Error("Canvas unavailable");fg.fillStyle="#0b1c38";fg.fillRect(0,0,aw,ah);fg.drawImage(img,(aw-iw)/2,(ah-ih)/2,iw,ih);
-    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{const contours=imageContours(fitted,aw,ah);steps=paintingSteps(contours,point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);duration=Math.round(Math.min(110,Math.max(28,25+contours.reduce((n,s)=>n+s.points.length,0)*.09+Math.random()*17)));source=fitted;window.clearTimeout(timeout);lastFrame=0}catch{finish()}};fitted.onerror=()=>finish();fitted.src=fit.toDataURL("image/png");
+    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{const contours=imageContours(fitted,aw,ah);steps=paintingSteps(contours,point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);duration=Math.round(Math.min(140,Math.max(58,50+contours.reduce((n,s)=>n+s.points.length,0)*.10+Math.random()*20)));source=fitted;window.clearTimeout(timeout);lastFrame=0}catch{finish()}};fitted.onerror=()=>finish();fitted.src=fit.toDataURL("image/png");
    }catch{finish()}};
    img.onerror=()=>{if(alive)finish()};img.src=image;
   }
@@ -233,26 +238,26 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
    const t=(now-begin)/1000;g.clearRect(0,0,w,h);
    const bg=g.createRadialGradient(w*.5,h*.35,20,w*.5,h*.5,w*.8);bg.addColorStop(0,"#1b3a60");bg.addColorStop(1,"#07152c");g.fillStyle=bg;g.fillRect(0,0,w,h);
    g.strokeStyle="#5b83b655";g.lineWidth=1;g.strokeRect(pad,pad,aw,ah);
-   let yaw=Math.PI,brush=false,rx=point.x+pad,ry=point.y+pad;
+   let yaw=Math.PI,brush=false,walking=false,rx=point.x+pad,ry=point.y+pad;contact=false;
    if(source&&mg&&rg){
     const elapsed=elapsedActive,progress=Math.min(1,elapsed/duration);
     if(progress>=1){finish();return;}
     let label="Thinking about your image…";
-    const edge=Math.max(0,Math.min(1,(progress-.13)/.29));
-    const color=Math.max(0,Math.min(1,(progress-.49)/.43));
-    if(progress>=.13)advance(steps,total(steps)*artistProgress(edge,4),"edge");
-    if(progress>=.49)advance(sweep,total(sweep)*artistProgress(color,5),"fill");
-    if(progress>=.92){mg.fillStyle="#fff";mg.fillRect(0,0,aw,ah)}
+    const edge=Math.max(0,Math.min(1,(progress-.09)/.33));
+    const color=Math.max(0,Math.min(1,(progress-.47)/.46));
+    if(progress>=.09&&edgeUsed<total(steps))advance(steps,total(steps)*artistProgress(edge,4),"edge");
+    if(progress>=.47&&sweepUsed<total(sweep))advance(sweep,total(sweep)*artistProgress(color,5),"fill");
+    if(progress>=.93){mg.fillStyle="#fff";mg.fillRect(0,0,aw,ah)}
     // Pencil contours appear on paper before actual image colors are painted over them.
     g.fillStyle="#eef2f5";g.fillRect(pad,pad,aw,ah);g.drawImage(sketch,pad,pad);
     rg.clearRect(0,0,aw,ah);rg.globalCompositeOperation="source-over";rg.drawImage(source,0,0,aw,ah);rg.globalCompositeOperation="destination-in";rg.drawImage(mask,0,0);rg.globalCompositeOperation="source-over";g.drawImage(rendered,pad,pad);
     rx=point.x+pad;ry=point.y+pad;
-    if(progress<.07){const fly=Math.min(1,progress/.07),a=fly*Math.PI/2;rx=-55+(rx+55)*Math.sin(a);ry+=35*Math.cos(a);yaw=Math.PI/2+a;label="Approaching canvas…";}
-    else if(progress<.13){yaw=Math.PI-.35*Math.sin(t*1.8);ry-=4+Math.sin(t*2)*3;}
-    else if(progress<.42){brush=(edge*4)%1<.8;label=brush?"Sketching outlines…":"Inspecting the sketch…";}
-    else if(progress<.49){yaw=Math.PI-.65;rx-=20;ry-=8;label="Choosing colors…";}
-    else if(progress<.92){brush=(color*5)%1<.8;label=brush?(progress>.81?"Adding color and details…":"Coloring inside the image…"):"Checking the colors…";}
-    else {const exit=Math.max(0,Math.min(1,(progress-.92)/.08));yaw=Math.PI-Math.PI/2*exit;rx=point.x+pad+(w+50-point.x-pad)*exit*exit;ry=point.y+pad-24*Math.sin(Math.PI*exit);brush=false;label="Finishing touches…";}
+    if(progress<.045){const fly=Math.min(1,progress/.045),a=fly*Math.PI/2;rx=-55+(rx+55)*Math.sin(a);ry+=35*Math.cos(a);yaw=Math.PI/2+a;walking=true;label="Approaching canvas…";}
+    else if(progress<.09){yaw=Math.PI-.35*Math.sin(t*1.8);ry-=4+Math.sin(t*2)*3;}
+    else if(progress<.42){brush=contact&&(edge*4)%1<.8;walking=!brush&&Math.hypot(point.x-previousPoint.x,point.y-previousPoint.y)>.1;label=brush?"Sketching outlines…":walking?"Moving to the next outline…":"Inspecting the sketch…";}
+    else if(progress<.47){yaw=Math.PI-.65;rx-=20;ry-=8;label="Choosing colors…";}
+    else if(progress<.93){brush=contact&&(color*5)%1<.8;walking=!brush&&Math.hypot(point.x-previousPoint.x,point.y-previousPoint.y)>.1;label=brush?(progress>.81?"Adding color and details…":"Coloring inside the image…"):walking?"Moving to the next section…":"Checking the colors…";}
+    else {const exit=Math.max(0,Math.min(1,(progress-.93)/.07));yaw=Math.PI-Math.PI/2*exit;rx=point.x+pad+(w+50-point.x-pad)*exit*exit;ry=point.y+pad-24*Math.sin(Math.PI*exit);walking=true;brush=false;label="Finishing touches…";}
     if(label!==lastPhase){lastPhase=label;setPhase(label);}
 
    }else{
@@ -261,16 +266,25 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     yaw=Math.PI*Math.min(1,Math.max(0,(t-.85)/.85));brush=t>1.65;
     g.fillStyle="#bcd9fa";g.font="500 15px system-ui";g.textAlign="center";g.fillText("Generating animation…",w/2,h-40);
    }
-   if(source&&robotRef.current){const el=robotRef.current;el.style.visibility="visible";el.style.left=(rx/w*100)+"%";el.style.top=(ry/h*100)+"%";el.style.transform="translate(-87%, -48%) scale(.85)";const scene=el.firstElementChild as HTMLElement|null;if(scene){scene.dataset.yaw=String(yaw);scene.dataset.mode=brush?"paint":elapsedActive/duration<.07||elapsedActive/duration>=.92?"walk":"think";}}
+   if(source){
+    const dx=point.x-previousPoint.x,dy=point.y-previousPoint.y,speed=Math.hypot(dx,dy)/Math.max(.016,frameDelta/1000);previousPoint={...point};
+    moveAmount=moveAmount*.85+Math.min(1,speed/85)*.15;
+    if(walking&&Math.abs(dx)>1&&elapsedActive/duration>.09&&elapsedActive/duration<.93)yaw=dx>0?Math.PI/2:Math.PI*1.5;
+    if(brush)yaw=Math.PI-.48;
+    const mode=brush?"paint":walking?"walk":"think",scale=.57;
+    // Reproject the actual brush tip to the stroke cursor. No separate drifting DOM layer.
+    if(now-lastRobotTime>40||lastRobotTime<0){tip=renderArtist(robotG,yaw,elapsedActive,mode,moveAmount);lastRobotTime=now;}
+    const anchor=brush&&tip?tip:{x:104,y:135};g.drawImage(robotCanvas,rx-anchor.x*scale,ry-anchor.y*scale,208*scale,250*scale);
+   }
    raf=requestAnimationFrame(tick);
    }catch{finish()}
   };
-  watchdog=window.setTimeout(finish,150000);
+  watchdog=window.setTimeout(finish,185000);
   raf=requestAnimationFrame(tick);
   return()=>{alive=false;cancelAnimationFrame(raf);window.clearTimeout(timeout);window.clearTimeout(watchdog)};
  },[image,reveal]);
  return <div style={{position:"relative",overflow:"hidden",borderRadius:19,background:"#0b1c38"}}>
-  {!done&&<><canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/><div ref={robotRef} aria-hidden="true" style={{position:"absolute",visibility:"hidden",left:"50%",top:"50%",pointerEvents:"none",transformStyle:"preserve-3d",perspective:500}}><ArtistRobot paused={paused}/></div><div role="status" aria-live="polite" style={{padding:"10px 12px",minHeight:40,color:"#e2edff",fontSize:13}}>{paused?"Animation paused":phase}</div></>}
+  {!done&&<><canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/><div role="status" aria-live="polite" style={{padding:"10px 12px",minHeight:40,color:"#e2edff",fontSize:13}}>{paused?"Animation paused":phase}</div></>}
   {image&&done&&!failed&&<img ref={imgRef} src={image} alt={alt||"Generated image"} referrerPolicy="no-referrer" onLoad={()=>notify.current?.()} onError={()=>setFailed(true)} style={{display:"block",width:"100%",height:"auto"}}/>}
   {image&&failed&&<p role="status" style={{padding:12}}>Image preview unavailable. Use the original download link below.</p>}
   {image&&!done&&<button type="button" onClick={()=>{skipped.current=true;setDone(true)}} style={{position:"absolute",bottom:7,right:9,padding:"6px 10px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>Skip animation</button>}
