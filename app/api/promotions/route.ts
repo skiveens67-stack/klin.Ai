@@ -1,3 +1,4 @@
+import {acceptedPreviewTerms} from "@/lib/klin-preview-acceptance";
 import {NextResponse} from "next/server";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
@@ -25,6 +26,7 @@ export async function POST(request:Request){
  if(!hasTrustedOrigin(request))return reply({error:"Untrusted request origin."},403);
  try{
   const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();if(!user||!user.email_confirmed_at)return reply({error:"Sign in and verify your email first."},403);
+ if(!await acceptedPreviewTerms(user.id))return reply({error:"Accept the current Klin preview terms first."},403);
   const parsed=await readLimitedJson(request,8192);if(!parsed.ok)return reply({error:parsed.error},parsed.status);
   const b=parsed.value as Record<string,unknown>|null;if(!b||typeof b.headline!=="string"||typeof b.message!=="string")return reply({error:"Enter a headline and description."},400);
   const headline=b.headline.trim(),message=b.message.trim(),destination=safeDestination(b.destination);
