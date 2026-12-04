@@ -216,6 +216,15 @@ function CreationLoading({kind,stage,paused=false}:{kind:"image"|"video";stage:"
  </div>;
 }
 
+
+/* Private animation smoke test. This is explicitly a sample, not an AI-generated
+   answer, and it never reserves Gems or calls a provider. */
+export function PrivateCreationTest(){
+ const [run,setRun]=useState(0);
+ const sample="data:image/svg+xml;charset=utf-8,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720"><defs><linearGradient id="s" x2="0" y2="1"><stop stop-color="#142c53"/><stop offset=".65" stop-color="#d898a0"/><stop offset="1" stop-color="#f0bc90"/></linearGradient><linearGradient id="l" x2="0" y2="1"><stop stop-color="#537e93"/><stop offset="1" stop-color="#142c48"/></linearGradient></defs><rect width="720" height="720" fill="url(#s)"/><circle cx="518" cy="226" r="77" fill="#f5d5a2"/><path d="M0 424L156 190 290 375 392 258 602 453 720 348V720H0Z" fill="#375477"/><path d="M156 190L99 279 151 259 184 286 204 263Z M392 258L346 327 389 308 425 333 444 307Z" fill="#e2eaf1"/><path d="M0 440Q186 368 348 458T720 425V720H0Z" fill="#203c55"/><path d="M0 516Q210 465 361 522T720 483V720H0Z" fill="url(#l)"/><path d="M500 544Q590 525 659 545M457 582Q567 562 702 587M67 634Q180 607 300 630" fill="none" stroke="#c2c3b1" stroke-opacity=".65" stroke-width="5" stroke-linecap="round"/><g fill="#122b3d"><path d="M75 572L126 431 177 572H144V621H108V572Z"/><path d="M15 632L57 502 99 632H73V674H41V632Z"/><path d="M574 615L624 456 674 615H642V671H606V615Z"/></g></svg>');
+ return <div style={{display:"grid",gap:8,maxWidth:360,width:"100%"}}><button type="button" onClick={()=>setRun(n=>n+1)} style={{border:"1px solid #42628a",borderRadius:10,padding:"8px 12px",background:"#17365a",color:"#e7f3ff"}}>{run?"Replay sample animation":"Test painting animation (free sample)"}</button>{run>0&&<><small>Sample artwork only — no AI request or Gem charge.</small><KliniePaintAnimation key={run} image={sample} alt="Sample mountain lake artwork" reveal/></>}</div>;
+}
+
 export default function ChatCreation({request,id,onBalance,autoCost,onAutoStart,onGrow,onActivity,paused=false}:{request:CreationRequest;id:string;onBalance:()=>void;autoCost?:number;onAutoStart?:()=>void;onGrow?:()=>void;onActivity?:(id:string,active:boolean)=>void;paused?:boolean}){
  const media=request.kind==="image"||request.kind==="video";
  const [data,setData]=useState<MediaStatus|null>(null),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false),[quote,setQuote]=useState<null|{project:{id:string;title:string};quote:{estimated_active_hours:number;estimated_total_low_usd:number;estimated_total_high_usd:number}}>(null);
