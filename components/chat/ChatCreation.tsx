@@ -88,6 +88,10 @@ function RobotSolid({w,h,d,face="metal",children}:{w:number;h:number;d:number;fa
  return <div style={{position:"relative",width:w,height:h,transformStyle:"preserve-3d"}}>{faces.map((style,i)=><div key={i} style={{...style,position:"absolute",border:"1px solid #9bc5e5aa",borderRadius:Math.min(w,h,12)*.52,backfaceVisibility:"hidden",background:i===0&&face==="visor"?"linear-gradient(135deg,#173f61,#050e20 55%,#20496e)":i===0?"linear-gradient(135deg,#d9efff,#8eb4d6 27%,#2d507c 67%,#77a6ca)":i===4?"linear-gradient(135deg,#bad9ef,#54799f)":"linear-gradient(145deg,#527ea8,#183250)",boxShadow:"inset 0 0 7px #c9e9ff55",display:"grid",placeItems:"center"}}>{i===0?children:i===1&&face==="visor"?<span style={{width:22,height:12,background:"repeating-linear-gradient(0deg,#142f4a 0 2px,#7197b8 2px 4px)"}}/>:null}</div>)}</div>;
 }
 const ROBOT_CSS=`
+@keyframes klinStumble{0%,100%{transform:rotateZ(0)}25%{transform:rotateZ(20deg) translateY(8px)}60%{transform:rotateZ(-9deg) translateY(3px)}}
+.klin-robot-scene[data-mode="trip"] .klin-robot-body{animation:klinStumble 1.2s ease-in-out 1!important}
+.klin-robot-scene[data-mode="trip"] .klin-robot-arm-left{animation:none!important;transform:rotateZ(-75deg)}
+.klin-robot-scene[data-mode="trip"] .klin-robot-arm-right{animation:none!important;transform:rotateZ(75deg)}
 @keyframes klinCompanionSpin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
 .klin-robot-scene[data-mode="spin"] .klin-robot-body{animation:klinCompanionSpin 1.5s ease-in-out 2!important}
 .klin-robot-scene[data-mode="sit"] .klin-robot-body{animation:none!important;transform:translateY(11px)}
@@ -396,7 +400,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   if(!mg||!rg||!sg){finish();return}
   const begin=performance.now();let lastFrame=0,elapsedActive=0,duration=45,lastPhase="",steps:PaintStep[]=[],sweep:PaintStep[]=[],lastEdge=0,lastSweep=0,edgeIndex=0,sweepIndex=0,edgeUsed=0,sweepUsed=0;
   let point:PaintPoint={x:aw*.65,y:ah*.35},previousPoint={...point},contact=false;let anchorX=0,anchorY=0;
-  let ladderOn=false,ladderCount=0,ladderEvent:{kind:"up"|"down";time:number;x:number;y:number}|null=null,lastSound=0,ladderAnchor:{x:number;y:number}|null=null;let smoothX=-60,smoothY=h*.5,smoothYaw=0;
+  let ladderOn=false,ladderCount=0,ladderEvent:{kind:"up"|"down";time:number;x:number;y:number}|null=null,lastSound=0,ladderAnchor:{x:number;y:number}|null=null;let smoothX=-60,smoothY=h*.5,smoothYaw=0;let edgeTotal=0,sweepTotal=0;const wantsTrip=Math.random()<.16,wantsMistake=Math.random()<.36,wantsTear=wantsMistake&&Math.random()<.28;let tripped=false,mistaken=false,artEvent:{kind:"trip"|"mistake"|"tear";time:number}|null=null;
   const beginLadder=(kind:"up"|"down")=>{if(kind==="up"){ladderAnchor={x:Math.max(43,Math.min(w-43,point.x+pad)),y:Math.max(45,Math.min(h-135,point.y+pad))};ladderCount++;}const a=ladderAnchor||{x:point.x+pad,y:point.y+pad};ladderEvent={kind,time:0,x:a.x,y:a.y};};
   const total=(arr:PaintStep[])=>arr.reduce((n,p)=>n+p.length,0);
   const advance=(arr:PaintStep[],target:number,phase:"edge"|"fill")=>{
@@ -426,7 +430,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     const ratio=Math.min(aw/img.naturalWidth,ah/img.naturalHeight),iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
     // Analyze a fitted copy so stroke coordinates and displayed pixels align.
     const fit=document.createElement("canvas");fit.width=aw;fit.height=ah;const fg=fit.getContext("2d");if(!fg)throw Error("Canvas unavailable");fg.fillStyle="#0b1c38";fg.fillRect(0,0,aw,ah);fg.drawImage(img,(aw-iw)/2,(ah-ih)/2,iw,ih);
-    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{const contours=imageContours(fitted,aw,ah);steps=paintingSteps(contours,point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);duration=Math.round(Math.min(85,Math.max(32,28+contours.reduce((n,s)=>n+s.points.length,0)*.05)));source=fitted;window.clearTimeout(timeout);lastFrame=0}catch{finish()}};fitted.onerror=()=>finish();fitted.src=fit.toDataURL("image/png");
+    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{const contours=imageContours(fitted,aw,ah);steps=paintingSteps(contours,point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);duration=Math.round(Math.min(85,Math.max(32,28+contours.reduce((n,s)=>n+s.points.length,0)*.05)));edgeTotal=total(steps);sweepTotal=total(sweep);source=fitted;window.clearTimeout(timeout);lastFrame=0}catch{finish()}};fitted.onerror=()=>finish();fitted.src=fit.toDataURL("image/png");
    }catch{finish()}};
    img.onerror=()=>{if(alive)finish()};img.src=image;
   }
@@ -435,7 +439,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
    try{
    const frameDelta=lastFrame?Math.min(100,Math.max(0,now-lastFrame)):0;lastFrame=now;
    if(pauseRef.current||document.hidden){raf=requestAnimationFrame(tick);return;}
-   if(source){if(ladderEvent){ladderEvent.time+=frameDelta/1000;if(ladderEvent.time>=3.6){ladderOn=ladderEvent.kind==="up";if(!ladderOn)ladderAnchor=null;ladderEvent=null;}}else elapsedActive+=frameDelta/1000;}
+   if(source){if(artEvent){artEvent.time+=frameDelta/1000;const length=artEvent.kind==="tear"?4.2:artEvent.kind==="mistake"?2.3:1.25;if(artEvent.time>=length){if(artEvent.kind==="tear"){sg.clearRect(0,0,aw,ah);mg.clearRect(0,0,aw,ah);edgeIndex=sweepIndex=edgeUsed=sweepUsed=lastEdge=lastSweep=0;elapsedActive=duration*.075;}artEvent=null;}}else if(ladderEvent){ladderEvent.time+=frameDelta/1000;if(ladderEvent.time>=3.6){ladderOn=ladderEvent.kind==="up";if(!ladderOn)ladderAnchor=null;ladderEvent=null;}}else elapsedActive+=frameDelta/1000;}
    const t=(now-begin)/1000;g.clearRect(0,0,w,h);
    const bg=g.createRadialGradient(w*.5,h*.35,20,w*.5,h*.5,w*.8);bg.addColorStop(0,"#1b3a60");bg.addColorStop(1,"#07152c");g.fillStyle=bg;g.fillRect(0,0,w,h);
    g.strokeStyle="#5b83b655";g.lineWidth=1;g.strokeRect(pad,pad,aw,ah);
@@ -446,8 +450,8 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     let label="Thinking about your image…";
     const edge=Math.max(0,Math.min(1,(progress-.075)/.355));
     const color=Math.max(0,Math.min(1,(progress-.46)/.49));
-    if(progress>=.075&&edgeUsed<total(steps))advance(steps,total(steps)*artistProgress(edge,4),"edge");
-    if(progress>=.46&&sweepUsed<total(sweep))advance(sweep,total(sweep)*artistProgress(color,5),"fill");
+    if(!artEvent&&progress>=.075&&edgeUsed<edgeTotal)advance(steps,edgeTotal*artistProgress(edge,4),"edge");
+    if(!artEvent&&progress>=.46&&sweepUsed<sweepTotal)advance(sweep,sweepTotal*artistProgress(color,5),"fill");
     if(progress>=.95){if(ladderOn&&!ladderEvent)beginLadder("down");mg.fillStyle="#fff";mg.fillRect(0,0,aw,ah)}
     // Pencil contours appear on paper before actual image colors are painted over them.
     g.fillStyle="#eef2f5";g.fillRect(pad,pad,aw,ah);g.drawImage(sketch,pad,pad);
@@ -460,6 +464,8 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     else if(progress<.95){brush=contact&&(color*5)%1<.8;walking=!brush&&Math.hypot(point.x-previousPoint.x,point.y-previousPoint.y)>.1;label=brush?(progress>.81?"Adding color and details…":"Coloring inside the image…"):walking?"Moving to the next section…":"Checking the colors…";}
     else {const exit=Math.max(0,Math.min(1,(progress-.95)/.05));yaw=Math.PI-Math.PI/2*exit;rx=point.x+pad+(w+120-point.x-pad)*exit*exit;ry=point.y+pad+(-120-point.y-pad)*exit*exit;walking=true;brush=false;label="Finishing touches…";}
     if(ladderEvent){const event=ladderEvent;brush=false;walking=false;rx=event.x;const lift=event.kind==="up"?1-Math.max(0,Math.min(1,(event.time-1)/2.6)):Math.max(0,Math.min(1,event.time/2.6));ry=event.y+lift*105;const travel=event.kind==="up"?Math.max(0,1-event.time):Math.max(0,(event.time-2.6));rx+=travel*(event.kind==="up"?-46:65);yaw=Math.PI-.48;label=event.kind==="up"?(event.time<1?"Unfolding ladder…":"Climbing ladder…"):(event.time<2.6?"Climbing down…":"Folding ladder…");}
+    if(!ladderOn&&!ladderEvent&&!artEvent){if(wantsTrip&&!tripped&&progress>.023&&progress<.075){tripped=true;artEvent={kind:"trip",time:0}}else if(wantsMistake&&!mistaken&&progress>.19&&progress<.39){mistaken=true;artEvent={kind:wantsTear?"tear":"mistake",time:0}}}
+    if(artEvent){const a=artEvent;brush=false;walking=false;yaw=Math.PI-.35;label=a.kind==="trip"?"Catching his balance…":a.kind==="tear"?a.time<1.3?"Oops, the paper tore…":a.time<2.8?"Replacing the paper…":"Trying again…":"Fixing a sketch mistake…";if(a.kind==="mistake"||a.kind==="tear"){g.save();if(a.time<1.1){g.strokeStyle="#a44855";g.lineWidth=4;g.beginPath();g.moveTo(rx-15,ry);g.lineTo(rx+10,ry-14);g.lineTo(rx-8,ry+16);g.stroke()}if(a.kind==="tear"&&a.time>=.8){const q=Math.min(1,(a.time-.8)/1.3);g.strokeStyle="#15283c";g.lineWidth=3;g.beginPath();g.moveTo(w*.45,pad);for(let j=1;j<=10;j++)g.lineTo(w*.45+(j%2?9:-9),pad+ah*j/10*q);g.stroke();if(a.time>1.8){g.fillStyle="#11243b";g.fillRect(pad,pad,aw,ah);g.fillStyle="#eef2f5";const rise=Math.min(1,(a.time-2.4)/1.2);if(rise>0)g.fillRect(pad,pad+ah*(1-rise),aw,ah*rise)}}g.restore()}}
     if(label!==lastPhase){lastPhase=label;setPhase(label);}
 
    }else{
@@ -472,8 +478,8 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     const el=robotRef.current,dx=point.x-previousPoint.x;previousPoint={...point};
     if(walking&&Math.abs(dx)>1&&elapsedActive/duration>.075&&elapsedActive/duration<.95)yaw=dx>0?Math.PI/2:Math.PI*1.5;
     if(brush)yaw=Math.PI-.48;
-    const scene=el.querySelector<HTMLElement>(".klin-robot-scene"),mode=ladderEvent?(ladderEvent.kind==="up"&&ladderEvent.time<1||ladderEvent.kind==="down"&&ladderEvent.time>2.6?"carry":"climb"):brush?"paint":walking?"walk":"think";
-    if(scene){if(scene.dataset.mode!==mode)scene.dataset.mode=mode;const expression=elapsedActive/duration>=.95?"proud":brush?(elapsedActive/duration>.46?"happy":"focus"):"think";if(scene.dataset.expression!==expression)scene.dataset.expression=expression;}
+    const scene=el.querySelector<HTMLElement>(".klin-robot-scene"),mode=artEvent?(artEvent.kind==="trip"?"trip":"think"):ladderEvent?(ladderEvent.kind==="up"&&ladderEvent.time<1||ladderEvent.kind==="down"&&ladderEvent.time>2.6?"carry":"climb"):brush?"paint":walking?"walk":"think";
+    if(scene){if(scene.dataset.mode!==mode)scene.dataset.mode=mode;const expression=artEvent?"think":elapsedActive/duration>=.95?"proud":brush?(elapsedActive/duration>.46?"happy":"focus"):"think";if(scene.dataset.expression!==expression)scene.dataset.expression=expression;}
     const blend=1-Math.exp(-frameDelta/90);smoothX+=(rx-smoothX)*blend;smoothY+=(ry-smoothY)*blend;const delta=Math.atan2(Math.sin(yaw-smoothYaw),Math.cos(yaw-smoothYaw));smoothYaw+=delta*blend;el.style.visibility="visible";el.style.left=(smoothX/w*100)+"%";el.style.top=(smoothY/h*100)+"%";
     if(!brush){anchorX*=.7;anchorY*=.7;}
     const pose="translate(-50%, -50%) scale(.86) rotateY("+smoothYaw+"rad)";
