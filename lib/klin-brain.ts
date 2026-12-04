@@ -54,6 +54,10 @@ export async function requestBrain(config:Config,messages:Message[],options?:{fa
  }
  const remaining=()=>Math.max(1000,45000-(Date.now()-start));
  let outcome=await call(selected,context,(options?.thinking==="high"?4096:2200),"brain:answer",Math.min(30000,remaining()));
+ // One bounded retry for transient upstream server failures. Never retry quota or billing failures here.
+ if([502,503,504].includes(outcome.response.status)&&!options?.signal?.aborted&&remaining()>6000){
+  try{outcome=await call(selected,context,2200,"brain:transient-retry",Math.min(15000,remaining()))}catch{/* retain original failure */}
+ }
  // Do not retry authentication, policy, billing, or timeout failures.
  if(options?.fallback&&options.fallback!==selected&&[429,502,503,504].includes(outcome.response.status)&&remaining()>5000){
   selected=options.fallback;
