@@ -72,33 +72,42 @@ function makeHuman(t:number,appearance:Appearance,wardrobe:Wardrobe,mode:string,
  m.ellipsoid(P(0,41.2,10.1),[2.1,2.8,2],skin);m.ellipsoid(P(0,36.7,9.2),[4.3,.75,.65],"#653a3a");return m;
 }
 function makeDog(t:number,walk:boolean){
- const bob=walk?Math.abs(Math.sin(t*8))*1.2:Math.sin(t*3)*2.4,m=new Mesh(-.43,.14),P=(x:number,y:number,z=0):Vec=>[x,y+bob,z];
- const blue="#688dad",silver="#b7d6e9",dark="#223950",cyan="#73e8ff";
- m.ellipsoid(P(-5,6),[20,12,10],blue,undefined,undefined,16);
- m.ellipsoid(P(-8,12),[14,5,8],silver);
- m.ellipsoid(P(8,14),[9,10,8],silver);
- m.ellipsoid(P(17,22),[12,11,10],silver,undefined,undefined,16);
- m.ellipsoid(P(24,18,1),[9,6,7],blue);
- m.ellipsoid(P(31,19,1),[3.5,3,4],dark);
- m.ellipsoid(P(25,14,2),[5,.75,3],dark);
- for(const s of [-1,1]){
-  m.ellipsoid(P(14,28,s*8),[5,9,3],dark,[s*.15,.9,s*.3]);
-  m.ellipsoid(P(14,28,s*10),[2.6,6,1.3],blue);
-  m.ellipsoid(P(22,23,s*8.1),[3.8,3.6,1.5],dark);
-  m.ellipsoid(P(23,23,s*9.2),[1.8,2,1],cyan);
-  for(const x of [-17,5]){
-   const phase=(x<0?s:-s)*Math.sin(t*9),a=P(x,1,s*7),b=P(x+(walk?phase*4:0),-10,s*8);
-   m.limb(a,b,3.8,blue);m.ellipsoid(b,[5,3.3,4],silver);
-   if(!walk)m.ellipsoid(add(b,[0,-3,0]),[2.4,2,2.3],cyan);
+ const bob=walk?Math.abs(Math.sin(t*8))*1.6:Math.sin(t*2.6)*2.2;
+ // Front faces positive Z. Head rotates slightly independently of its body.
+ const m=new Mesh(walk?-.9:-.16+Math.sin(t*.7)*.12,.08);
+ const P=(x:number,y:number,z=0):Vec=>[x,y+bob,z];
+ const H=(x:number,y:number,z=0):Vec=>{const yaw=walk?-.1:Math.sin(t*.9)*.12,tilt=Math.sin(t*.8)*.08;return P(x*Math.cos(yaw)+z*Math.sin(yaw),y+x*tilt,z*Math.cos(yaw)-x*Math.sin(yaw)+9)};
+ const blue="#789dbb",silver="#c5e2ef",dark="#152c42",cyan="#a1f7ff";
+ m.ellipsoid(P(0,3,-8),[13,12,23],blue,undefined,undefined,20);
+ m.ellipsoid(P(0,10,-11),[11,5,19],silver,undefined,undefined,18);
+ m.ellipsoid(P(0,13,8),[10,10,10],silver);
+ m.ellipsoid(H(0,24,0),[17,15,13],silver,undefined,undefined,24);
+ m.ellipsoid(H(0,25,9),[15,10,6],dark,undefined,undefined,24);
+ m.ellipsoid(H(0,17,12),[10,6,7],blue,undefined,undefined,18);
+ m.ellipsoid(H(0,20,18),[4,3,2.5],dark);
+ m.ellipsoid(H(0,13.8,17),[4.5,.8,.8],dark);
+ const blink=t%5.1>4.88?.18:1;
+ for(const side of [-1,1]){
+  const earAxis:Vec=[side*(.35+Math.sin(t*3)*.07),.93,-.06];
+  m.ellipsoid(H(side*15,34,-2),[5.2,12,4.7],blue,earAxis,undefined,16);
+  m.ellipsoid(H(side*15.8,35,1.2),[2.8,8.3,2.5],dark,earAxis);
+  m.ellipsoid(H(side*7,25,14),[4.6,5.3*blink,2],cyan,undefined,undefined,16);
+  m.ellipsoid(H(side*7,25,15.5),[2.5,3*blink,.8],"#3bb8de");
+  if(blink>.5)m.ellipsoid(H(side*7-1,26.5,16),[1.15,1.2,.6],"#ffffff");
+  for(const z of [-20,7]){
+   const phase=Math.sin(t*9)*(z<0?-side:side),hip=P(side*9,-1,z),knee=P(side*10,-8,z+(walk?phase*3:0)),paw=P(side*10,-15,z+(walk?phase*6:0));
+   m.ellipsoid(hip,[5,5,5],silver);m.limb(hip,knee,4.6,blue);m.limb(knee,paw,3.6,silver);m.ellipsoid(paw,[5.8,3.8,6.5],dark);
+   if(!walk)m.ellipsoid(add(paw,[0,-3,0]),[3.1,1.5,3.7],cyan);
   }
  }
- const tailBase=P(-24,12),tailEnd=P(-34,24,Math.sin(t*7)*6);m.limb(tailBase,tailEnd,3,blue);m.ellipsoid(tailEnd,[3.5,3.5,3.5],cyan);
- m.ellipsoid(P(-8,19),[9,3,6],dark);m.ellipsoid(P(-8,21),[5,2,4],cyan);return m;
+ const tailBase=P(0,9,-29),tailMid=P(Math.sin(t*6)*4,18,-34),tailEnd=P(Math.sin(t*6)*9,25,-35);
+ m.limb(tailBase,tailMid,3,blue);m.limb(tailMid,tailEnd,2.8,silver);m.ellipsoid(tailEnd,[3.3,3.3,3.3],cyan);
+ m.ellipsoid(P(0,15,-14),[8,2.8,7],dark);m.ellipsoid(P(0,17,-14),[5,1.5,4],cyan);return m;
 }
 export default function CompanionMesh({kind,appearance,wardrobe={},motion="idle",action=false}:{kind:"human"|"dog";appearance?:Appearance;wardrobe?:Wardrobe;motion?:string;action?:boolean}){
  const ref=useRef<HTMLCanvasElement>(null),dog=kind==="dog";
  useEffect(()=>{const canvas=ref.current,g=canvas?.getContext("2d");if(!canvas||!g)return;const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");let active=true,visible=true,frame=0,last=0;const origin=performance.now();
- const draw=(time:number)=>{if(!active)return;const t=reduce.matches?0:(time-origin)/1000;if(visible&&!document.hidden&&(time-last>60||last===0)){last=time;const parent=canvas.closest<HTMLElement>("[data-action]");const mode=parent?.dataset.action||motion;const mesh=dog?makeDog(t,mode==="walkdog"||mode==="walk"):appearance?makeHuman(t,appearance,wardrobe,motion,action):null;mesh?.draw(g,canvas.width,canvas.height,dog?2.25:2.45,canvas.width/2,dog?canvas.height*.66:canvas.height*.69)}if(!reduce.matches)frame=requestAnimationFrame(draw)};
+ const draw=(time:number)=>{if(!active)return;const t=reduce.matches?0:(time-origin)/1000;if(visible&&!document.hidden&&(time-last>60||last===0)){last=time;const parent=canvas.closest<HTMLElement>("[data-action]");const mode=parent?.dataset.action||motion;const mesh=dog?makeDog(t,mode==="walkdog"||mode==="walk"):appearance?makeHuman(t,appearance,wardrobe,motion,action):null;mesh?.draw(g,canvas.width,canvas.height,dog?1.95:2.45,canvas.width/2,dog?canvas.height*.69:canvas.height*.69)}if(!reduce.matches)frame=requestAnimationFrame(draw)};
  const observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true});observer.observe(canvas);draw(performance.now());const change=()=>{cancelAnimationFrame(frame);last=0;draw(performance.now())};reduce.addEventListener("change",change);return()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();reduce.removeEventListener("change",change)};
  },[kind,appearance,wardrobe,motion,action,dog]);
  return <canvas ref={ref} width={dog?180:180} height={dog?150:280} aria-hidden="true" style={{width:dog?72:74,height:dog?60:116,display:"block",maxWidth:"100%",pointerEvents:"none"}}/>
