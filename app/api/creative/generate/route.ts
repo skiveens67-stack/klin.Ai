@@ -35,7 +35,9 @@ export async function POST(request:Request){
  id=b.id;
  if(b.expected_cost!==undefined&&cost!==b.expected_cost)return reply({error:"Gem price changed. Reserved Gems will be refunded."},409);
  const model=kind==="image"?"gemini-3.1-flash-image":"gemini-omni-1.2-flash";
- const safePrompt=KLIN_V7_SAFETY_POLICY+"\nGenerate only lawful, non-abusive original media. Do not create sexual imagery of minors, non-consensual intimate imagery, deceptive impersonation, or targeted harassment.\nUser request:\n"+b.prompt;
+ // Image-only models interpret every word of the prompt as visual content. Never include internal policy text, branding, or chat instructions in an artwork prompt. Native provider moderation remains enabled; the secondary image route also explicitly enables its safety checker.
+ const artworkPrompt=b.prompt.trim();
+ const safePrompt=kind==="image"?artworkPrompt:KLIN_V7_SAFETY_POLICY+"\nGenerate only lawful, non-abusive original media. Do not create sexual imagery of minors, non-consensual intimate imagery, deceptive impersonation, or targeted harassment.\nUser request:\n"+artworkPrompt;
  const format=kind==="image"?{type:"image",mime_type:"image/png",image_size:"1K",aspect_ratio:"1:1"}:{type:"video",duration:"3s",resolution:"360p",aspect_ratio:"16:9"};
  let response:Response;
  if(useTestImage){
@@ -57,7 +59,7 @@ export async function POST(request:Request){
    }
  }else {
   if(!key)return reply({error:"Image or video creation is unavailable right now."},503);
-  response=await fetch(kind==="image"?"https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent":"https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key,...(kind==="video"?{"Api-Revision":"2026-05-20"}:{})},body:JSON.stringify(kind==="image"?{contents:[{role:"user",parts:[{text:safePrompt+"\nReturn one finished image."}]}],generationConfig:{responseModalities:["IMAGE"],imageConfig:{aspectRatio:"1:1",imageSize:"1K"}}}:{model,input:[{type:"text",text:safePrompt}],response_format:format,store:false}),signal:AbortSignal.timeout(kind==="video"?240000:150000),cache:"no-store"});
+  response=await fetch(kind==="image"?"https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent":"https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key,...(kind==="video"?{"Api-Revision":"2026-05-20"}:{})},body:JSON.stringify(kind==="image"?{contents:[{role:"user",parts:[{text:artworkPrompt}]}],generationConfig:{responseModalities:["IMAGE"],imageConfig:{aspectRatio:"1:1",imageSize:"1K"}}}:{model,input:[{type:"text",text:safePrompt}],response_format:format,store:false}),signal:AbortSignal.timeout(kind==="video"?240000:150000),cache:"no-store"});
  }
 
  if(!response.ok){
