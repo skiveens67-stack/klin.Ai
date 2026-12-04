@@ -18,7 +18,7 @@ export async function GET(request:Request){
   }
   const now=new Date().toISOString();
   const {data,error}=await db.from("klin_promotion_campaigns").select("id,headline,message,destination").eq("review_state","approved").eq("payment_state","paid").lte("starts_at",now).gt("ends_at",now).order("created_at",{ascending:false}).limit(20);
-  if(error)throw Error();const valid=(data??[]).filter(x=>safeDestination(x.destination));return reply({sponsor:valid.length?valid[Math.floor(Math.random()*valid.length)]:null});
+  if(error)throw Error();const valid=(data??[]).filter((x:{destination:string})=>safeDestination(x.destination));return reply({sponsor:valid.length?valid[Math.floor(Math.random()*valid.length)]:null});
  }catch{return reply({error:"Promotion service unavailable."},503)}
 }
 export async function POST(request:Request){
