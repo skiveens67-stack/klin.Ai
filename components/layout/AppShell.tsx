@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {CompanionDock} from "@/components/chat/ChatCreation";
+import SectionAdBanner from "@/components/ads/SectionAdBanner";
 import type {ReactNode} from "react";
 import type {LucideIcon} from "lucide-react";
 import Link from "next/link";
@@ -10,12 +11,12 @@ import OfflineSupport from "@/components/offline/OfflineSupport";
 import {Menu,X,SquarePen,History,MessageCircle,BriefcaseBusiness,Settings,UserRound,WalletCards,Bell,HelpCircle,LogOut,Store,Tv,Users,Hammer,Search} from "lucide-react";
 type Item={label:string;href:string;icon:LucideIcon};
 const items:Item[]=[
- {label:"Chat",href:"/chat",icon:MessageCircle},{label:"Work",href:"/work",icon:BriefcaseBusiness},{label:"Shop",href:"/shop",icon:Store},{label:"Build a business",href:"/builder?type=business",icon:Hammer},{label:"Klin TV",href:"/tv",icon:Tv},{label:"Klin Social",href:"/social",icon:Users},{label:"Find a job",href:"/workforce?tab=find",icon:Search},{label:"Find employees",href:"/workforce?tab=hire",icon:Users},{label:"Account",href:"/account",icon:UserRound},{label:"Wallet & payment plans",href:"/wallet",icon:WalletCards},{label:"Earn Gems",href:"/rewards",icon:WalletCards},{label:"Promote on Klin",href:"/promote",icon:Tv},{label:"Notifications",href:"/notifications",icon:Bell},{label:"Settings",href:"/settings",icon:Settings}];
+ {label:"Chat",href:"/chat",icon:MessageCircle},{label:"Work",href:"/work",icon:BriefcaseBusiness},{label:"Shop",href:"/shop",icon:Store},{label:"Build a business",href:"/builder?type=business",icon:Hammer},{label:"Klin TV",href:"/tv",icon:Tv},{label:"Klin Social",href:"/social",icon:Users},{label:"Find a job",href:"/workforce?tab=find",icon:Search},{label:"Find employees",href:"/workforce?tab=hire",icon:Users},{label:"Account",href:"/account",icon:UserRound},{label:"Wallet & payment plans",href:"/wallet",icon:WalletCards},{label:"Earn Gems",href:"/rewards",icon:WalletCards},{label:"Ads Studio",href:"/ads",icon:Tv},{label:"Notifications",href:"/notifications",icon:Bell},{label:"Settings",href:"/settings",icon:Settings}];
 export default function AppShell({userEmail,children}:{userEmail:string;children:ReactNode}){
  const pathname=usePathname();
  const [showCompanion,setShowCompanion]=useState(true),[guide,setGuide]=useState<{label:string;phase:number}|null>(null);const guideTimers=useRef<number[]>([]);
  useEffect(()=>{const read=()=>{try{setShowCompanion(localStorage.getItem("klin-chat-companion")!=="off")}catch{}};read();window.addEventListener("klin:companion:preference",read);return()=>window.removeEventListener("klin:companion:preference",read)},[]);
- useEffect(()=>{const clear=()=>{guideTimers.current.forEach(window.clearTimeout);guideTimers.current=[]};const help=(event:Event)=>{const target=(event as CustomEvent<{target?:string}>).detail?.target;const item=items.find(i=>i.href===target);if(!item&&target!=="sidebar"&&target!=="/rewards"&&target!=="/promote")return;clear();const label=item?.label||(target==="sidebar"?"Navigation":target==="/rewards"?"Earn Gems":"Promotions");setGuide({label,phase:1});guideTimers.current.push(window.setTimeout(()=>{setOpen(true);setGuide({label,phase:2})},1100),window.setTimeout(()=>{setGuide({label,phase:3});if(target!=="sidebar"){const link=Array.from(document.querySelectorAll<HTMLAnchorElement>("a[data-klin-nav]")).find(a=>a.getAttribute("href")===target);link?.scrollIntoView({block:"nearest"});link?.focus({preventScroll:true});if(link)link.click();}},2300),window.setTimeout(()=>setGuide(null),4800));};window.addEventListener("klin:guide",help);return()=>{clear();window.removeEventListener("klin:guide",help)}},[]);
+ useEffect(()=>{const clear=()=>{guideTimers.current.forEach(window.clearTimeout);guideTimers.current=[]};const help=(event:Event)=>{const requested=(event as CustomEvent<{target?:string}>).detail?.target;const target=requested==="/promote"?"/ads":requested;const item=items.find(i=>i.href===target);if(!item&&target!=="sidebar"&&target!=="/rewards"&&target!=="/promote")return;clear();const label=item?.label||(target==="sidebar"?"Navigation":target==="/rewards"?"Earn Gems":"Promotions");setGuide({label,phase:1});guideTimers.current.push(window.setTimeout(()=>{setOpen(true);setGuide({label,phase:2})},1100),window.setTimeout(()=>{setGuide({label,phase:3});if(target!=="sidebar"){const link=Array.from(document.querySelectorAll<HTMLAnchorElement>("a[data-klin-nav]")).find(a=>a.getAttribute("href")===target);link?.scrollIntoView({block:"nearest"});link?.focus({preventScroll:true});if(link)link.click();}},2300),window.setTimeout(()=>setGuide(null),4800));};window.addEventListener("klin:guide",help);return()=>{clear();window.removeEventListener("klin:guide",help)}},[]);
  const [open,setOpen]=useState(false),[signingOut,setSigningOut]=useState(false),[error,setError]=useState(""),[name,setName]=useState("");
  const chat=pathname==="/chat"||pathname.startsWith("/chat/");
  useEffect(()=>{setOpen(false)},[pathname]);
@@ -40,6 +41,7 @@ export default function AppShell({userEmail,children}:{userEmail:string;children
  </header>
  {showCompanion&&<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 12px",minHeight:70,background:"linear-gradient(100deg,#102641,#163957)",borderBottom:"1px solid #48729c66",color:"#dcefff",flexShrink:0}}><div style={{fontSize:12}}><strong>Klinie &amp; companion</strong><div style={{color:"#a7c5dd"}}>{guide?guide.phase===1?"Heading to the menu…":guide.phase===2?"Opening "+guide.label+"…":"Here it is!":"Your AI helper"}</div></div><div style={{transform:guide?.phase===1?"translateX(-35px)":"none",transition:"transform 1.1s linear"}}><CompanionDock guide={guide}/></div></div>}
  <OfflineSupport/>
+ <SectionAdBanner pathname={pathname}/>
  <div className="klin-clean-content">{children}</div>
  </div>
  </div>
