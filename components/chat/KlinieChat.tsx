@@ -231,7 +231,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   const [creationPaused,setCreationPaused]=useState(false);
   const [companionEnabled,setCompanionEnabled]=useState(true);
   useEffect(()=>{try{setCompanionEnabled(localStorage.getItem("klin-chat-companion")!=="off")}catch{}},[]);
-  function toggleCompanion(enabled:boolean){setCompanionEnabled(enabled);try{localStorage.setItem("klin-chat-companion",enabled?"on":"off")}catch{}}
+  function toggleCompanion(enabled:boolean){setCompanionEnabled(enabled);try{localStorage.setItem("klin-chat-companion",enabled?"on":"off");window.dispatchEvent(new Event("klin:companion:preference"))}catch{}}
   const onCreationActivity=useCallback((id:string,active:boolean)=>setActiveCreations(current=>{
     if(Boolean(current[id])===active)return current;
     const next={...current};if(active)next[id]=true;else delete next[id];return next;
@@ -360,6 +360,8 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   const sendMessage = async (event?: FormEvent,override?:{text:string;files:ChatAttachment[];voice?:boolean}):Promise<string|null> => {
     event?.preventDefault();
     const content = override?override.text.trim():input.trim() || (attachments.length ? "Please review these attachments." : "");
+    // Explicit navigation commands only; do not interpret arbitrary generated replies as actions.
+    if(!override?.voice&&!attachments.length&&!sending&&!creationActive){const normalized=content.toLowerCase().replace(/[’']/g,"").trim().replace(/[?!.]+$/,"");const match=normalized.match(/^(?:(?:please )?(?:open|show|take me to|go to|where is|wheres|were is|were|where are) (?:the |my )?)(wallet(?: & payment plans)?|rewards|earn gems|sidebar|menu|shop|marketplace|settings|promotions|promote)$/);if(match){const destinations:Record<string,string>={wallet:"/wallet","wallet & payment plans":"/wallet",rewards:"/rewards","earn gems":"/rewards",sidebar:"sidebar",menu:"sidebar",shop:"/shop",marketplace:"/shop",settings:"/settings",promotions:"/promote",promote:"/promote"};window.dispatchEvent(new CustomEvent("klin:guide",{detail:{target:destinations[match[1]]}}));setInput("");setNotice("Klinie is showing you "+match[1]+".");return null;}}
     if (!content || sendLock.current || sending || uploading || uploadLock.current || loadingConversation || creatingConversation || composerLocked) return null;
     if(creationActive&&mediaIntentFor(content)){setNotice("Finish your current creation before starting another one.");return null;}
     sendLock.current=true;const stop=new AbortController();stopRef.current=stop;
