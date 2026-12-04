@@ -380,7 +380,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       setMessages(current=>[...current.map(m=>m.id===optimistic.id?{...saved.message,uiKey:optimistic.id}:m),...(saved.assistant?.message?[saved.assistant.message]:[])]);
       setAttachments([]);
       if (saved.assistant?.status === "not_connected" || saved.assistant?.status === "failed") {
-        setNotice(saved.assistant?.detail||FRIENDLY_ERROR);
+        setNotice(saved.assistant?.status==="not_connected"?"Chat is temporarily unavailable. Your message is saved.":saved.assistant?.detail||FRIENDLY_ERROR);
       }
       setFormat(null);await loadHistory(showArchived);
       // Preserve the reader’s scroll position and keyboard state when a reply finishes.
