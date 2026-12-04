@@ -1,4 +1,5 @@
 "use client";
+import HousePromoVideo from "@/components/ads/HousePromoVideo";
 import {useEffect,useState} from "react";
 import Link from "next/link";
 import KlinGem from "@/components/ui/KlinGem";
@@ -22,5 +23,5 @@ export default function SectionAdBanner({pathname}:{pathname:string}){
  <KlinGem size={28}/><div style={{flex:1,minWidth:0,fontSize:12}}><small style={{display:"block",color:"#a9d4ec",fontSize:10}}>{sponsor?"Sponsored · "+(sponsor.company_name||sponsor.headline):"Klin feature · House promotion"}</small><strong style={{display:"block",overflowWrap:"anywhere"}}>{sponsor?.headline||feature.headline}</strong><span style={{display:"block",color:"#c4d8ec",overflowWrap:"anywhere"}}>{sponsor?.message||feature.message}</span></div>
  {sponsor?<a href={sponsor.destination} target="_blank" rel="noopener noreferrer sponsored" style={{fontSize:12,color:"#e2f5ff",whiteSpace:"nowrap"}}>Visit</a>:<Link href={feature.href} style={{fontSize:12,color:"#e2f5ff",whiteSpace:"nowrap"}}>Create ad</Link>}
  {!sponsor&&<button type="button" onClick={()=>setWatch(v=>!v)} aria-expanded={watch} style={{fontSize:11,whiteSpace:"nowrap"}}>{watch?"Hide video":"12s video"}</button>}
- <button type="button" aria-label="Dismiss advertisement" onClick={dismiss} style={{background:"transparent",color:"#dcecff",border:0,fontSize:20,padding:5,cursor:"pointer"}}>×</button></aside>{watch&&!sponsor&&<div style={{margin:"0 10px 8px"}}><video src="/api/ads/house-video" controls playsInline muted preload="metadata" style={{width:"100%",maxHeight:150,borderRadius:12}} aria-label="Klin feature video"/></div>}</div>
+ <button type="button" aria-label="Dismiss advertisement" onClick={dismiss} style={{background:"transparent",color:"#dcecff",border:0,fontSize:20,padding:5,cursor:"pointer"}}>×</button></aside>{watch&&!sponsor&&<div style={{margin:"0 10px 8px"}}><HousePromoVideo id={pathname==="/social"?"klin-social":pathname==="/shop"||pathname==="/marketplace"?"klin-shop":pathname==="/business"?"klin-ads":"klin-work"}/></div>}</div>
 }
