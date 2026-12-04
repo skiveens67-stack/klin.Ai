@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {CompanionDock} from "@/components/chat/ChatCreation";
+import PreviewTermsGate from "@/components/legal/PreviewTermsGate";
 import SectionAdBanner from "@/components/ads/SectionAdBanner";
 import type {ReactNode} from "react";
 import type {LucideIcon} from "lucide-react";
@@ -42,7 +43,7 @@ export default function AppShell({userEmail,children}:{userEmail:string;children
  {showCompanion&&<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 12px",minHeight:70,background:"linear-gradient(100deg,#102641,#163957)",borderBottom:"1px solid #48729c66",color:"#dcefff",flexShrink:0}}><div style={{fontSize:12}}><strong>Klinie &amp; companion</strong><div style={{color:"#a7c5dd"}}>{guide?guide.phase===1?"Heading to the menu…":guide.phase===2?"Opening "+guide.label+"…":"Here it is!":"Your AI helper"}</div></div><div style={{transform:guide?.phase===1?"translateX(-35px)":"none",transition:"transform 1.1s linear"}}><CompanionDock guide={guide}/></div></div>}
  <OfflineSupport/>
  <SectionAdBanner pathname={pathname}/>
- <div className="klin-clean-content">{children}</div>
+ <div className="klin-clean-content"><PreviewTermsGate>{children}</PreviewTermsGate></div>
  </div>
  </div>
 }
