@@ -1,3 +1,4 @@
+import {isPreviewOwner} from "@/lib/klin-preview-owner";
 import {relevantOldChats} from "@/lib/klin-old-chat-context";
 import {creationIntent,creationLabel,type CreationRequest} from "@/lib/klin-creation-intent";
 import {refreshPlanGems} from "@/lib/klin-plan-gems";
@@ -78,16 +79,18 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
 
     const requestId=(body as Record<string,unknown>).request_id;
     const messageId=validFileId(requestId)?requestId:crypto.randomUUID();
-    const {error:grantError}=await refreshPlanGems(user);
-    if(grantError)return NextResponse.json({error:"Unable to refresh free plan credits. Try again."},{status:503});
-    const {data:message,error:insertError}=await createSupabaseAdminClient().rpc("klin_charge_chat_message",{p_user:user.id,p_conversation:conversationId,p_id:messageId,p_content:cleanContent,p_metadata:{attachments:attachmentMetadata(attached),...(accountSection||messageDraft?{account_lookup:true}:{})}});
+    const freePreview=isPreviewOwner(user);
+    const admin=createSupabaseAdminClient();
+    if(!freePreview){const {error:grantError}=await refreshPlanGems(user);if(grantError)return NextResponse.json({error:"Unable to refresh free plan credits. Try again."},{status:503});}
+    const {data:message,error:insertError}=await admin.rpc(freePreview?"klin_preview_free_message":"klin_charge_chat_message",{p_user:user.id,p_conversation:conversationId,p_id:messageId,p_content:cleanContent,p_metadata:{attachments:attachmentMetadata(attached),...(accountSection||messageDraft?{account_lookup:true}:{})}});
     if(insertError||!message){
       const detail=insertError?.message||"";
+      if(/preview rate limit/i.test(detail))return NextResponse.json({error:"Preview requests are arriving too quickly. Try again shortly."},{status:429});
       if(/insufficient/i.test(detail))return NextResponse.json({error:"Not enough Gems. Each message costs 0.7 Gems. Open Wallet to add credits."},{status:402});
       if(/duplicate message request/i.test(detail))return NextResponse.json({error:"Message already submitted. Check chat history before retrying."},{status:409});
       return NextResponse.json({error:"Unable to save message or reserve Gems."},{status:503});
     }
-    reservation={userId:user.id,id:messageId};
+    if(!freePreview)reservation={userId:user.id,id:messageId};
 
     const firstMessageTitle = cleanContent.replace(/\s+/g, " ").slice(0, 80);
     const conversationUpdates: { updated_at: string; title?: string } = { updated_at: new Date().toISOString() };
