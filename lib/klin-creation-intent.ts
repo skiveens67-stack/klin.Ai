@@ -1,7 +1,16 @@
 export type CreationKind="image"|"video"|"website"|"mobile_app"|"game"|"business"|"video_app";
 export type CreationRequest={kind:CreationKind;prompt:string};
+
+// Correct only a small, explicit set of common command typos. Never rewrite the subject,
+// names, code, quoted text or original message stored in history.
+function normalizeCreationPrefix(value:string){
+ return value.replace(/^((?:(?:yes|yeah|yep|ys|okay|ok|sure|please)[,!.]?\s+|(?:can|could|would)\s+(?:you|u)\s+|i\s+(?:want|need|would like)\s+(?:(?:you|u)\s+)?to\s+)*)(maek|mkae|mak|creat|craete|cretae|genrate|generat|genarate|d raw)(?=\s)/i,(_,prefix:string,word:string)=>{
+  const fixes:Record<string,string>={maek:"make",mkae:"make",mak:"make",creat:"create",craete:"create",cretae:"create",genrate:"generate",generat:"generate",genarate:"generate","d raw":"draw"};return prefix+fixes[word.toLowerCase()];
+ }).replace(/^((?:(?:yes|yeah|yep|ys|okay|ok|sure|please)[,!.]?\s+|(?:can|could|would)\s+(?:you|u)\s+|i\s+(?:want|need|would like)\s+(?:(?:you|u)\s+)?to\s+)*(?:make|create|generate|draw|design|produce)\s+(?:(?:me|us)\s+)?(?:(?:a|an|the|some|my)\s+)?(?:(?:3d|2d|realistic|animated|ai|short)\s+)*)(?:iamge|imgae|imge|imgage|pictur|picure|pitcure|vedio|vidoe|vido)(?=\s|$)/i,(match,prefix:string)=>prefix+(/(?:vedio|vidoe|vido)$/i.test(match)?"video":"image"));
+}
+
 export function creationIntent(text:string,previous?:CreationRequest):CreationRequest|null{
- const clean=text.trim().replace(/^(?:yes|yeah|yep|ys|okay|ok|sure)[,!.]?\s+(?=(?:please\s+)?(?:make|create|generate|draw|build|design)\b)/i,"");
+ const clean=normalizeCreationPrefix(text.trim()).replace(/^(?:yes|yeah|yep|ys|okay|ok|sure)[,!.]?\s+(?=(?:please\s+)?(?:make|create|generate|draw|build|design)\b)/i,"");
  if(!clean||clean.length>3000)return null;
  if(previous?.prompt&&["image","video"].includes(previous.kind)&&/^(?:please\s+)?(?:try again|retry|make (?:it|the (?:image|picture|video))|create it|generate it|do it|okay make it)[.!]?$/i.test(clean))return previous;
  if(previous&&!previous.prompt&&!/^(?:no|cancel|stop|never mind|actually|what|why|how|can you|can u|do you|tell me)\b/i.test(clean)&&! /\?$/.test(clean)&&! /^(?:create|make|build|generate|design)\b/i.test(clean))return {kind:previous.kind,prompt:clean};
