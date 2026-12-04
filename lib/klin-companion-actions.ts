@@ -6,7 +6,7 @@ export function companionAction(text:string):CompanionAction|null{
  if(/^(?:turn|transform|change|become)\b.*\b(?:human|person)\b/.test(s))return "human";
  if(/^(?:do |perform |try )?(?:a |one )?(?:back\s?flip|flip)(?:\b|$)/.test(s))return "flip";
  if(/^(?:walk|take|run)\b.*\b(?:dog|puppy|pup|pet)\b/.test(s)||/^walks? (?:it|its|ur|your) dog\b/.test(s))return "walkdog";
- if(/^walk(?:s)?(?:\b|$)/.test(s))return "walk";
+ if(/^walk(?:s)?(?:\b|$)/.test(s)&&!/^walk (?:me|us) (?:through|thru)\b/.test(s)&&(/^(?:walk|walks)$/.test(s)||/\b(?:screen|around|across|over|here|there|corner|away)\b/.test(s)))return "walk";
  if(/^(?:glide|fly|slide|float)\b/.test(s))return "glide";
  if(/^dance\b/.test(s))return "dance";
  if(/^(?:jump|hop|celebrate|cheer)\b/.test(s))return "joy";
