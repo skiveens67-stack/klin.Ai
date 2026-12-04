@@ -31,7 +31,13 @@ export async function POST(request:Request){
  db=createSupabaseAdminClient();userId=user.id;
  const grant=await refreshPlanGems(user);if(grant.error)return reply({error:"Could not refresh Gems."},503);
  if(b.expected_cost!==undefined){const {data:subs,error:se}=await db.from("subscriptions").select("plan_code,status,current_period_end").eq("user_id",user.id);if(se)return reply({error:"Unable to verify price."},503);const paid=(subs??[]).some(s=>s.plan_code!=="free"&&["active","trialing"].includes(s.status)&&(!s.current_period_end||Date.parse(s.current_period_end)>Date.now()));const expected=own?(kind==="image"?3:5):kind==="image"?(paid?8:10):(paid?25:30);if(b.expected_cost!==expected)return reply({error:"Gem price changed. Review the updated price and try again."},409);}
- const {data:cost,error}=await db.rpc("klin_reserve_media",{p_user:user.id,p_id:b.id,p_kind:kind,p_own:own});if(error){const m=error.message??"";return reply({error:/insufficient/i.test(m)?"Not enough wallet Gems.":/limit|pending|duplicate/i.test(m)?"Creation limit reached or request already submitted.":"Could not reserve Gems."},/insufficient/i.test(m)?402:/limit|pending|duplicate/i.test(m)?429:503);}
+ const {data:cost,error}=await db.rpc("klin_reserve_media",{p_user:user.id,p_id:b.id,p_kind:kind,p_own:own});if(error){const m=error.message??"";
+ if(/insufficient/i.test(m))return reply({error:"Not enough wallet Gems.",reason:"gems"},402);
+ if(/duplicate|pending/i.test(m))return reply({error:"This request is already submitted or another generation is pending. Check creation history.",reason:"pending"},409);
+ if(/shared/i.test(m)&&/limit/i.test(m))return reply({error:"Klin's shared image or video allowance is temporarily full. Your Gems are unchanged.",reason:"capacity"},429);
+ if(/limit/i.test(m))return reply({error:"Your rolling 24-hour creation allowance or retry safeguard has been reached. Your Gems are unchanged.",reason:"allowance"},429);
+ return reply({error:"Could not reserve Gems."},503);
+ }
  id=b.id;
  if(b.expected_cost!==undefined&&cost!==b.expected_cost)return reply({error:"Gem price changed. Reserved Gems will be refunded."},409);
  const model=kind==="image"?"gemini-3.1-flash-image":"gemini-omni-1.2-flash";
@@ -65,7 +71,7 @@ export async function POST(request:Request){
  if(!response.ok){
   let code="unknown";try{const errorBody=await response.json() as {error?:{status?:string;code?:string|number}};const value=errorBody.error?.status??errorBody.error?.code;if(typeof value==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(value))code=value}catch{}
   console.warn("Klin media generation rejected",{kind,status:response.status,code,testImage:useTestImage});
-  return reply({error:response.status===429?"Creation is busy right now. Please try again later.": "Image or video creation did not complete. Please try again."},response.status===429?429:502);
+  return reply({reason:response.status===429?"capacity":"provider",error:response.status===429?"The image or video provider is temporarily at capacity. Your reserved Gems will be refunded.": "Image or video creation did not complete. Please try again."},response.status===429?429:502);
  }
  const result=await response.json() as {data?:{b64_json?:string}[];output_image?:Part;output_video?:Part;steps?:{type?:string;content?:Part[]}[];candidates?:{content?:{parts?:{inlineData?:{data?:string;mimeType?:string};thought?:boolean}[]};finishReason?:string}[]};
  const inline=kind==="image"?result.candidates?.flatMap(c=>c.content?.parts??[]).find(p=>!p.thought&&p.inlineData?.mimeType?.startsWith("image/")&&p.inlineData.data)?.inlineData:undefined;
