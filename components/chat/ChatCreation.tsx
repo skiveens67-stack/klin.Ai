@@ -69,91 +69,113 @@ function artistProgress(f:number,pauses:number){
 }
 /* Articulated CSS 3D robot. Every body part has six faces; the shoulder,
    elbow, hip and knee are independent pivots in the same 3D scene. */
-function RobotSolid({w,h,d,face="metal",children}:{w:number;h:number;d:number;face?:string;children?:React.ReactNode}){
- const palette:Record<string,[string,string,string]>={metal:["#c8e8f7","#688eac","#23435f"],visor:["#78d8fa","#245899","#112744"],armor:["#8ce8ff","#2879c5","#193f80"],gold:["#ffe0a0","#c08b36","#69431f"],joint:["#8295b4","#3b4d6c","#1b263e"],boot:["#96b9ed","#4156a0","#222c61"],violet:["#d1b7ff","#7955c6","#38246b"]};
- const [light,mid,dark]=palette[face]||palette.metal;
- const faces=[
-  {width:w,height:h,left:0,top:0,transform:"translateZ("+d/2+"px)"},
-  {width:w,height:h,left:0,top:0,transform:"rotateY(180deg) translateZ("+d/2+"px)"},
-  {width:d,height:h,left:(w-d)/2,top:0,transform:"rotateY(90deg) translateZ("+w/2+"px)"},
-  {width:d,height:h,left:(w-d)/2,top:0,transform:"rotateY(-90deg) translateZ("+w/2+"px)"},
-  {width:w,height:d,left:0,top:(h-d)/2,transform:"rotateX(90deg) translateZ("+h/2+"px)"},
-  {width:w,height:d,left:0,top:(h-d)/2,transform:"rotateX(-90deg) translateZ("+h/2+"px)"}
- ];
- return <div style={{position:"relative",width:w,height:h,transformStyle:"preserve-3d"}}>{faces.map((style,i)=><div key={i} style={{...style,position:"absolute",border:"1px solid "+light+"99",borderRadius:Math.min(w,h,9)*.45,backfaceVisibility:"hidden",background:i===0&&face==="visor"?"linear-gradient(135deg,#35a8d1,#071328 20%,#050e20 65%,#21588c)":i===0?"linear-gradient(135deg,"+light+","+mid+" 32%,"+dark+" 72%,"+mid+")":i===4?"linear-gradient(135deg,"+light+","+mid+")":"linear-gradient(145deg,"+mid+","+dark+")",boxShadow:"inset 0 0 5px "+light+"66",display:"grid",placeItems:"center"}}>{i===0?children:i===1&&face==="visor"?<span style={{width:22,height:12,borderRadius:3,border:"1px solid #4ce5ff77",background:"repeating-linear-gradient(0deg,#142f4a 0 2px,#7197b8 2px 4px)"}}/>:i===1&&face==="armor"?<span style={{width:"52%",height:"58%",border:"1px solid #8deaffaa",borderRadius:4,background:"repeating-linear-gradient(0deg,#182d51 0 3px,#43d4df 3px 4px)"}}/>:null}</div>)}</div>;
+// A small software-rendered 3D character. All shells are curved meshes with
+// real front/side/back surfaces, articulated joints and directional lighting.
+type RobotVec=[number,number,number];
+type RobotFace={p:RobotVec[];z:number;color:string};
+const robotMesh:RobotVec[][]=(()=>{
+ const faces:RobotVec[][]=[],rings=8,segments=14;
+ const at=(r:number,s:number):RobotVec=>{const a=Math.PI*r/rings,b=2*Math.PI*s/segments;return [Math.sin(a)*Math.cos(b),-Math.cos(a),Math.sin(a)*Math.sin(b)]};
+ for(let r=0;r<rings;r++)for(let s=0;s<segments;s++)faces.push([at(r,s),at(r,s+1),at(r+1,s+1),at(r+1,s)]);
+ return faces;
+})();
+const rv=(x:number,y:number,z:number):RobotVec=>[x,y,z];
+const plus=(a:RobotVec,b:RobotVec):RobotVec=>rv(a[0]+b[0],a[1]+b[1],a[2]+b[2]);
+const mix=(a:RobotVec,b:RobotVec,t:number):RobotVec=>rv(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t);
+function renderArtist(g:CanvasRenderingContext2D,yaw:number,t:number,mode:string){
+ const w=208,h=250;g.clearRect(0,0,w,h);
+ const walk=mode==="walk",paint=mode==="paint",step=t*2*Math.PI/1.12,pace=walk?Math.sin(step):0,bob=walk?-Math.abs(Math.sin(step))*3:Math.sin(t*2)*1.3;
+ const cy=Math.cos(yaw),sy=Math.sin(yaw),turn=(p:RobotVec):RobotVec=>rv(p[0]*cy+p[2]*sy,p[1]+bob,p[2]*cy-p[0]*sy);
+ const faces:RobotFace[]=[];
+ function shell(center:RobotVec,size:RobotVec,base:RobotVec,rotation=0,glow=false){
+  const co=Math.cos(rotation),si=Math.sin(rotation);
+  for(const quad of robotMesh){
+   const p=quad.map(v=>{const x=v[0]*size[0],y=v[1]*size[1],z=v[2]*size[2];return turn(plus(center,rv(x,y*co-z*si,y*si+z*co)))});
+   const n=quad.reduce((a,v)=>plus(a,v),rv(0,0,0));
+   const normal=turn(rv(n[0]/size[0],(n[1]/size[1])*co-(n[2]/size[2])*si,(n[1]/size[1])*si+(n[2]/size[2])*co));normal[1]-=bob;
+   const l=Math.hypot(...normal)||1; if(normal[2]/l<-.06)continue;
+   const diffuse=Math.max(0,(-normal[0]*.38-normal[1]*.48+normal[2]*.78)/l);
+   const brightness=glow?1.1:.48+.53*diffuse,shine=glow?12:Math.pow(diffuse,8)*47;
+   const color="rgb("+base.map(v=>Math.min(255,Math.round(v*brightness+shine))).join(",")+")";
+   faces.push({p,z:p.reduce((a,v)=>a+v[2],0)/p.length,color});
+  }
+ }
+ const pearl=rv(220,232,239),blue=rv(43,111,169),dark=rv(31,49,67),teal=rv(58,223,220),gold=rv(222,176,102),visor=rv(12,28,46);
+ function link(a:RobotVec,b:RobotVec,r:number,color:RobotVec){const c=mix(a,b,.5),dy=b[1]-a[1],dz=b[2]-a[2];shell(c,rv(r,Math.hypot(dy,dz)/2+r*.4,r),color,Math.atan2(dz,dy))}
+ // Sculpted torso, floating collar, neck, helmet and a dark curved faceplate.
+ shell(rv(0,-27,0),rv(20,29,13),blue);
+ shell(rv(0,-30,7),rv(17,23,9),pearl);
+ shell(rv(0,-35,15),rv(7,8,3),dark);
+ shell(rv(0,-35,18),rv(4,5,1.6),teal,0,true);
+ shell(rv(0,-54,0),rv(9,7,8),dark);
+ shell(rv(0,-70,0),rv(25,21,19),pearl);
+ shell(rv(0,-70,12),rv(22,16,11),visor);
+ const blink=(t%4.8)>4.55? .18:1;
+ for(const side of [-1,1]){
+  shell(rv(side*8,-71,22),rv(3.2,5.5*blink,1.4),teal,0,true);
+  shell(rv(side*24,-70,0),rv(3.7,8,8),blue);
+  shell(rv(side*26,-70,0),rv(1.4,4,4),gold);
+ }
+ shell(rv(0,-62,22),rv(5,1.1,.7),teal,0,true);
+ shell(rv(0,2,0),rv(16,10,11),dark);
+ shell(rv(0,2,5),rv(14,8,8),pearl);
+ // Arms counter-swing relative to legs; the painting arm extends toward the canvas.
+ for(const side of [-1,1]){
+  const q=side*pace,shoulder=rv(side*23,-43,0);
+  const right=side===-1;
+  const elbow=rv(side*25,-23,paint&&right?17:walk?-q*10:mode==="think"&&right?11:2);
+  const hand=rv(side*25,paint&&right?-24+Math.sin(t*4)*4:mode==="think"&&right?-47:-7,paint&&right?33:walk?-q*16:mode==="think"&&right?22:4);
+  shell(shoulder,rv(8,9,8),blue);link(shoulder,elbow,6.5,pearl);shell(elbow,rv(5,5,5),dark);link(elbow,hand,5.8,blue);shell(hand,rv(5.8,6.5,5),pearl);
+  if(right&&paint){const tip=plus(hand,rv(0,-7,14));link(hand,tip,1.8,gold);shell(tip,rv(2,2.5,2),teal)}
+  const hip=rv(side*10,7,0),knee=rv(side*11,27,walk?q*12:0),ankle=rv(side*11,47-(walk?Math.max(0,-q)*7:0),walk?q*16:0);
+  link(hip,knee,7.8,blue);shell(knee,rv(6,6,6),dark);link(knee,ankle,6.6,pearl);shell(plus(ankle,rv(0,4,5)),rv(8.7,5.5,11),blue);
+ }
+ // Soft floor shadow, then visible mesh facets from far to near.
+ g.save();g.translate(w/2,h*.54);
+ g.fillStyle="rgba(22,44,65,.13)";g.beginPath();g.ellipse(0,70,32,6,0,0,Math.PI*2);g.fill();
+ g.scale(1.37,1.37);
+ faces.sort((a,b)=>a.z-b.z);
+ for(const face of faces){g.fillStyle=face.color;g.strokeStyle=face.color;g.lineWidth=.65;g.beginPath();face.p.forEach((p,i)=>{const x=p[0]*(1+p[2]*.0019),y=p[1]*(1+p[2]*.0019);if(i)g.lineTo(x,y);else g.moveTo(x,y)});g.closePath();g.fill();g.stroke()}
+ g.restore();
 }
-const ROBOT_CSS=`
-.klin-robot-scene[data-mode="turn"] .klin-robot-body,.klin-robot-scene[data-mode="turn"] .klin-robot-leg,.klin-robot-scene[data-mode="turn"] .klin-robot-knee,.klin-robot-scene[data-mode="turn"] .klin-robot-foot,.klin-robot-scene[data-mode="turn"] .klin-robot-arm-right,.klin-robot-scene[data-mode="turn"] .klin-robot-arm-left,.klin-robot-scene[data-mode="turn"] .klin-robot-elbow,.klin-robot-scene[data-mode="turn"] .klin-robot-torso,.klin-robot-scene[data-mode="turn"] .klin-robot-hip{animation:none!important;transform:none!important}
-@keyframes klinRobotWalk{0%{left:20%;transform:translateX(-50%) rotateY(90deg)}40%{left:80%;transform:translateX(-50%) rotateY(90deg)}50%{left:80%;transform:translateX(-50%) rotateY(270deg)}90%{left:20%;transform:translateX(-50%) rotateY(270deg)}100%{left:20%;transform:translateX(-50%) rotateY(450deg)}}
-@keyframes klinRobotBob{0%,100%{transform:translate3d(-3px,0,0) rotateZ(-4deg) rotateY(-9deg)}50%{transform:translate3d(3px,-7px,2px) rotateZ(4deg) rotateY(9deg)}}
-@keyframes klinRobotTorso{0%,100%{transform:rotateY(-14deg) rotateZ(-5deg)}50%{transform:rotateY(14deg) rotateZ(5deg)}}
-@keyframes klinRobotHead{0%,100%{transform:rotateY(-15deg) rotateZ(-4deg)}50%{transform:rotateY(17deg) rotateZ(5deg)}}
-@keyframes klinRobotHip{0%,100%{transform:rotateY(12deg) rotateZ(5deg)}50%{transform:rotateY(-12deg) rotateZ(-5deg)}}
-@keyframes klinRobotInspect{0%,100%{transform:translateY(0) rotateZ(-5deg) rotateY(-8deg)}50%{transform:translateY(-5px) rotateZ(6deg) rotateY(12deg)}}
-@keyframes klinRobotBrushWrist{0%,100%{transform:rotateZ(-18deg) rotateX(-15deg)}50%{transform:rotateZ(21deg) rotateX(20deg)}}
-@keyframes klinRobotLeg{0%,100%{transform:rotateX(-24deg)}50%{transform:rotateX(32deg)}}
-@keyframes klinRobotKnee{0%,100%{transform:rotateX(-38deg)}30%{transform:rotateX(-14deg)}50%{transform:rotateX(-4deg)}75%{transform:rotateX(-8deg)}}
-@keyframes klinRobotArm{0%,100%{transform:rotateX(30deg)}50%{transform:rotateX(-25deg)}}
-@keyframes klinRobotElbow{0%,100%{transform:rotateX(14deg)}50%{transform:rotateX(28deg)}}
-@keyframes klinRobotBlink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.15)}}
-@keyframes klinRobotPaint{0%,100%{transform:rotateZ(24deg) rotateX(48deg)}50%{transform:rotateZ(38deg) rotateX(65deg)}}
-@keyframes klinRobotFoot{0%,100%{transform:rotateX(22deg)}25%{transform:rotateX(0deg)}50%{transform:rotateX(-14deg)}75%{transform:rotateX(5deg)}}
-.klin-robot-scene *{transform-style:preserve-3d}
-.klin-robot-scene[data-paused="true"] *{animation-play-state:paused!important}
-.klin-robot-scene[data-mode="paint"] .klin-robot-arm-right{animation:klinRobotPaint 1.1s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="paint"] .klin-robot-arm-right .klin-robot-wrist{animation:klinRobotBrushWrist .8s ease-in-out infinite}
-.klin-robot-scene[data-mode="think"] .klin-robot-body{animation:klinRobotInspect 2.3s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="think"] .klin-robot-arm-left{animation:none!important;transform:rotateX(10deg) rotateZ(8deg)}
-.klin-robot-scene[data-mode="paint"] .klin-robot-leg,.klin-robot-scene[data-mode="paint"] .klin-robot-knee,.klin-robot-scene[data-mode="paint"] .klin-robot-foot{animation:none!important;transform:rotateX(7deg)}
-.klin-robot-scene[data-paused="true"] *{animation-play-state:paused!important}
-.klin-robot-scene[data-mode="think"] .klin-robot-arm-right{animation:none!important;transform:rotateZ(-12deg) rotateX(47deg)}
-.klin-robot-scene[data-mode="think"] .klin-robot-arm-right .klin-robot-elbow{animation:none!important;transform:rotateX(72deg)}
-.klin-robot-scene[data-mode="paint"] .klin-robot-arm-right .klin-robot-elbow{animation:none!important;transform:rotateX(24deg)}
-.klin-robot-scene[data-mode="paint"] .klin-robot-arm-left{animation:none!important;transform:rotateX(8deg) rotateZ(-8deg)}
-.klin-robot-scene[data-mode="paint"] .klin-robot-arm-left .klin-robot-elbow,.klin-robot-scene[data-mode="think"] .klin-robot-arm-left .klin-robot-elbow{animation:none!important;transform:rotateX(12deg)}
-.klin-robot-scene[data-mode="walk"] .klin-robot-brush{transform:rotateX(-70deg) rotateZ(-12deg)!important}
-.klin-robot-scene[data-mode="think"] .klin-robot-brush{transform:rotateX(-55deg) rotateZ(-12deg)!important}
-.klin-robot-scene[data-mode="think"] .klin-robot-leg,.klin-robot-scene[data-mode="think"] .klin-robot-knee,.klin-robot-scene[data-mode="think"] .klin-robot-foot{animation:none!important}
-@media(prefers-reduced-motion:reduce){.klin-robot-scene *,.klin-robot-walk-stage{animation:none!important}}
-`;
 function ArtistRobot({paused=false,walking=false}:{paused?:boolean;walking?:boolean}){
- const joint=(left:number,top:number,w:number,h:number)=>({position:"absolute" as const,left,top,width:w,height:h,transformStyle:"preserve-3d" as const,transformOrigin:"50% 0"});
- return <div className="klin-robot-scene" data-paused={paused} data-mode={walking?"walk":"think"} style={{position:"relative",width:108,height:146,transformStyle:"preserve-3d"}}>
- <style>{ROBOT_CSS}</style>
- <div className="klin-robot-body" style={{position:"absolute",inset:0,transformOrigin:"50% 80%",animation:"klinRobotBob .95s ease-in-out infinite"}}>
- <div style={{...joint(29,0,50,36),animation:"klinRobotHead 2.6s ease-in-out infinite",transformOrigin:"50% 100%"}}><RobotSolid w={50} h={36} d={35} face="visor"><span style={{display:"flex",gap:9,animation:"klinRobotBlink 4s infinite"}}>{[0,1].map(i=><span key={i} style={{width:7,height:12,borderRadius:5,background:"#a8faff",boxShadow:"0 0 9px #4ceaff"}}/>)}</span></RobotSolid><div style={{position:"absolute",left:5,top:3,width:40,height:3,borderRadius:3,background:"linear-gradient(90deg,#e8b64d,#f8e6a6,#e8b64d)",transform:"translateZ(18px)"}}/><div style={{position:"absolute",left:-4,top:10,transform:"translateZ(2px)"}}><RobotSolid w={7} h={17} d={15} face="gold"/></div><div style={{position:"absolute",right:-4,top:10,transform:"translateZ(2px)"}}><RobotSolid w={7} h={17} d={15} face="gold"/></div></div>
- <div style={joint(47,36,14,8)}><RobotSolid w={14} h={8} d={15} face="joint"/></div>
- <div className="klin-robot-torso" style={{...joint(33,44,42,39),animation:"klinRobotTorso .95s ease-in-out infinite"}}><RobotSolid w={42} h={39} d={28} face="armor"><div style={{display:"grid",placeItems:"center",gap:3}}><span style={{width:14,height:14,borderRadius:"50%",border:"2px solid #f4d27b",background:"radial-gradient(circle,#e8ffff,#53e8ff 45%,#1676ca)",boxShadow:"0 0 11px #4ceaff"}}/><span style={{fontSize:6,fontWeight:800,color:"#e9faff",letterSpacing:1}}>KLIN</span><span style={{width:24,height:3,background:"linear-gradient(90deg,#65f1ff 33%,#b88dff 33% 66%,#ffe099 66%)",borderRadius:2}}/></div></RobotSolid></div>
- <div className="klin-robot-hip" style={{...joint(38,83,32,11),animation:"klinRobotHip .95s ease-in-out infinite"}}><RobotSolid w={32} h={11} d={22} face="violet"><span style={{width:9,height:5,background:"#ffdc86",borderRadius:2}}/></RobotSolid></div>
- {[-1,1].map((side,i)=><div key={side} className={side===-1?"klin-robot-arm-right":"klin-robot-arm-left"} style={{...joint(side===1?77:17,46,14,23),animation:"klinRobotArm .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotSolid w={14} h={23} d={15} face="armor"><span style={{width:8,height:3,background:"#f5d47d",borderRadius:2}}/></RobotSolid><div className="klin-robot-elbow" style={{...joint(1,22,12,24),animation:"klinRobotElbow .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotSolid w={12} h={20} d={13} face="metal"><span style={{height:11,width:3,background:"#5ee8ff",borderRadius:2}}/></RobotSolid><div className="klin-robot-wrist" style={joint(-1,20,14,10)}><RobotSolid w={14} h={10} d={15} face="joint"/>{side===-1&&<div className="klin-robot-brush" style={{position:"absolute",left:1,top:4,width:4,height:23,background:"linear-gradient(#d8b38b 0 65%,#bbc7d0 65% 80%,#71513c 80%)",transform:"translateZ(7px) rotateX(75deg)",transformOrigin:"50% 10%",borderRadius:2}}/>}</div></div></div>)}
- {[-1,1].map((side,i)=><div key={side} className="klin-robot-leg" style={{...joint(side===1?56:38,94,14,22),animation:"klinRobotLeg .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotSolid w={14} h={22} d={16} face="armor"><span style={{width:5,height:12,borderRadius:2,background:"#87dffc"}}/></RobotSolid><div className="klin-robot-knee" style={{...joint(1,21,12,22),animation:"klinRobotKnee .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotSolid w={12} h={21} d={14} face="metal"><span style={{width:7,height:5,borderRadius:2,background:"#b88dff"}}/></RobotSolid><div className="klin-robot-foot" style={{...joint(-3,20,18,9),animation:"klinRobotFoot .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><div style={{transform:"translateZ(6px)",transformStyle:"preserve-3d"}}><RobotSolid w={18} h={9} d={27} face="boot"><span style={{width:12,height:2,background:"#f6d477",borderRadius:1}}/></RobotSolid></div></div></div></div>)}
- </div></div>;
+ const scene=useRef<HTMLDivElement>(null),canvas=useRef<HTMLCanvasElement>(null),pause=useRef(paused);
+ useEffect(()=>{pause.current=paused},[paused]);
+ useEffect(()=>{
+  const el=scene.current,g=canvas.current?.getContext("2d");if(!el||!g)return;
+  let raf=0,last=0,painted=0,time=0,alive=true;
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const tick=(now:number)=>{
+   if(!alive)return;
+   if(last&&!pause.current&&!reduced)time+=Math.min(100,now-last)/1000;last=now;
+   if(now-painted>=40){painted=now;renderArtist(g,Number(el.dataset.yaw||0),time,reduced?"think":el.dataset.mode||"think")}
+   if(!reduced)raf=requestAnimationFrame(tick);
+  };
+  raf=requestAnimationFrame(tick);return()=>{alive=false;cancelAnimationFrame(raf)};
+ },[]);
+ return <div ref={scene} className="klin-robot-scene" data-mode={walking?"walk":"think"} data-yaw="0" style={{width:108,height:146,position:"relative"}}><canvas ref={canvas} width={208} height={250} aria-hidden="true" style={{display:"block",width:"100%",height:"100%"}}/></div>;
 }
 function WalkingRobot({paused}:{paused:boolean}){
  const ref=useRef<HTMLDivElement>(null),pause=useRef(paused);
  useEffect(()=>{pause.current=paused},[paused]);
  useEffect(()=>{
-  const el=ref.current;if(!el)return;
-  const scene=el.querySelector<HTMLElement>(".klin-robot-scene");if(!scene)return;
-  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){el.style.left="50%";el.style.transform="translateX(-50%) rotateY(0deg)";scene.dataset.mode="turn";return}
+  const el=ref.current,scene=el?.querySelector<HTMLElement>(".klin-robot-scene");if(!el||!scene)return;
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){el.style.left="50%";scene.dataset.mode="think";return}
   let frame=0,last=0,time=0,alive=true;
-  const smooth=(v:number)=>v*v*(3-2*v);
+  // An oval route: heading is the tangent, not a spin in place.
   const tick=(now:number)=>{
    if(!alive)return;
    if(last&&!pause.current)time+=Math.min(100,now-last);last=now;
-   const t=time%10000;
-   let x=20,yaw=90,mode="walk";
-   if(t<3600){x=20+60*t/3600;}
-   else if(t<5000){x=80;mode="turn";yaw=90+180*smooth(Math.max(0,Math.min(1,(t-3800)/1000)));}
-   else if(t<8600){x=80-60*(t-5000)/3600;yaw=270;}
-   else{x=20;mode="turn";yaw=270+180*smooth(Math.max(0,Math.min(1,(t-8800)/1000)));}
-   el.style.left=x+"%";el.style.transform="translateX(-50%) rotateY("+yaw+"deg)";
-   if(scene.dataset.mode!==mode)scene.dataset.mode=mode;
+   const a=time/13000*2*Math.PI;
+   const x=50+29*Math.sin(a),depth=14*Math.cos(a);
+   const yaw=Math.atan2(29*Math.cos(a),-14*Math.sin(a));
+   el.style.left=x+"%";el.style.bottom=(12+depth*.32)+"%";el.style.transform="translateX(-50%) scale("+(1+depth*.004)+")";
+   scene.dataset.mode="walk";scene.dataset.yaw=String(yaw);
    frame=requestAnimationFrame(tick);
   };
   frame=requestAnimationFrame(tick);return()=>{alive=false;cancelAnimationFrame(frame)};
  },[]);
- return <div ref={ref} className="klin-robot-walk-stage" style={{position:"absolute",left:"20%",bottom:"10%",width:108,transformStyle:"preserve-3d",transform:"translateX(-50%) rotateY(90deg)"}}><ArtistRobot paused={paused} walking/></div>
+ return <div ref={ref} style={{position:"absolute",left:"50%",bottom:"12%",width:108,transform:"translateX(-50%)"}}><ArtistRobot paused={paused} walking/></div>
 }
 function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:{image?:string;alt?:string;reveal?:boolean;onLoad?:()=>void;onComplete?:()=>void;paused?:boolean}){
  const robotRef=useRef<HTMLDivElement>(null);const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
@@ -225,12 +247,12 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     g.fillStyle="#eef2f5";g.fillRect(pad,pad,aw,ah);g.drawImage(sketch,pad,pad);
     rg.clearRect(0,0,aw,ah);rg.globalCompositeOperation="source-over";rg.drawImage(source,0,0,aw,ah);rg.globalCompositeOperation="destination-in";rg.drawImage(mask,0,0);rg.globalCompositeOperation="source-over";g.drawImage(rendered,pad,pad);
     rx=point.x+pad;ry=point.y+pad;
-    if(progress<.07){const fly=Math.min(1,progress/.045);rx=-55+(rx+55)*(1-Math.pow(1-fly,3));ry-=Math.sin(Math.PI*fly)*40;yaw=Math.PI/2+Math.PI/2*Math.max(0,Math.min(1,(progress-.045)/.025));label="Preparing canvas…";}
+    if(progress<.07){const fly=Math.min(1,progress/.07),a=fly*Math.PI/2;rx=-55+(rx+55)*Math.sin(a);ry+=35*Math.cos(a);yaw=Math.PI/2+a;label="Approaching canvas…";}
     else if(progress<.13){yaw=Math.PI-.35*Math.sin(t*1.8);ry-=4+Math.sin(t*2)*3;}
     else if(progress<.42){brush=(edge*4)%1<.8;label=brush?"Sketching outlines…":"Inspecting the sketch…";}
     else if(progress<.49){yaw=Math.PI-.65;rx-=20;ry-=8;label="Choosing colors…";}
     else if(progress<.92){brush=(color*5)%1<.8;label=brush?(progress>.81?"Adding color and details…":"Coloring inside the image…"):"Checking the colors…";}
-    else {yaw=Math.PI-Math.PI/2*Math.min(1,(progress-.92)/.04);rx=w-40+Math.max(0,(progress-.96)/.04)*100;ry=90;brush=false;label="Finishing touches…";}
+    else {const exit=Math.max(0,Math.min(1,(progress-.92)/.08));yaw=Math.PI-Math.PI/2*exit;rx=point.x+pad+(w+50-point.x-pad)*exit*exit;ry=point.y+pad-24*Math.sin(Math.PI*exit);brush=false;label="Finishing touches…";}
     if(label!==lastPhase){lastPhase=label;setPhase(label);}
 
    }else{
@@ -239,7 +261,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     yaw=Math.PI*Math.min(1,Math.max(0,(t-.85)/.85));brush=t>1.65;
     g.fillStyle="#bcd9fa";g.font="500 15px system-ui";g.textAlign="center";g.fillText("Generating animation…",w/2,h-40);
    }
-   if(source&&robotRef.current){const el=robotRef.current;el.style.visibility="visible";el.style.left=(rx/w*100)+"%";el.style.top=(ry/h*100)+"%";el.style.transform="translate(-87%, -48%) scale(.72) rotateY("+(yaw*180/Math.PI)+"deg)";const scene=el.firstElementChild as HTMLElement|null;if(scene)scene.dataset.mode=brush?"paint":elapsedActive/duration<.045||elapsedActive/duration>.96?"walk":elapsedActive/duration<.07||elapsedActive/duration>=.92?"turn":"think";}
+   if(source&&robotRef.current){const el=robotRef.current;el.style.visibility="visible";el.style.left=(rx/w*100)+"%";el.style.top=(ry/h*100)+"%";el.style.transform="translate(-87%, -48%) scale(.85)";const scene=el.firstElementChild as HTMLElement|null;if(scene){scene.dataset.yaw=String(yaw);scene.dataset.mode=brush?"paint":elapsedActive/duration<.07||elapsedActive/duration>=.92?"walk":"think";}}
    raf=requestAnimationFrame(tick);
    }catch{finish()}
   };
