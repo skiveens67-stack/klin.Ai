@@ -1,6 +1,5 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
-import {Film} from "lucide-react";
 import {creationLabel,type CreationRequest} from "@/lib/klin-creation-intent";
 type Job={id:string;state:string;cost:number;url?:string|null};
 type MediaStatus={jobs:Job[];shared:boolean;imageCost:number;videoCost:number;imageLimit?:number;videoLimit?:number;sharedImageLimit?:number;sharedVideoLimit?:number};
@@ -121,8 +120,52 @@ function drawKlinie(g:CanvasRenderingContext2D,x:number,y:number,yaw:number,t:nu
  if(brush){g.strokeStyle="#c78c58";g.lineWidth=3.3;g.beginPath();g.moveTo(hand.x-3,hand.y-5);g.lineTo(-2,-2);g.stroke();g.strokeStyle="#d9e9f1";g.lineWidth=3;g.beginPath();g.moveTo(-5,-5);g.lineTo(-2,-2);g.stroke();ellipse(0,0,2.4,2.4,"#f9e4ca")}
  g.restore();
 }
+
+/* Articulated CSS 3D robot. Every body part has six faces; the shoulder,
+   elbow, hip and knee are independent pivots in the same 3D scene. */
+function RobotSolid({w,h,d,face="metal",children}:{w:number;h:number;d:number;face?:string;children?:React.ReactNode}){
+ const faces=[
+  {width:w,height:h,left:0,top:0,transform:"translateZ("+d/2+"px)"},
+  {width:w,height:h,left:0,top:0,transform:"rotateY(180deg) translateZ("+d/2+"px)"},
+  {width:d,height:h,left:(w-d)/2,top:0,transform:"rotateY(90deg) translateZ("+w/2+"px)"},
+  {width:d,height:h,left:(w-d)/2,top:0,transform:"rotateY(-90deg) translateZ("+w/2+"px)"},
+  {width:w,height:d,left:0,top:(h-d)/2,transform:"rotateX(90deg) translateZ("+h/2+"px)"},
+  {width:w,height:d,left:0,top:(h-d)/2,transform:"rotateX(-90deg) translateZ("+h/2+"px)"}
+ ];
+ return <div style={{position:"relative",width:w,height:h,transformStyle:"preserve-3d"}}>{faces.map((style,i)=><div key={i} style={{...style,position:"absolute",border:"1px solid #9bc5e5aa",borderRadius:Math.min(w,h,9)*.38,backfaceVisibility:"hidden",background:i===0&&face==="visor"?"linear-gradient(135deg,#173f61,#050e20 55%,#20496e)":i===0?"linear-gradient(135deg,#c2e0f4,#7a9fc1 30%,#375979 65%,#7199ba)":i===4?"linear-gradient(135deg,#bad9ef,#54799f)":"linear-gradient(145deg,#456988,#162d49)",boxShadow:"inset 0 0 5px #c9e9ff44",display:"grid",placeItems:"center"}}>{i===0?children:i===1&&face==="visor"?<span style={{width:22,height:12,background:"repeating-linear-gradient(0deg,#142f4a 0 2px,#7197b8 2px 4px)"}}/>:null}</div>)}</div>;
+}
+const ROBOT_CSS=`
+@keyframes klinRobotWalk{0%{left:18%;transform:translateX(-50%) rotateY(65deg)}43%{left:79%;transform:translateX(-50%) rotateY(65deg)}50%{left:79%;transform:translateX(-50%) rotateY(245deg)}93%{left:18%;transform:translateX(-50%) rotateY(245deg)}100%{left:18%;transform:translateX(-50%) rotateY(425deg)}}
+@keyframes klinRobotBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes klinRobotLeg{0%,100%{transform:rotateX(-29deg)}50%{transform:rotateX(29deg)}}
+@keyframes klinRobotKnee{0%,100%{transform:rotateX(5deg)}50%{transform:rotateX(34deg)}}
+@keyframes klinRobotArm{0%,100%{transform:rotateX(25deg)}50%{transform:rotateX(-25deg)}}
+@keyframes klinRobotElbow{0%,100%{transform:rotateX(-12deg)}50%{transform:rotateX(-34deg)}}
+@keyframes klinRobotBlink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.15)}}
+@keyframes klinRobotPaint{0%,100%{transform:rotateZ(-22deg) rotateX(-20deg)}50%{transform:rotateZ(-35deg) rotateX(-48deg)}}
+@keyframes klinRobotFoot{0%,100%{transform:rotateX(12deg)}50%{transform:rotateX(-15deg)}}
+.klin-robot-scene *{transform-style:preserve-3d}
+.klin-robot-scene[data-paused="true"] *{animation-play-state:paused!important}
+.klin-robot-scene[data-mode="paint"] .klin-robot-arm-right{animation:klinRobotPaint 1.1s ease-in-out infinite}
+.klin-robot-scene[data-mode="think"] .klin-robot-arm-right{animation:none;transform:rotateZ(-22deg) rotateX(-55deg)}
+.klin-robot-scene[data-mode="think"] .klin-robot-leg,.klin-robot-scene[data-mode="think"] .klin-robot-knee,.klin-robot-scene[data-mode="think"] .klin-robot-foot{animation:none}
+@media(prefers-reduced-motion:reduce){.klin-robot-scene *{animation:none!important}}
+`;
+function ArtistRobot({paused=false,walking=false}:{paused?:boolean;walking?:boolean}){
+ const joint=(left:number,top:number,w:number,h:number)=>({position:"absolute" as const,left,top,width:w,height:h,transformStyle:"preserve-3d" as const,transformOrigin:"50% 0"});
+ return <div className="klin-robot-scene" data-paused={paused} data-mode={walking?"walk":"think"} style={{position:"relative",width:108,height:146,transformStyle:"preserve-3d"}}>
+ <style>{ROBOT_CSS}</style>
+ <div style={{position:"absolute",inset:0,animation:"klinRobotBob .75s ease-in-out infinite"}}>
+ <div style={joint(29,0,50,36)}><RobotSolid w={50} h={36} d={35} face="visor"><span style={{display:"flex",gap:9,animation:"klinRobotBlink 4s infinite"}}>{[0,1].map(i=><span key={i} style={{width:7,height:12,borderRadius:5,background:"#a8faff",boxShadow:"0 0 9px #4ceaff"}}/>)}</span></RobotSolid></div>
+ <div style={joint(47,36,14,8)}><RobotSolid w={14} h={8} d={15}/></div>
+ <div style={joint(33,44,42,39)}><RobotSolid w={42} h={39} d={28}><span style={{width:10,height:10,borderRadius:"50%",background:"#77e6ff",boxShadow:"0 0 9px #4ceaff"}}/></RobotSolid></div>
+ <div style={joint(38,83,32,11)}><RobotSolid w={32} h={11} d={22}/></div>
+ {[-1,1].map((side,i)=><div key={side} className={side===1?"klin-robot-arm-right":"klin-robot-arm-left"} style={{...joint(side===1?77:17,46,14,23),animation:"klinRobotArm .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotSolid w={14} h={23} d={15}/><div style={{...joint(1,22,12,24),animation:"klinRobotElbow .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotSolid w={12} h={20} d={13}/><div style={joint(-1,20,14,10)}><RobotSolid w={14} h={10} d={15}/></div>{side===1&&<div style={{position:"absolute",left:10,top:23,width:3,height:19,background:"linear-gradient(#dab88c,#9d6437)",transform:"rotateZ(-25deg)",borderRadius:2}}/>}</div></div>)}
+ {[-1,1].map((side,i)=><div key={side} className="klin-robot-leg" style={{...joint(side===1?56:38,94,14,22),animation:"klinRobotLeg .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotSolid w={14} h={22} d={16}/><div className="klin-robot-knee" style={{...joint(1,21,12,22),animation:"klinRobotKnee .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotSolid w={12} h={21} d={14}/><div className="klin-robot-foot" style={{...joint(-3,20,18,9),animation:"klinRobotFoot .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotSolid w={18} h={9} d={27}/></div></div></div>)}
+ </div></div>;
+}
 function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:{image?:string;alt?:string;reveal?:boolean;onLoad?:()=>void;onComplete?:()=>void;paused?:boolean}){
- const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
+ const robotRef=useRef<HTMLDivElement>(null);const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
  const [done,setDone]=useState(false),[failed,setFailed]=useState(false),[phase,setPhase]=useState("Preparing canvas…");const skipped=useRef(false);const pauseRef=useRef(paused),completeRef=useRef(onComplete);
  useEffect(()=>{pauseRef.current=paused;completeRef.current=onComplete},[paused,onComplete]);
  useEffect(()=>{if(done)completeRef.current?.()},[done]);
@@ -205,7 +248,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     yaw=Math.PI*Math.min(1,Math.max(0,(t-.85)/.85));brush=t>1.65;
     g.fillStyle="#bcd9fa";g.font="500 15px system-ui";g.textAlign="center";g.fillText("Generating animation…",w/2,h-40);
    }
-   if(source){drawKlinie(g,rx,ry,yaw,t,brush,1.25);}
+   if(source&&robotRef.current){const el=robotRef.current;el.style.visibility="visible";el.style.left=(rx/w*100)+"%";el.style.top=(ry/h*100)+"%";el.style.transform="translate(-87%, -48%) scale(.72) rotateY("+(yaw*180/Math.PI)+"deg)";const scene=el.firstElementChild as HTMLElement|null;if(scene)scene.dataset.mode=brush?"paint":"think";}
    raf=requestAnimationFrame(tick);
    }catch{finish()}
   };
@@ -214,7 +257,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   return()=>{alive=false;cancelAnimationFrame(raf);window.clearTimeout(timeout);window.clearTimeout(watchdog)};
  },[image,reveal]);
  return <div style={{position:"relative",overflow:"hidden",borderRadius:19,background:"#0b1c38"}}>
-  {!done&&<><canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/><div role="status" aria-live="polite" style={{padding:"10px 12px",minHeight:40,color:"#e2edff",fontSize:13}}>{paused?"Animation paused":phase}</div></>}
+  {!done&&<><canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/><div ref={robotRef} aria-hidden="true" style={{position:"absolute",visibility:"hidden",left:"50%",top:"50%",pointerEvents:"none",transformStyle:"preserve-3d",perspective:500}}><ArtistRobot paused={paused}/></div><div role="status" aria-live="polite" style={{padding:"10px 12px",minHeight:40,color:"#e2edff",fontSize:13}}>{paused?"Animation paused":phase}</div></>}
   {image&&done&&!failed&&<img ref={imgRef} src={image} alt={alt||"Generated image"} referrerPolicy="no-referrer" onLoad={()=>notify.current?.()} onError={()=>setFailed(true)} style={{display:"block",width:"100%",height:"auto"}}/>}
   {image&&failed&&<p role="status" style={{padding:12}}>Image preview unavailable. Use the original download link below.</p>}
   {image&&!done&&<button type="button" onClick={()=>{skipped.current=true;setDone(true)}} style={{position:"absolute",bottom:7,right:9,padding:"6px 10px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>Skip animation</button>}
@@ -230,12 +273,9 @@ function CreationLoading({kind,stage,paused=false}:{kind:"image"|"video";stage:"
    <div className="klin-creation-aura" style={{position:"absolute",inset:"-35%",background:"conic-gradient(from 40deg,#0b1834,#365c9a,#75a6c8,#1a345f,#0b1834)",filter:"blur(52px)",opacity:.5,animation:"klinMediaOrbit 9s linear infinite"}}/>
    <div style={{position:"absolute",inset:14,border:"1px solid #b8d6ff30",borderRadius:15,overflow:"hidden",background:"linear-gradient(145deg,#08182c88,#41669333)"}}>
     <div className="klin-creation-shimmer" style={{position:"absolute",inset:0,background:"linear-gradient(110deg,transparent 25%,#b5dbff42 48%,transparent 70%)",animation:"klinCreationSweep 2.8s ease-in-out infinite"}}/>
-    <div style={{position:"absolute",inset:0,display:"grid",placeItems:"center"}}>
-     <div style={{perspective:540,width:116,height:116,display:"grid",placeItems:"center"}}>
-      <div className="klin-creation-cube" style={{position:"relative",width:76,height:76,transformStyle:"preserve-3d",animation:"klinCubeSpin 7s linear infinite"}}>
-       {["translateZ(38px)","rotateY(90deg) translateZ(38px)","rotateY(180deg) translateZ(38px)","rotateY(-90deg) translateZ(38px)","rotateX(90deg) translateZ(38px)","rotateX(-90deg) translateZ(38px)"].map((transform,i)=><div key={i} style={{position:"absolute",inset:0,transform,display:"grid",placeItems:"center",borderRadius:9,border:"1px solid #b1e3ff99",background:i===0?"linear-gradient(145deg,#78b5e9,#235486)":"linear-gradient(145deg,#426e9fdd,#0c2549ee)",boxShadow:"inset 0 0 18px #a2ddff44",color:"#effaff",backfaceVisibility:"hidden"}}>{i===0?(image?<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg>:<Film size={32}/>):<span style={{width:23,height:23,border:"1px solid #bce9ff77",borderRadius:5}}/>}</div>)}
-      </div>
-     </div>
+    <div style={{position:"absolute",inset:0,perspective:620,overflow:"hidden"}}>
+     <div style={{position:"absolute",left:0,right:0,bottom:0,height:"32%",background:"linear-gradient(180deg,#132b49,#071426)",borderTop:"1px solid #82b8e04d"}}/>
+     <div style={{position:"absolute",left:"18%",bottom:"17%",width:108,transformStyle:"preserve-3d",animation:"klinRobotWalk 9s ease-in-out infinite",animationPlayState:paused?"paused":"running"}}><ArtistRobot paused={paused} walking/></div>
     </div>
    </div>
   </div>
