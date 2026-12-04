@@ -55,9 +55,18 @@ function paintingSteps(paths:PaintStroke[],initial:PaintPoint):PaintStep[]{
  return out;
 }
 function paintSweep(w:number,h:number,initial:PaintPoint):PaintStep[]{
- const paths:PaintStroke[]=[];const rows=13,step=h/rows;
- for(let y=0;y<rows;y++){const py=(y+.5)*step;paths.push({width:step*1.12,points:y%2?[{x:w,y:py},{x:0,y:py}]:[{x:0,y:py},{x:w,y:py}]})}
+ const paths:PaintStroke[]=[];const cols=5,rows=5,tw=w/cols,th=h/rows;
+ for(let r=0;r<rows;r++)for(let k=0;k<cols;k++){
+  const col=r%2?cols-1-k:k,left=col*tw,right=(col+1)*tw,top=r*th,passes=5,dy=th/passes;
+  for(let j=0;j<passes;j++){const y=top+(j+.5)*dy;paths.push({width:dy*1.18,points:j%2?[{x:right,y},{x:left,y}]:[{x:left,y},{x:right,y}]})}
+ }
  return paintingSteps(paths,initial);
+}
+// Pauses are part of the performance, not time spent waiting on the provider.
+function artistProgress(f:number,pauses:number){
+ const blocks=Math.max(1,pauses),v=Math.max(0,Math.min(1,f))*blocks,n=Math.floor(v);
+ if(f>=1)return 1;
+ return (n+Math.min(1,(v-n)/.8))/blocks;
 }
 /* A shaded, projected articulated robot. Yaw exposes a genuine distinct rear
    shell, vents, jetpack and joints, rather than mirroring the front face. */
@@ -114,7 +123,7 @@ function drawKlinie(g:CanvasRenderingContext2D,x:number,y:number,yaw:number,t:nu
 }
 function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:{image?:string;alt?:string;reveal?:boolean;onLoad?:()=>void;onComplete?:()=>void;paused?:boolean}){
  const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
- const [done,setDone]=useState(false),[failed,setFailed]=useState(false);const skipped=useRef(false);const pauseRef=useRef(paused),completeRef=useRef(onComplete);
+ const [done,setDone]=useState(false),[failed,setFailed]=useState(false),[phase,setPhase]=useState("Preparing canvas…");const skipped=useRef(false);const pauseRef=useRef(paused),completeRef=useRef(onComplete);
  useEffect(()=>{pauseRef.current=paused;completeRef.current=onComplete},[paused,onComplete]);
  useEffect(()=>{if(done)completeRef.current?.()},[done]);
  useEffect(()=>{notify.current=onLoad},[onLoad]);
@@ -123,13 +132,13 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   if(image&&(!reveal||window.matchMedia("(prefers-reduced-motion: reduce)").matches)){setDone(true);return}
   if(!image&&window.matchMedia("(prefers-reduced-motion: reduce)").matches){const cg=canvasRef.current?.getContext("2d");if(cg){cg.fillStyle="#10243e";cg.fillRect(0,0,300,150);cg.fillStyle="#eaf4ff";cg.font="12px system-ui";cg.textAlign="center";cg.fillText("Generating animation…",150,75)}return}
   const canvas=canvasRef.current,g=canvas?.getContext("2d");if(!canvas||!g){if(image)setDone(true);return}
-  let alive=true,raf=0,timeout=0,source:HTMLImageElement|null=null;
-  const finish=()=>{if(!alive)return;skipped.current=true;cancelAnimationFrame(raf);window.clearTimeout(timeout);setDone(true)};
+  let alive=true,raf=0,timeout=0,watchdog=0,source:HTMLImageElement|null=null;
+  const finish=()=>{if(!alive)return;skipped.current=true;cancelAnimationFrame(raf);window.clearTimeout(timeout);window.clearTimeout(watchdog);setDone(true)};
   const w=480,h=480,pad=18,aw=w-pad*2,ah=h-pad*2;
   canvas.width=w;canvas.height=h;
-  const mask=document.createElement("canvas"),rendered=document.createElement("canvas");mask.width=rendered.width=aw;mask.height=rendered.height=ah;
-  const mg=mask.getContext("2d"),rg=rendered.getContext("2d");
-  const begin=performance.now();let lastFrame=0,paintingStart=0,steps:PaintStep[]=[],sweep:PaintStep[]=[],lastEdge=0,lastSweep=0,edgeIndex=0,sweepIndex=0,edgeUsed=0,sweepUsed=0;
+  const mask=document.createElement("canvas"),rendered=document.createElement("canvas"),sketch=document.createElement("canvas");mask.width=rendered.width=sketch.width=aw;mask.height=rendered.height=sketch.height=ah;
+  const mg=mask.getContext("2d"),rg=rendered.getContext("2d"),sg=sketch.getContext("2d");
+  const begin=performance.now();let lastFrame=0,elapsedActive=0,duration=45,lastPhase="",steps:PaintStep[]=[],sweep:PaintStep[]=[],lastEdge=0,lastSweep=0,edgeIndex=0,sweepIndex=0,edgeUsed=0,sweepUsed=0;
   let point:PaintPoint={x:aw*.65,y:ah*.35};
   const total=(arr:PaintStep[])=>arr.reduce((n,p)=>n+p.length,0);
   const advance=(arr:PaintStep[],target:number,phase:"edge"|"fill")=>{
@@ -140,7 +149,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     const a=Math.max(0,(used-end)/q.length),b=Math.min(1,(target-end)/q.length);
     const at=(f:number)=>({x:q.from.x+(q.to.x-q.from.x)*f,y:q.from.y+(q.to.y-q.from.y)*f});
     const p0=at(a),p1=at(b);point=p1;
-    if(q.paint){mg.strokeStyle="#fff";mg.lineCap="round";mg.lineJoin="round";mg.lineWidth=q.width;mg.beginPath();mg.moveTo(p0.x,p0.y);mg.lineTo(p1.x,p1.y);mg.stroke()}
+    if(q.paint){const pen=phase==="edge"?sg:mg;if(pen){pen.strokeStyle=phase==="edge"?"#394b61":"#fff";pen.lineCap="round";pen.lineJoin="round";pen.lineWidth=phase==="edge"?Math.max(1,q.width*.28):q.width;pen.beginPath();pen.moveTo(p0.x,p0.y);pen.lineTo(p1.x,p1.y);pen.stroke()}}
     used=end+b*q.length;
     if(b>=.999999){index++;if(phase==="edge")lastEdge=end+q.length;else lastSweep=end+q.length;used=end+q.length}else break;
    }
@@ -155,45 +164,60 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     const ratio=Math.min(aw/img.naturalWidth,ah/img.naturalHeight),iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
     // Analyze a fitted copy so stroke coordinates and displayed pixels align.
     const fit=document.createElement("canvas");fit.width=aw;fit.height=ah;const fg=fit.getContext("2d");if(!fg)throw Error("Canvas unavailable");fg.fillStyle="#0b1c38";fg.fillRect(0,0,aw,ah);fg.drawImage(img,(aw-iw)/2,(ah-ih)/2,iw,ih);
-    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{steps=paintingSteps(imageContours(fitted,aw,ah),point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);source=fitted;window.clearTimeout(timeout);paintingStart=performance.now()}catch{finish()}};fitted.onerror=()=>finish();fitted.src=fit.toDataURL("image/png");
+    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{const contours=imageContours(fitted,aw,ah);steps=paintingSteps(contours,point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);duration=Math.round(Math.min(110,Math.max(28,25+contours.reduce((n,s)=>n+s.points.length,0)*.09+Math.random()*17)));source=fitted;window.clearTimeout(timeout);lastFrame=0}catch{finish()}};fitted.onerror=()=>finish();fitted.src=fit.toDataURL("image/png");
    }catch{finish()}};
    img.onerror=()=>{if(alive)finish()};img.src=image;
   }
   const tick=(now:number)=>{
    if(!alive||skipped.current)return;
-   const frameDelta=lastFrame?Math.min(100,now-lastFrame):0;lastFrame=now;
-   if(pauseRef.current){if(paintingStart)paintingStart+=frameDelta;raf=requestAnimationFrame(tick);return;}
+   try{
+   const frameDelta=lastFrame?Math.max(0,now-lastFrame):0;lastFrame=now;
+   if(pauseRef.current){raf=requestAnimationFrame(tick);return;}
+   if(source)elapsedActive+=frameDelta/1000;
    const t=(now-begin)/1000;g.clearRect(0,0,w,h);
    const bg=g.createRadialGradient(w*.5,h*.35,20,w*.5,h*.5,w*.8);bg.addColorStop(0,"#1b3a60");bg.addColorStop(1,"#07152c");g.fillStyle=bg;g.fillRect(0,0,w,h);
    g.strokeStyle="#5b83b655";g.lineWidth=1;g.strokeRect(pad,pad,aw,ah);
    let yaw=Math.PI,brush=false,rx=point.x+pad,ry=point.y+pad;
    if(source&&mg&&rg){
-    const elapsed=(now-paintingStart)/1000,entranceTime=1.7,p=Math.max(0,elapsed-entranceTime),edgeTime=steps.length?3.8:0,fillTime=4.3;
-    if(elapsed<entranceTime){/* Wait until Klinie has flown in and turned around. */}
-    else if(p<edgeTime){advance(steps,total(steps)*Math.min(1,p/edgeTime),"edge")}
-    else if(p<edgeTime+fillTime){advance(steps,total(steps),"edge");advance(sweep,total(sweep)*Math.min(1,(p-edgeTime)/fillTime),"fill")}
-    else {mg.fillStyle="#fff";mg.fillRect(0,0,aw,ah)}
+    const elapsed=elapsedActive,progress=Math.min(1,elapsed/duration);
+    if(progress>=1){finish();return;}
+    let label="Thinking about your image…";
+    const edge=Math.max(0,Math.min(1,(progress-.13)/.29));
+    const color=Math.max(0,Math.min(1,(progress-.49)/.43));
+    if(progress>=.13)advance(steps,total(steps)*artistProgress(edge,4),"edge");
+    if(progress>=.49)advance(sweep,total(sweep)*artistProgress(color,5),"fill");
+    if(progress>=.92){mg.fillStyle="#fff";mg.fillRect(0,0,aw,ah)}
+    // Pencil contours appear on paper before actual image colors are painted over them.
+    g.fillStyle="#eef2f5";g.fillRect(pad,pad,aw,ah);g.drawImage(sketch,pad,pad);
     rg.clearRect(0,0,aw,ah);rg.globalCompositeOperation="source-over";rg.drawImage(source,0,0,aw,ah);rg.globalCompositeOperation="destination-in";rg.drawImage(mask,0,0);rg.globalCompositeOperation="source-over";g.drawImage(rendered,pad,pad);
-    brush=true;rx=point.x+pad;ry=point.y+pad;
-    if(elapsed<entranceTime){const fly=Math.min(1,elapsed/.85);rx=-50+(point.x+pad+50)*(1-Math.pow(1-fly,3));ry=point.y+pad-Math.sin(Math.PI*fly)*45;yaw=Math.PI*Math.min(1,Math.max(0,(elapsed-.8)/.65));brush=elapsed>1.35;}
-    if(p>=edgeTime+fillTime){const exit=p-edgeTime-fillTime;yaw=Math.PI*(1-Math.min(1,exit/.7));rx=w-40+Math.max(0,exit-.7)*190;ry=90-Math.max(0,exit-.7)*70;brush=false;if(exit>1.45){finish();return}}
+    rx=point.x+pad;ry=point.y+pad;
+    if(progress<.07){const fly=Math.min(1,progress/.045);rx=-55+(rx+55)*(1-Math.pow(1-fly,3));ry-=Math.sin(Math.PI*fly)*40;yaw=Math.PI*Math.min(1,progress/.07);label="Preparing canvas…";}
+    else if(progress<.13){yaw=Math.PI-.35*Math.sin(t*1.8);ry-=4+Math.sin(t*2)*3;}
+    else if(progress<.42){brush=(edge*4)%1<.8;label=brush?"Sketching outlines…":"Inspecting the sketch…";}
+    else if(progress<.49){yaw=Math.PI-.65;rx-=20;ry-=8;label="Choosing colors…";}
+    else if(progress<.92){brush=(color*5)%1<.8;label=brush?(progress>.81?"Adding color and details…":"Coloring inside the image…"):"Checking the colors…";}
+    else {yaw=Math.PI*(1-Math.min(1,(progress-.92)/.04));rx=w-40+Math.max(0,(progress-.96)/.04)*100;ry=90;brush=false;label="Finishing touches…";}
+    if(label!==lastPhase){lastPhase=label;setPhase(label);}
+
    }else{
     // Do not draw imaginary outlines before the actual image arrives.
     const entrance=Math.min(1,t/.9);rx=-45+(w*.67+45)*(1-Math.pow(1-entrance,3));ry=h*.44+Math.sin(t*2.5)*6;
     yaw=Math.PI*Math.min(1,Math.max(0,(t-.85)/.85));brush=t>1.65;
     g.fillStyle="#bcd9fa";g.font="500 15px system-ui";g.textAlign="center";g.fillText("Generating animation…",w/2,h-40);
    }
-   if(source){drawKlinie(g,rx,ry,yaw,t,brush,1.15);}
+   if(source){drawKlinie(g,rx,ry,yaw,t,brush,1.25);}
    raf=requestAnimationFrame(tick);
+   }catch{finish()}
   };
+  watchdog=window.setTimeout(finish,150000);
   raf=requestAnimationFrame(tick);
-  return()=>{alive=false;cancelAnimationFrame(raf);window.clearTimeout(timeout)};
+  return()=>{alive=false;cancelAnimationFrame(raf);window.clearTimeout(timeout);window.clearTimeout(watchdog)};
  },[image,reveal]);
  return <div style={{position:"relative",overflow:"hidden",borderRadius:19,background:"#0b1c38"}}>
-  {!done&&<canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/>}
+  {!done&&<><canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/><div role="status" aria-live="polite" style={{padding:"10px 12px",minHeight:40,color:"#e2edff",fontSize:13}}>{paused?"Animation paused":phase}</div></>}
   {image&&done&&!failed&&<img ref={imgRef} src={image} alt={alt||"Generated image"} referrerPolicy="no-referrer" onLoad={()=>notify.current?.()} onError={()=>setFailed(true)} style={{display:"block",width:"100%",height:"auto"}}/>}
   {image&&failed&&<p role="status" style={{padding:12}}>Image preview unavailable. Use the original download link below.</p>}
-  {image&&!done&&<button type="button" onClick={()=>{skipped.current=true;setDone(true)}} style={{position:"absolute",bottom:9,right:9,padding:"6px 10px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>Skip animation</button>}
+  {image&&!done&&<button type="button" onClick={()=>{skipped.current=true;setDone(true)}} style={{position:"absolute",bottom:7,right:9,padding:"6px 10px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>Skip animation</button>}
  </div>;
 }
 
@@ -207,7 +231,11 @@ function CreationLoading({kind,stage,paused=false}:{kind:"image"|"video";stage:"
    <div style={{position:"absolute",inset:14,border:"1px solid #b8d6ff30",borderRadius:15,overflow:"hidden",background:"linear-gradient(145deg,#08182c88,#41669333)"}}>
     <div className="klin-creation-shimmer" style={{position:"absolute",inset:0,background:"linear-gradient(110deg,transparent 25%,#b5dbff42 48%,transparent 70%)",animation:"klinCreationSweep 2.8s ease-in-out infinite"}}/>
     <div style={{position:"absolute",inset:0,display:"grid",placeItems:"center"}}>
-     <div className="klin-creation-float" style={{display:"grid",placeItems:"center",width:64,height:64,borderRadius:21,border:"1px solid #b1d7ff77",background:"linear-gradient(145deg,#6599cc66,#0b1f3bd9)",boxShadow:"0 12px 32px #07122588",color:"#d9eeff",animation:"klinCreationFloat 2.2s ease-in-out infinite"}}>{image?<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg>:<Film size={30}/>}</div>
+     <div style={{perspective:540,width:116,height:116,display:"grid",placeItems:"center"}}>
+      <div className="klin-creation-cube" style={{position:"relative",width:76,height:76,transformStyle:"preserve-3d",animation:"klinCubeSpin 7s linear infinite"}}>
+       {["translateZ(38px)","rotateY(90deg) translateZ(38px)","rotateY(180deg) translateZ(38px)","rotateY(-90deg) translateZ(38px)","rotateX(90deg) translateZ(38px)","rotateX(-90deg) translateZ(38px)"].map((transform,i)=><div key={i} style={{position:"absolute",inset:0,transform,display:"grid",placeItems:"center",borderRadius:9,border:"1px solid #b1e3ff99",background:i===0?"linear-gradient(145deg,#78b5e9,#235486)":"linear-gradient(145deg,#426e9fdd,#0c2549ee)",boxShadow:"inset 0 0 18px #a2ddff44",color:"#effaff",backfaceVisibility:"hidden"}}>{i===0?(image?<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m3 17 5-5 4 4 4-6 5 7"/></svg>:<Film size={32}/>):<span style={{width:23,height:23,border:"1px solid #bce9ff77",borderRadius:5}}/>}</div>)}
+      </div>
+     </div>
     </div>
    </div>
   </div>
@@ -233,11 +261,13 @@ export default function ChatCreation({request,id,onBalance,autoCost,onAutoStart,
  const [paintReveal,setPaintReveal]=useState(false),[paintingDone,setPaintingDone]=useState(false);
  async function load(){const seq=++loadSequence.current;try{const r=await fetch("/api/creative/generate?id="+encodeURIComponent(id),{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error);if(seq===loadSequence.current)setData(d)}catch(e){if(seq===loadSequence.current&&!lock.current)setNotice("Unable to check creation status. Please try again.")}}
  useEffect(()=>{if(media&&request.prompt)void load()},[id,media,request.prompt]);
- const job=data?.jobs[0];const cost=request.kind==="image"?data?.imageCost:data?.videoCost;
+ const job=data?.jobs[0];const [paintingUrl,setPaintingUrl]=useState<string|null>(null);
+ useEffect(()=>{if(job?.state==="ready"&&job.url)setPaintingUrl(current=>current||job.url||null)},[job?.state,job?.url]);
+ const cost=request.kind==="image"?data?.imageCost:data?.videoCost;
  async function generate(){if(lock.current||!data?.shared||cost===undefined||job)return;lock.current=true;setBusy(true);if(request.kind==="image"){setPaintReveal(true);setPaintingDone(false)}setNotice("");try{const r=await fetch("/api/creative/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,kind:request.kind,prompt:request.prompt,own:false,confirmed:true,expected_cost:cost})});const d=await r.json();if(!r.ok)throw Error(d.error||"Generation failed.");setNotice("Created · "+d.cost+" Gems used.");}catch(e){setNotice(e instanceof Error?e.message:"Generation unavailable. Check the status before retrying.")}finally{await load();onBalance();lock.current=false;setBusy(false)}}
  async function buildQuote(){if(lock.current||quote)return;lock.current=true;setBusy(true);setNotice("");try{const r=await fetch("/api/builder/quotes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:request.prompt.slice(0,120),description:request.prompt,project_type:request.kind,feature_count:features,integrations_count:integrations,asset_count:assets})});const d=await r.json();if(!r.ok)throw Error(d.error||"Unable to estimate project.");setQuote(d);setNotice("Quote saved. No payment collected and no build started.");}catch(e){setNotice("Sorry, I’m having trouble right now. Try again later.")}finally{lock.current=false;setBusy(false)}}
  useEffect(()=>{if(!media||!request.prompt||autoCost===undefined||!data?.shared||cost!==autoCost||job||autoAttempt.current)return;autoAttempt.current=true;onAutoStart?.();void generate()},[media,request.prompt,autoCost,data,cost,job]);
- useEffect(()=>{if(!media||(!busy&&job?.state!=="reserved"))return;const timer=setInterval(()=>void load(),3500);return()=>clearInterval(timer)},[media,job?.state,busy,id]);
+ useEffect(()=>{if(!media||job?.state==="ready"||(!busy&&job?.state!=="reserved"))return;const timer=setInterval(()=>void load(),3500);return()=>clearInterval(timer)},[media,job?.state,busy,id]);
  const active=Boolean(media&&request.prompt&&(busy||job?.state==="reserved"||(autoCost!==undefined&&!notice&&!job&&(!data||(data.shared&&cost===autoCost)))||(job?.state==="ready"&&job.url&&paintReveal&&!paintingDone)));
  useEffect(()=>{onActivity?.(id,active);return()=>onActivity?.(id,false)},[id,active,onActivity]);
  useEffect(()=>{if(media)onGrow?.()},[busy,job?.state,job?.url,media,onGrow]);
@@ -245,8 +275,8 @@ export default function ChatCreation({request,id,onBalance,autoCost,onAutoStart,
  if(media){
    const waiting=busy||job?.state==="reserved"||(!data&&!notice)||(autoCost!==undefined&&!!data?.shared&&cost===autoCost&&!job&&!autoAttempt.current);
    return <section className="klin-inline-media" aria-label={creationLabel(request.kind)+" generation"} style={{width:"min(100%,440px)",display:"grid",gap:8,marginTop:9,color:"#eaf4ff"}}>
-     <style>{`@keyframes klinMediaOrbit{to{transform:rotate(360deg)}} @keyframes klinCreationSweep{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}} @keyframes klinCreationFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}} .klin-creation-paused .klin-creation-aura,.klin-creation-paused .klin-creation-shimmer,.klin-creation-paused .klin-creation-float,.klin-creation-paused .klin-creation-spinner{animation-play-state:paused!important} @media(prefers-reduced-motion:reduce){.klin-media-glow,.klin-creation-spinner,.klin-creation-aura,.klin-creation-shimmer,.klin-creation-float{animation:none!important}}`}</style>
-     {job?.state==="ready"&&job.url?<><div style={{borderRadius:19,overflow:"hidden",background:"#102542"}}>{request.kind==="image"?<KliniePaintAnimation image={job.url} alt={request.prompt} reveal={paintReveal} paused={paused} onComplete={()=>setPaintingDone(true)} onLoad={()=>onGrow?.()}/>:<video src={job.url} controls playsInline onLoadedMetadata={()=>onGrow?.()} style={{display:"block",width:"100%",height:"auto"}}/>}</div><div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"#b1c7e2"}}><span>{job.cost} Gems</span><a href={job.url} target="_blank" rel="noopener noreferrer">Open or download</a></div></>:waiting?<><CreationLoading paused={paused} kind={request.kind==="image"?"image":"video"} stage={job?.state==="ready"?"finishing":busy||job?.state==="reserved"?"generating":"preparing"}/><small>{cost===undefined?"Checking availability":cost+" Gems"}{request.kind==="video"?" · 3-second clip":""}</small></>:job?.state==="ready"?<><p>Creation saved.</p><button type="button" onClick={()=>void load()}>Load media</button></>:job?<p role="status">Generation did not complete. Start a new request to try again.</p>:<>{data&&!data.shared?<p>Generation is unavailable right now.</p>:data&&cost!==undefined?<button type="button" onClick={()=>void generate()}>Create {request.kind} · {cost} Gems</button>:<button type="button" onClick={()=>void load()}>Check availability</button>}</>}
+     <style>{`@keyframes klinCubeSpin{from{transform:rotateX(-18deg) rotateY(0deg)}to{transform:rotateX(-18deg) rotateY(360deg)}} @keyframes klinMediaOrbit{to{transform:rotate(360deg)}} @keyframes klinCreationSweep{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}} @keyframes klinCreationFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}} .klin-creation-paused .klin-creation-cube,.klin-creation-paused .klin-creation-aura,.klin-creation-paused .klin-creation-shimmer,.klin-creation-paused .klin-creation-float,.klin-creation-paused .klin-creation-spinner{animation-play-state:paused!important} @media(prefers-reduced-motion:reduce){.klin-creation-cube,.klin-media-glow,.klin-creation-spinner,.klin-creation-aura,.klin-creation-shimmer,.klin-creation-float{animation:none!important}}`}</style>
+     {job?.state==="ready"&&job.url?<><div style={{borderRadius:19,overflow:"hidden",background:"#102542"}}>{request.kind==="image"?<KliniePaintAnimation image={paintingUrl||job.url} alt={request.prompt} reveal={paintReveal} paused={paused} onComplete={()=>setPaintingDone(true)} onLoad={()=>onGrow?.()}/>:<video src={job.url} controls playsInline onLoadedMetadata={()=>onGrow?.()} style={{display:"block",width:"100%",height:"auto"}}/>}</div><div style={{display:"flex",justifyContent:"space-between",fontSize:12,color:"#b1c7e2"}}><span>{job.cost} Gems</span><a href={job.url} target="_blank" rel="noopener noreferrer">Open or download</a></div></>:waiting?<><CreationLoading paused={paused} kind={request.kind==="image"?"image":"video"} stage={job?.state==="ready"?"finishing":busy||job?.state==="reserved"?"generating":"preparing"}/><small>{cost===undefined?"Checking availability":cost+" Gems"}{request.kind==="video"?" · 3-second clip":""}</small></>:job?.state==="ready"?<><p>Creation saved.</p><button type="button" onClick={()=>void load()}>Load media</button></>:job?<p role="status">Generation did not complete. Start a new request to try again.</p>:<>{data&&!data.shared?<p>Generation is unavailable right now.</p>:data&&cost!==undefined?<button type="button" onClick={()=>void generate()}>Create {request.kind} · {cost} Gems</button>:<button type="button" onClick={()=>void load()}>Check availability</button>}</>}
      {notice&&!waiting&&job?.state!=="ready"&&<p role="status">{notice}</p>}
    </section>;
  }
