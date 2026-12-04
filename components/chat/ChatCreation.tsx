@@ -1,4 +1,5 @@
 "use client";
+import CompanionMesh from "@/components/companion/CompanionMesh";
 import {HumanAvatar,type Appearance} from "@/components/companion/HumanAvatar";
 import KlinGem from "@/components/ui/KlinGem";
 
@@ -308,15 +309,7 @@ export function ChatCompanion({areaRef,mood="idle",reaction=0,command=false}:{ar
  },[areaRef,command,reaction,mood]);
  return <div ref={layer} aria-hidden="true" style={{position:"absolute",left:0,top:0,width:0,height:0,pointerEvents:"none",overflow:"hidden",visibility:"hidden",zIndex:9}}><div ref={robot} className="klin-roaming-actor" style={{position:"absolute",width:108,height:146,opacity:0,transformStyle:"preserve-3d",pointerEvents:"none"}}><style>{ROBOT_CSS}{".klin-transform-layer,.klin-dog-human{display:none}.klin-roaming-actor[data-action=human] .klin-transform-layer{display:block;animation:klinHumanReveal 2.3s linear both}.klin-roaming-actor[data-action=human]>.klin-robot-scene{animation:klinRobotUnreveal 2.3s linear both}.klin-roaming-actor[data-action=doghuman] .klin-dog-human{display:block;animation:klinHumanReveal 2.3s linear both}.klin-roaming-actor[data-action=doghuman] .klin-dog3d{animation:klinRobotUnreveal 2.3s linear both}"}</style><ArtistRobot companion/><div className="klin-transform-layer" style={{position:"absolute",left:18,top:13}}><HumanAvatar/></div><div style={{position:"absolute",top:76,left:-76,transform:"scale(1.05)"}}><FlyingRobotDog/><div className="klin-dog-human" style={{position:"absolute",top:-45,left:6,transform:"scale(.72)"}}><HumanAvatar appearance={{skin:"#d9a078",hair:"#63412d",outfit:"#29a99e",style:"short"}}/></div></div></div></div>
 }
-export function FlyingRobotDog(){
- return <div className="klin-dog3d" aria-hidden="true" style={{width:68,height:55,position:"relative",perspective:260}}>
- <div style={{position:"absolute",left:3,top:0,width:76,height:58,transform:"rotateY(-22deg) rotateX(6deg)",transformStyle:"preserve-3d",animation:"klinDogHover 2s ease-in-out infinite"}}>
- <div style={{position:"absolute",left:12,top:23,transformStyle:"preserve-3d"}}><RobotSolid w={35} h={22} d={23}><span style={{width:13,height:3,background:"#75eeff",borderRadius:4}}/></RobotSolid></div>
- <div style={{position:"absolute",left:42,top:6,transformStyle:"preserve-3d"}}><RobotSolid w={25} h={25} d={26} face="visor"><span style={{display:"flex",gap:5}}>{[0,1].map(i=><i key={i} style={{width:4,height:6,borderRadius:3,background:"#c2ffff",boxShadow:"0 0 4px #6deaff"}}/>)}</span></RobotSolid><div style={{position:"absolute",left:5,top:15,transform:"translateZ(16px)"}}><RobotSolid w={15} h={10} d={9}><span style={{width:5,height:4,borderRadius:"50%",background:"#122d49"}}/></RobotSolid></div>{[-1,1].map((s,i)=><div key={s} style={{position:"absolute",left:i?21:-4,top:-4,transform:"rotateZ("+s*17+"deg)",transformOrigin:"50% 0",animation:"klinDogEar 2.1s ease-in-out infinite"}}><RobotSolid w={7} h={16} d={7}/></div>)}</div>
- {[0,1,2,3].map(i=><div key={i} style={{position:"absolute",left:i%2?36:14,top:41,width:9,height:13,transform:"translateZ("+(i<2?9:-9)+"px)",transformStyle:"preserve-3d"}}><div style={{animation:"klinDogLeg .8s ease-in-out infinite",animationDelay:i%2?"-.4s":"0s",transformOrigin:"50% 0"}}><RobotSolid w={8} h={12} d={8}/><span style={{position:"absolute",top:10,left:0,width:8,height:9,borderRadius:5,background:"radial-gradient(ellipse,#e1ffff,#3bdaff70,transparent)"}}/></div></div>)}
- <div style={{position:"absolute",left:4,top:19,transformOrigin:"100% 100%",animation:"klinDogTail .8s ease-in-out infinite",transformStyle:"preserve-3d"}}><RobotSolid w={6} h={15} d={6}/></div>
- <div style={{position:"absolute",left:17,top:13,transformStyle:"preserve-3d"}}><RobotSolid w={26} h={7} d={16}><span style={{width:18,height:3,borderRadius:3,background:"#a5eeff"}}/></RobotSolid></div></div></div>
-}
+export function FlyingRobotDog(){return <div className="klin-dog3d" style={{width:72,height:60}}><CompanionMesh kind="dog"/></div>}
 export function CompanionDock({mood="idle",reaction=0,guide}:{mood?:KlinieMood;reaction?:number;guide?:{label:string;phase:number}|null}){
  const [pose,setPose]=useState<KlinieMood>("idle");
  useEffect(()=>{if(guide){setPose(guide.phase===1?"walk":guide.phase===2?"point":"proud");return}if(mood!=="idle"){setPose(mood);return}setPose("idle");const timer=window.setInterval(()=>{setPose((["wave","joy","think","proud","surprise","idle"] as KlinieMood[])[Math.floor(Math.random()*6)])},6500);return()=>window.clearInterval(timer)},[mood,reaction,guide]);
