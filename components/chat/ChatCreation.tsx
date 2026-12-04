@@ -1,4 +1,5 @@
 "use client";
+import {HumanAvatar,type Appearance} from "@/components/companion/HumanAvatar";
 import KlinGem from "@/components/ui/KlinGem";
 
 import {useEffect,useRef,useState} from "react";
@@ -85,6 +86,21 @@ function RobotSolid({w,h,d,face="metal",children}:{w:number;h:number;d:number;fa
  return <div style={{position:"relative",width:w,height:h,transformStyle:"preserve-3d"}}>{faces.map((style,i)=><div key={i} style={{...style,position:"absolute",border:"1px solid #9bc5e5aa",borderRadius:Math.min(w,h,12)*.52,backfaceVisibility:"hidden",background:i===0&&face==="visor"?"linear-gradient(135deg,#173f61,#050e20 55%,#20496e)":i===0?"linear-gradient(135deg,#d9efff,#8eb4d6 27%,#2d507c 67%,#77a6ca)":i===4?"linear-gradient(135deg,#bad9ef,#54799f)":"linear-gradient(145deg,#527ea8,#183250)",boxShadow:"inset 0 0 7px #c9e9ff55",display:"grid",placeItems:"center"}}>{i===0?children:i===1&&face==="visor"?<span style={{width:22,height:12,background:"repeating-linear-gradient(0deg,#142f4a 0 2px,#7197b8 2px 4px)"}}/>:null}</div>)}</div>;
 }
 const ROBOT_CSS=`
+@keyframes klinFlip{0%,100%{transform:translateY(0) rotateX(0)}25%{transform:translateY(-20px) rotateX(75deg)}75%{transform:translateY(-20px) rotateX(285deg)}99%{transform:translateY(0) rotateX(360deg)}}
+@keyframes klinDance{0%,100%{transform:rotateZ(-12deg)}50%{transform:translateY(-12px) rotateZ(12deg)}}
+@keyframes klinDogLeg{0%,100%{transform:rotateX(-20deg)}50%{transform:rotateX(25deg)}}
+@keyframes klinDogEar{0%,100%{transform:rotateZ(-8deg)}50%{transform:rotateZ(9deg)}}
+@keyframes klinTransformScan{0%{top:0}100%{top:100%}}
+@keyframes klinHumanReveal{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+@keyframes klinOilBottle{0%,100%{transform:rotate(-35deg);opacity:1}75%{transform:rotate(-55deg);opacity:1}90%{transform:translateY(-10px);opacity:0}}
+@keyframes klinOilStream{0%{height:0;opacity:0}18%,75%{height:24px;opacity:1}100%{height:0;opacity:0}}
+.klin-robot-scene[data-mode="flip"] .klin-robot-body{animation:klinFlip 1.8s ease-in-out 1!important}
+.klin-robot-scene[data-mode="dance"] .klin-robot-body{animation:klinDance .7s ease-in-out infinite!important}
+.klin-robot-scene[data-mode="glide"] .klin-robot-body{animation:klinRobotInspect 2.5s ease-in-out infinite!important}
+.klin-robot-scene[data-mode="glide"] :is(.klin-robot-leg,.klin-robot-knee,.klin-robot-foot){animation:none!important}
+.klin-robot-scene[data-mode="dance"] .klin-robot-arm-right{animation:klinCompanionWave .7s ease-in-out infinite!important}
+.klin-robot-scene[data-mode="walkdog"] .klin-robot-brush{display:none}
+@media(prefers-reduced-motion:reduce){.klin-dog3d *,.klin-transform-layer,.klin-oil-bottle,.klin-oil-stream{animation:none!important}}
 @keyframes klinFingerGrip{0%,100%{transform:rotateX(12deg)}50%{transform:rotateX(35deg)}}
 @keyframes klinDogHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
 @keyframes klinDogTail{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
@@ -227,72 +243,64 @@ export function ArtistRobot({paused=false,walking=false,companion=false,mood}:{p
 }
 
 // Decorative companion: no network, no Gem charges, no message or input interception.
-export type KlinieMood="idle"|"walk"|"wave"|"joy"|"think"|"sad"|"surprise"|"tired"|"banner"|"point"|"proud";
-export function ChatCompanion({areaRef,mood="idle",reaction=0}:{areaRef:React.RefObject<HTMLDivElement|null>;mood?:KlinieMood;reaction?:number}){
+export type KlinieMood="idle"|"walk"|"wave"|"joy"|"think"|"sad"|"surprise"|"tired"|"banner"|"point"|"proud"|"flip"|"dance"|"glide"|"walkdog"|"human"|"doghuman";
+export function ChatCompanion({areaRef,mood="idle",reaction=0,command=false}:{areaRef:React.RefObject<HTMLDivElement|null>;mood?:KlinieMood;reaction?:number;command?:boolean}){
  const layer=useRef<HTMLDivElement>(null),robot=useRef<HTMLDivElement>(null);
  useEffect(()=>{
-  const el=layer.current,actor=robot.current,area=areaRef.current,host=el?.parentElement;
-  if(!el||!actor||!area||!host)return;
+  const el=layer.current,actor=robot.current,area=areaRef.current,host=el?.parentElement;if(!el||!actor||!area||!host)return;
   const scene=actor.querySelector<HTMLElement>(".klin-robot-scene");if(!scene)return;
-  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
-  let timer=0,raf=0,alive=true;
-  const layout=()=>{
-   const a=area.getBoundingClientRect(),h=host.getBoundingClientRect();
-   el.style.left=(a.left-h.left)+"px";el.style.top=(a.top-h.top)+"px";el.style.width=a.width+"px";el.style.height=a.height+"px";
-  };
-  layout();const observer=new ResizeObserver(layout);observer.observe(area);observer.observe(host);window.addEventListener("resize",layout);
+  const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");let timer=0,raf=0,alive=true;
+  const layout=()=>{const a=area.getBoundingClientRect(),h=host.getBoundingClientRect();el.style.left=(a.left-h.left)+"px";el.style.top=(a.top-h.top)+"px";el.style.width=a.width+"px";el.style.height=a.height+"px"};
+  layout();const observer=new ResizeObserver(layout);observer.observe(area);observer.observe(host);
   const stop=()=>{cancelAnimationFrame(raf);window.clearTimeout(timer);el.style.visibility="hidden"};
   const schedule=(delay:number)=>{timer=window.setTimeout(play,delay)};
   const play=()=>{
-   if(!alive||reduced.matches)return;
-   if(document.hidden||document.activeElement?.tagName==="TEXTAREA"||document.activeElement?.tagName==="INPUT"){schedule(5000);return}
-   layout();
-   const width=el.clientWidth,height=el.clientHeight;
-   if(width<160||height<110){schedule(5000);return}
-   const kind=Math.random(),mode=mood!=="idle"?mood:kind<.55?"walk":kind<.79?"wave":"joy",walk=mode==="walk";
-   const side=Math.random()<.5?1:-1;
-   const scale=width<480?.48:.58,margin=42,from=side===1?-80:width+80,to=side===1?width+80:-80;
-   const length=walk?Math.max(3000,Math.abs(to-from)*18):2100;
-   const y=Math.max(50,height-52-Math.random()*Math.min(42,height*.15));
-   const started=performance.now();
-   scene.dataset.mode=mode;el.style.visibility="visible";
-   const tick=(now:number)=>{
-    if(!alive)return;
-    if(document.hidden||reduced.matches||document.activeElement?.tagName==="TEXTAREA"||document.activeElement?.tagName==="INPUT"){stop();schedule(6000);return}
-    const f=Math.min(1,(now-started)/length);
-    const x=walk?from+(to-from)*f:from;
-    const yaw=walk?(side===1?90:270):0;
-    actor.style.left=x+"px";actor.style.top=y+"px";actor.style.transform="translate(-50%,-82%) scale("+scale+") rotateY("+yaw+"deg)";
-    actor.style.opacity="1";
-    if(f<1)raf=requestAnimationFrame(tick);else{el.style.visibility="hidden";scene.dataset.mode="idle";schedule(13000+Math.random()*17000)}
-   };
-   raf=requestAnimationFrame(tick);
+   if(!alive||reduced.matches||document.hidden)return;
+   if(!command&&document.activeElement?.tagName==="TEXTAREA"){schedule(30000);return}
+   layout();const width=el.clientWidth,height=el.clientHeight;if(width<160||height<105){schedule(10000);return}
+   const mode=command?mood:Math.random()<.6?"glide":"walkdog",side=1,from=-100,to=width+100;
+   const travel=mode==="glide"||mode==="walk"||mode==="walkdog",length=travel?Math.max(5500,(to-from)*13):6500;
+   const y=Math.max(80,height*.44),scale=width<480?.48:.58;const started=performance.now();
+   scene.dataset.mode=travel?(mode==="walkdog"?"walk":"glide"):mode;el.style.visibility="visible";
+   actor.dataset.action=mode;
+   const tick=(now:number)=>{if(!alive)return;if(document.hidden||reduced.matches){stop();return}const f=Math.min(1,(now-started)/length);
+    const x=travel?from+(to-from)*f:f<.22?from+(width*.52-from)*f/.22:f>.78?width*.52+(to-width*.52)*(f-.78)/.22:width*.52;
+    if(!travel){scene.dataset.mode=f<.22||f>.78?"walk":mode;actor.dataset.action=f<.22||f>.78?"walk":mode}
+    actor.style.left=x+"px";actor.style.top=(y-(mode==="glide"?Math.sin(f*Math.PI)*22:0))+"px";actor.style.transform="translate(-50%,-82%) scale("+scale+") rotateY("+((travel||f<.22||f>.78)?35:0)+"deg)";actor.style.opacity="1";
+    if(f<1)raf=requestAnimationFrame(tick);else{el.style.visibility="hidden";scene.dataset.mode="idle";schedule(110000+Math.random()*100000)}
+   };raf=requestAnimationFrame(tick)
   };
-  const motionChange=()=>{stop();if(!reduced.matches)schedule(1500)};
-  reduced.addEventListener("change",motionChange);
-  if(!reduced.matches)schedule(700);
-  return()=>{alive=false;stop();observer.disconnect();window.removeEventListener("resize",layout);reduced.removeEventListener("change",motionChange)};
- },[areaRef,mood,reaction]);
- return <div ref={layer} aria-hidden="true" style={{position:"absolute",left:0,top:0,width:0,height:0,pointerEvents:"none",overflow:"hidden",visibility:"hidden",zIndex:4}}><div ref={robot} style={{position:"absolute",width:108,height:146,opacity:0,transformStyle:"preserve-3d",pointerEvents:"none"}}><ArtistRobot companion/><div style={{position:"absolute",top:65,left:100}}><FlyingRobotDog/></div></div></div>;
+  if(!reduced.matches)schedule(command?100:105000+Math.random()*90000);
+  return()=>{alive=false;stop();observer.disconnect()};
+ },[areaRef,command,reaction,mood]);
+ return <div ref={layer} aria-hidden="true" style={{position:"absolute",left:0,top:0,width:0,height:0,pointerEvents:"none",overflow:"hidden",visibility:"hidden",zIndex:9}}><div ref={robot} className="klin-roaming-actor" style={{position:"absolute",width:108,height:146,opacity:0,transformStyle:"preserve-3d",pointerEvents:"none"}}><style>{ROBOT_CSS}{".klin-transform-layer,.klin-dog-human{display:none}.klin-roaming-actor[data-action=human] .klin-transform-layer{display:block;animation:klinHumanReveal 2.3s linear both}.klin-roaming-actor[data-action=human]>.klin-robot-scene{visibility:hidden}.klin-roaming-actor[data-action=doghuman] .klin-dog-human{display:block;animation:klinHumanReveal 2.3s linear both}.klin-roaming-actor[data-action=doghuman] .klin-dog3d{visibility:hidden}"}</style><ArtistRobot companion/><div className="klin-transform-layer" style={{position:"absolute",left:18,top:13}}><HumanAvatar/></div><div style={{position:"absolute",top:76,left:-76,transform:"scale(1.05)"}}><FlyingRobotDog/><div className="klin-dog-human" style={{position:"absolute",top:-45,left:6,transform:"scale(.72)"}}><HumanAvatar appearance={{skin:"#d9a078",hair:"#63412d",outfit:"#29a99e",style:"short"}}/></div></div></div></div>
 }
-
-export function FlyingRobotDog(){return <svg className="klin-dog" viewBox="0 0 100 70" width="62" height="44" aria-hidden="true" style={{animation:"klinDogHover 1.4s ease-in-out infinite",overflow:"visible"}}><path d="M23 45 10 52 15 63 30 49M69 44 84 52 77 63 64 49" fill="#335f91" stroke="#a6d6ef" strokeWidth="2"/><path d="M20 56 15 69M75 56 80 69" stroke="#63eaff" strokeWidth="4" strokeLinecap="round"/><rect x="23" y="30" width="53" height="26" rx="12" fill="#779ec3" stroke="#d6f2ff" strokeWidth="2"/><path d="M63 33 80 16 92 22 85 40" fill="#36658e" stroke="#b8e6ff" strokeWidth="2"/><rect x="55" y="17" width="32" height="29" rx="10" fill="#162c48" stroke="#a7d7fa" strokeWidth="3"/><circle cx="73" cy="29" r="4" fill="#9cffff"/><path d="M81 37h8" stroke="#7be5ff" strokeWidth="3" strokeLinecap="round"/><path className="klin-dog-tail" d="M24 39 9 23 4 28" stroke="#9dc9e7" strokeWidth="6" fill="none" strokeLinecap="round" style={{transformOrigin:"24px 39px",animation:"klinDogTail .6s ease-in-out infinite"}}/><path d="M30 20h26M43 13v12" stroke="#82dffc" strokeWidth="3" strokeLinecap="round"/><ellipse cx="43" cy="20" rx="23" ry="3" fill="#85eaff" opacity=".5"/><path d="M33 38h16" stroke="#8dffff" strokeWidth="3" strokeLinecap="round"/></svg>}
+export function FlyingRobotDog(){
+ return <div className="klin-dog3d" aria-hidden="true" style={{width:68,height:55,position:"relative",perspective:260}}>
+ <div style={{position:"absolute",left:3,top:0,width:76,height:58,transform:"rotateY(-22deg) rotateX(6deg)",transformStyle:"preserve-3d",animation:"klinDogHover 2s ease-in-out infinite"}}>
+ <div style={{position:"absolute",left:12,top:23,transformStyle:"preserve-3d"}}><RobotSolid w={35} h={22} d={23}><span style={{width:13,height:3,background:"#75eeff",borderRadius:4}}/></RobotSolid></div>
+ <div style={{position:"absolute",left:42,top:6,transformStyle:"preserve-3d"}}><RobotSolid w={25} h={25} d={26} face="visor"><span style={{display:"flex",gap:5}}>{[0,1].map(i=><i key={i} style={{width:4,height:6,borderRadius:3,background:"#c2ffff",boxShadow:"0 0 4px #6deaff"}}/>)}</span></RobotSolid><div style={{position:"absolute",left:5,top:15,transform:"translateZ(16px)"}}><RobotSolid w={15} h={10} d={9}><span style={{width:5,height:4,borderRadius:"50%",background:"#122d49"}}/></RobotSolid></div>{[-1,1].map((s,i)=><div key={s} style={{position:"absolute",left:i?21:-4,top:-4,transform:"rotateZ("+s*17+"deg)",transformOrigin:"50% 0",animation:"klinDogEar 2.1s ease-in-out infinite"}}><RobotSolid w={7} h={16} d={7}/></div>)}</div>
+ {[0,1,2,3].map(i=><div key={i} style={{position:"absolute",left:i%2?36:14,top:41,width:9,height:13,transform:"translateZ("+(i<2?9:-9)+"px)",transformStyle:"preserve-3d"}}><div style={{animation:"klinDogLeg .8s ease-in-out infinite",animationDelay:i%2?"-.4s":"0s",transformOrigin:"50% 0"}}><RobotSolid w={8} h={12} d={8}/><span style={{position:"absolute",top:10,left:0,width:8,height:9,borderRadius:5,background:"radial-gradient(ellipse,#e1ffff,#3bdaff70,transparent)"}}/></div></div>)}
+ <div style={{position:"absolute",left:4,top:19,transformOrigin:"100% 100%",animation:"klinDogTail .8s ease-in-out infinite",transformStyle:"preserve-3d"}}><RobotSolid w={6} h={15} d={6}/></div>
+ <div style={{position:"absolute",left:17,top:13,transformStyle:"preserve-3d"}}><RobotSolid w={26} h={7} d={16}><span style={{width:18,height:3,borderRadius:3,background:"#a5eeff"}}/></RobotSolid></div></div></div>
+}
 export function CompanionDock({mood="idle",reaction=0,guide}:{mood?:KlinieMood;reaction?:number;guide?:{label:string;phase:number}|null}){
  const [pose,setPose]=useState<KlinieMood>("idle");
  useEffect(()=>{if(guide){setPose(guide.phase===1?"walk":guide.phase===2?"point":"proud");return}if(mood!=="idle"){setPose(mood);return}setPose("idle");const timer=window.setInterval(()=>{setPose((["wave","joy","think","proud","surprise","idle"] as KlinieMood[])[Math.floor(Math.random()*6)])},6500);return()=>window.clearInterval(timer)},[mood,reaction,guide]);
  return <div aria-hidden="true" style={{position:"relative",height:70,minWidth:106,flexShrink:0,pointerEvents:"none"}}><div style={{position:"absolute",width:108,height:146,top:-37,left:-17,transform:"scale(.37) rotateY("+(pose==="walk"?-65:0)+"deg)",transformOrigin:"50% 50%"}}><ArtistRobot companion mood={pose}/></div><div style={{position:"absolute",left:53,top:21}}><FlyingRobotDog/></div></div>
 }
 
-export function OilStatus({state,onRefresh,refreshing=false,showRobot=true}:{state:"gems"|"capacity"|"refilled";onRefresh?:()=>void;refreshing?:boolean;showRobot?:boolean}){
+export function OilStatus({state,onRefresh,refreshing=false,showRobot=true,appearance}:{appearance?:Appearance;state:"gems"|"capacity"|"refilled";onRefresh?:()=>void;refreshing?:boolean;showRobot?:boolean}){
  const full=state==="refilled";
  return <section aria-label="Klinie oil status" style={{display:"flex",alignItems:"center",gap:12,padding:"12px 10px",marginBottom:8,border:"1px solid #406183",borderRadius:15,background:"#112741",color:"#e5f0ff"}}>
  <style>{ROBOT_CSS}</style>
  {showRobot&&<div aria-hidden="true" style={{width:60,height:90,position:"relative",flexShrink:0}}><div style={{position:"absolute",left:-24,top:-22,transform:"scale(.5)",transformOrigin:"50% 50%"}}><ArtistRobot companion mood={full?"joy":"tired"}/></div></div>}
+ {full&&appearance&&<div aria-hidden="true" style={{width:55,height:90,position:"relative",flexShrink:0}}><div style={{position:"absolute",left:-6,top:-8,transform:"scale(.78)"}}><HumanAvatar appearance={appearance} action/></div><div className="klin-oil-bottle" style={{position:"absolute",right:-5,top:15,width:18,height:26,borderRadius:4,background:"linear-gradient(90deg,#7d531d,#ffd278,#a66c27)",animation:"klinOilBottle 3s linear 3",fontSize:7,color:"#182a41",textAlign:"center"}}>1 GAL</div><div className="klin-oil-stream" style={{position:"absolute",right:-9,top:39,width:3,background:"#f2c16a",animation:"klinOilStream 3s linear 3"}}/></div>}
  <div aria-hidden="true" style={{position:"relative",width:27,height:54,flexShrink:0,border:"2px solid #97b9d6",borderRadius:7,background:"#091827",overflow:"hidden"}}>
- {full&&<span className="klin-oil-drop" style={{position:"absolute",zIndex:2,left:9,top:0,width:6,height:9,borderRadius:"50%",background:"#ffdf8c",animation:"klinOilDrop .65s linear 4"}}/>}
- <span className="klin-oil-fill" style={{position:"absolute",bottom:0,left:0,right:0,height:full?"100%":"5%",background:"linear-gradient(90deg,#8f5720,#ffe0a0,#c58a31)",animation:full?"klinOilFill 2.5s ease-out both":"none"}}/>
+ {full&&<span className="klin-oil-drop" style={{position:"absolute",zIndex:2,left:9,top:0,width:6,height:9,borderRadius:"50%",background:"#ffdf8c",animation:"klinOilDrop .9s linear 9"}}/>}
+ <span className="klin-oil-fill" style={{position:"absolute",bottom:0,left:0,right:0,height:full?"100%":"5%",background:"linear-gradient(90deg,#8f5720,#ffe0a0,#c58a31)",animation:full?"klinOilFill 9s ease-out both":"none"}}/>
  </div>
- <div style={{flex:1,minWidth:0,fontSize:13}}><strong>{full?"Oil refilled!":state==="gems"?"I'm out of oil!":"I'm running low on oil!"}</strong><p style={{margin:"4px 0 7px",color:"#b8cce2"}}>{full?"Ready to go again.":state==="gems"?"You don't have enough Gems for this request. Earn Gems or check your wallet.":"Creation or chat is temporarily at capacity. Try again later."}</p>
+ <div style={{flex:1,minWidth:0,fontSize:13}}><strong>{full?"Oil refilled!":state==="gems"?"I'm out of oil!":"I'm running low on oil!"}</strong><p style={{margin:"4px 0 7px",color:"#b8cce2"}}>{full?"Ready to go again.":state==="gems"?"You don't have enough Gems for this request. Earn Gems or check your wallet.":"The creation or chat service is busy, not your Gem balance. Retry the same creation when capacity returns."}</p>
  {state==="gems"&&<a href="/rewards" style={{color:"#bdeaff",marginRight:12}}>Earn Gems</a>}{state==="gems"&&<a href="/wallet" style={{color:"#bdeaff",marginRight:12}}>Wallet</a>}{!full&&onRefresh&&<button type="button" disabled={refreshing} onClick={onRefresh}>{refreshing?"Checking…":"Check Gems"}</button>}
  </div></section>
 }
@@ -537,7 +545,7 @@ export default function ChatCreation({request,id,onBalance,autoCost,onAutoStart,
  const job=data?.jobs[0];const [paintingUrl,setPaintingUrl]=useState<string|null>(null);
  useEffect(()=>{if(job?.state==="ready"&&job.url)setPaintingUrl(current=>current||job.url||null)},[job?.state,job?.url]);
  const cost=request.kind==="image"?data?.imageCost:data?.videoCost;
- async function generate(){if(lock.current||!data?.shared||cost===undefined||job)return;lock.current=true;setBusy(true);if(request.kind==="image"){setPaintReveal(true);setPaintingDone(false)}setNotice("");try{const r=await fetch("/api/creative/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,kind:request.kind,prompt:request.prompt,own:false,confirmed:true,expected_cost:cost})});const d=await r.json();if(!r.ok){if(r.status===402)onOil?.("gems");else if(r.status===429)onOil?.("capacity");throw Error(d.error||"Generation failed.");}onOil?.("refilled");setNotice("Created · "+d.cost+" Gems used.");}catch(e){setNotice(e instanceof Error?e.message:"Generation unavailable. Check the status before retrying.")}finally{await load();onBalance();lock.current=false;setBusy(false)}}
+ async function generate(){if(lock.current||!data?.shared||cost===undefined||job)return;lock.current=true;setBusy(true);if(request.kind==="image"){setPaintReveal(true);setPaintingDone(false)}setNotice("");try{const r=await fetch("/api/creative/generate",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({id,kind:request.kind,prompt:request.prompt,own:false,confirmed:true,expected_cost:cost})});const d=await r.json();if(!r.ok){if(r.status===402)onOil?.("gems");else if(r.status===429&&d.reason==="capacity")onOil?.("capacity");throw Error(d.error||"Generation failed.");}onOil?.("refilled");setNotice("Created · "+d.cost+" Gems used.");}catch(e){setNotice(e instanceof Error?e.message:"Generation unavailable. Check the status before retrying.")}finally{await load();onBalance();lock.current=false;setBusy(false)}}
  async function buildQuote(){if(lock.current||quote)return;lock.current=true;setBusy(true);setNotice("");try{const r=await fetch("/api/builder/quotes",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({title:request.prompt.slice(0,120),description:request.prompt,project_type:request.kind,feature_count:features,integrations_count:integrations,asset_count:assets})});const d=await r.json();if(!r.ok)throw Error(d.error||"Unable to estimate project.");setQuote(d);setNotice("Quote saved. No payment collected and no build started.");}catch(e){setNotice("Sorry, I’m having trouble right now. Try again later.")}finally{lock.current=false;setBusy(false)}}
  useEffect(()=>{if(!media||!request.prompt||autoCost===undefined||!data?.shared||cost!==autoCost||job||autoAttempt.current)return;autoAttempt.current=true;onAutoStart?.();void generate()},[media,request.prompt,autoCost,data,cost,job]);
  useEffect(()=>{if(!media||job?.state==="ready"||(!busy&&job?.state!=="reserved"))return;const timer=setInterval(()=>void load(),3500);return()=>clearInterval(timer)},[media,job?.state,busy,id]);
