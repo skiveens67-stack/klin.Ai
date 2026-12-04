@@ -67,60 +67,6 @@ function artistProgress(f:number,pauses:number){
  if(f>=1)return 1;
  return (n+Math.min(1,(v-n)/.8))/blocks;
 }
-/* A shaded, projected articulated robot. Yaw exposes a genuine distinct rear
-   shell, vents, jetpack and joints, rather than mirroring the front face. */
-function drawKlinie(g:CanvasRenderingContext2D,x:number,y:number,yaw:number,t:number,brush:boolean,s:number){
- g.save();g.translate(x,y);g.scale(s,s);
- const cos=Math.cos(yaw),sin=Math.sin(yaw),front=cos>=0,bodyX=-37,bodyY=-29,sw=Math.max(.28,Math.abs(cos));
- const ellipse=(x:number,y:number,rx:number,ry:number,color:string)=>{g.fillStyle=color;g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);g.fill()};
- const metal=(x:number,y:number,w:number,h:number,r:number,light="#c2e3f8",dark="#102644")=>{
-  const p=g.createLinearGradient(x,y,x+w,y+h);p.addColorStop(0,light);p.addColorStop(.22,"#6897be");p.addColorStop(.48,"#2e527c");p.addColorStop(.72,dark);p.addColorStop(1,"#507fa4");
-  g.fillStyle=p;g.strokeStyle="#a3c9e5";g.lineWidth=.65;g.beginPath();g.roundRect(x,y,w,h,r);g.fill();g.stroke();
- };
- const limb=(a:PaintPoint,b:PaintPoint,width:number)=>{g.lineCap="round";g.strokeStyle="#15283f";g.lineWidth=width+2;g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();g.strokeStyle="#7fa9c7";g.lineWidth=width;g.stroke();g.strokeStyle="#d0e4ef";g.lineWidth=1.1;g.stroke()};
- ellipse(bodyX,bodyY+52,24,5,"#030a1766");
- g.save();g.translate(bodyX,bodyY);g.scale(sw,1);
- // feet, segmented legs, pelvis and twin propulsion nozzles
- for(const side of [-1,1]){
-  const lx=side*10;
-  limb({x:lx,y:20},{x:lx+side*2,y:33},7);ellipse(lx+side*2,28,4,4,"#142b46");
-  metal(lx-6+side*2,32,13,9,3);
-  const plume=g.createLinearGradient(0,39,0,60);plume.addColorStop(0,"#d4fbff");plume.addColorStop(.3,"#4ed8ff");plume.addColorStop(1,"#298bff00");
-  g.fillStyle=plume;g.beginPath();g.moveTo(lx-3+side*2,41);g.quadraticCurveTo(lx+side*2,62+3*Math.sin(t*18+side),lx+4+side*2,41);g.fill();
- }
- metal(-13,13,26,10,4);metal(-20,-11,40,32,10);
- // shoulder joints and free arm
- ellipse(-22,-4,7,7,"#122843");ellipse(-22,-4,4.5,4.5,"#8fb2cc");
- limb({x:-24,y:-1},{x:-31,y:11},7);limb({x:-31,y:11},{x:-26,y:23},5);
- metal(-30,21,9,6,2);
- if(front){
-  ellipse(0,3,7,7,"#132b4b");ellipse(0,3,4,4,"#57ddff");ellipse(-1,2,1.5,1.5,"#e0ffff");
-  g.strokeStyle="#98b7d0";g.lineWidth=.8;g.beginPath();g.moveTo(-13,10);g.lineTo(13,10);g.stroke();
- }else{
-  metal(-16,-7,12,26,4,"#8eb4d2","#13223d");metal(4,-7,12,26,4,"#8eb4d2","#13223d");
-  for(const side of [-1,1])for(let j=0;j<3;j++){g.fillStyle="#102039";g.fillRect(side*10-3,-2+j*5,6,2)}
-  ellipse(0,15,2,2,"#73e6ff");
- }
- metal(-6,-18,12,9,3);metal(-28,-49,56,37,13,"#e2f2fb","#193657");
- if(front){
-  const visor=g.createLinearGradient(0,-44,0,-17);visor.addColorStop(0,"#173454");visor.addColorStop(.5,"#030d1d");visor.addColorStop(1,"#1b3c61");
-  g.fillStyle=visor;g.beginPath();g.roundRect(-23,-44,46,25,9);g.fill();
-  g.shadowColor="#4de3ff";g.shadowBlur=8;ellipse(-9,-31,5,5.5,"#8ceeff");ellipse(9,-31,5,5.5,"#8ceeff");g.shadowBlur=0;
-  ellipse(-10,-32,1.8,1.8,"#e8ffff");ellipse(8,-32,1.8,1.8,"#e8ffff");
- }else{
-  metal(-20,-43,40,24,7,"#85b5d7","#142b49");
-  g.fillStyle="#142740";for(let j=0;j<4;j++)g.fillRect(-11,-39+j*4,22,1.7);
-  ellipse(0,-17,3,2,"#47bfff");
- }
- for(const side of [-1,1]){metal(side*28-4,-41,8,20,4);ellipse(side*28,-31,2,3,"#5ee0ff")}
- g.restore();
- // articulated painting arm in the screen plane, brush tip at the actual painted point.
- const shoulder={x:bodyX+12*sw+sin*5,y:bodyY-3},elbow={x:-19,y:-15+Math.sin(t*4)*2},hand={x:brush?-8:elbow.x+2,y:brush?-8:elbow.y+9};
- limb(shoulder,elbow,7);ellipse(elbow.x,elbow.y,4.2,4.2,"#193450");ellipse(elbow.x,elbow.y,2.1,2.1,"#97bcd7");limb(elbow,hand,5);metal(hand.x-4,hand.y-3,8,7,3);
- if(brush){g.strokeStyle="#c78c58";g.lineWidth=3.3;g.beginPath();g.moveTo(hand.x-3,hand.y-5);g.lineTo(-2,-2);g.stroke();g.strokeStyle="#d9e9f1";g.lineWidth=3;g.beginPath();g.moveTo(-5,-5);g.lineTo(-2,-2);g.stroke();ellipse(0,0,2.4,2.4,"#f9e4ca")}
- g.restore();
-}
-
 /* Articulated CSS 3D robot. Every body part has six faces; the shoulder,
    elbow, hip and knee are independent pivots in the same 3D scene. */
 function RobotSolid({w,h,d,face="metal",children}:{w:number;h:number;d:number;face?:string;children?:React.ReactNode}){
@@ -149,7 +95,7 @@ const ROBOT_CSS=`
 .klin-robot-scene[data-mode="paint"] .klin-robot-arm-right{animation:klinRobotPaint 1.1s ease-in-out infinite}
 .klin-robot-scene[data-mode="think"] .klin-robot-arm-right{animation:none;transform:rotateZ(-22deg) rotateX(-55deg)}
 .klin-robot-scene[data-mode="think"] .klin-robot-leg,.klin-robot-scene[data-mode="think"] .klin-robot-knee,.klin-robot-scene[data-mode="think"] .klin-robot-foot{animation:none}
-@media(prefers-reduced-motion:reduce){.klin-robot-scene *{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.klin-robot-scene *,.klin-robot-walk-stage{animation:none!important}}
 `;
 function ArtistRobot({paused=false,walking=false}:{paused?:boolean;walking?:boolean}){
  const joint=(left:number,top:number,w:number,h:number)=>({position:"absolute" as const,left,top,width:w,height:h,transformStyle:"preserve-3d" as const,transformOrigin:"50% 0"});
@@ -267,6 +213,8 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
 
 function CreationLoading({kind,stage,paused=false}:{kind:"image"|"video";stage:"preparing"|"generating"|"finishing";paused?:boolean}){
  const image=kind==="image";
+ const [sponsor,setSponsor]=useState<{id:string;headline:string;message:string;destination:string}|null>(null);
+ useEffect(()=>{let alive=true;void fetch("/api/promotions",{cache:"no-store"}).then(async r=>{if(!r.ok)return;const d=await r.json();if(alive&&d.sponsor&&typeof d.sponsor.headline==="string"&&typeof d.sponsor.message==="string"&&typeof d.sponsor.destination==="string"&&d.sponsor.destination.startsWith("https://"))setSponsor(d.sponsor)}).catch(()=>{});return()=>{alive=false}},[]);
  const title=paused?"Chat resumed · creation continues":stage==="preparing"?"Preparing creation…":stage==="finishing"?"Generating animation…":image?"Generating image & animation…":"Generating animation…";
  return <div role="status" aria-live="polite" style={{display:"grid",gap:9}} className={paused?"klin-creation-paused":undefined}>
   <div className="klin-creation-preview" aria-hidden="true" style={{position:"relative",overflow:"hidden",isolation:"isolate",aspectRatio:image?"1":"16/9",borderRadius:22,background:"#102440",border:"1px solid #345879"}}>
@@ -275,12 +223,14 @@ function CreationLoading({kind,stage,paused=false}:{kind:"image"|"video";stage:"
     <div className="klin-creation-shimmer" style={{position:"absolute",inset:0,background:"linear-gradient(110deg,transparent 25%,#b5dbff42 48%,transparent 70%)",animation:"klinCreationSweep 2.8s ease-in-out infinite"}}/>
     <div style={{position:"absolute",inset:0,perspective:620,overflow:"hidden"}}>
      <div style={{position:"absolute",left:0,right:0,bottom:0,height:"32%",background:"linear-gradient(180deg,#132b49,#071426)",borderTop:"1px solid #82b8e04d"}}/>
-     <div style={{position:"absolute",left:"18%",bottom:"17%",width:108,transformStyle:"preserve-3d",animation:"klinRobotWalk 9s ease-in-out infinite",animationPlayState:paused?"paused":"running"}}><ArtistRobot paused={paused} walking/></div>
+     <div style={{position:"absolute",top:"8%",left:"8%",right:"8%",padding:"7px 12px",textAlign:"center",borderRadius:10,background:"#0c1c35cc",border:"1px solid #9bc6e155",boxShadow:"0 4px 16px #040a1688",color:"#e4f0ff"}}><small style={{display:"block",fontSize:10,letterSpacing:1,color:"#aac4e0"}}>{sponsor?"SPONSORED":"KLIN PROMOTION"}</small><strong style={{fontSize:13,display:"block",overflow:"hidden",textOverflow:"ellipsis",whiteSpace:"nowrap"}}>{sponsor?sponsor.headline:"Promote your project on Klin · $5"}</strong></div>
+     <div className="klin-robot-walk-stage" style={{position:"absolute",left:"18%",bottom:"10%",width:108,transformStyle:"preserve-3d",animation:"klinRobotWalk 9s ease-in-out infinite",animationPlayState:paused?"paused":"running"}}><ArtistRobot paused={paused} walking/></div>
     </div>
    </div>
   </div>
   <div style={{display:"flex",alignItems:"center",gap:9,color:"#e5efff",fontSize:14}}><span className="klin-creation-spinner" aria-hidden="true" style={{width:12,height:12,border:"2px solid #345a83",borderTopColor:"#c7e6ff",borderRadius:"50%",animation:"klinMediaOrbit 1s linear infinite"}}/>{title}</div>
-  <small style={{color:"#9cb6d2"}}>{stage==="preparing"?"Checking availability":stage==="finishing"?"Preparing the finished result":"Creating your media. Exact percentage is not available."}</small>
+  <small style={{color:"#9cb6d2"}}>{stage==="preparing"?"Checking availability":stage==="finishing"?"Preparing the finished result":"Creating your media…"}</small>
+  <aside aria-label="Promotion" style={{display:"grid",gap:5,padding:"10px 12px",background:"#102542",border:"1px solid #385b80",borderRadius:12}}>{sponsor?<><small style={{color:"#a8bbd2"}}>Sponsored</small><strong>{sponsor.headline}</strong><span style={{fontSize:12}}>{sponsor.message}</span><a href={sponsor.destination} target="_blank" rel="noopener noreferrer sponsored" style={{color:"#b7dcff",fontSize:13}}>Visit sponsor</a></>:<><small style={{color:"#a8bbd2"}}>Klin promotion</small><a href="/promote" target="_blank" rel="noopener noreferrer" style={{color:"#b7dcff",fontSize:13}}>Promote your business, app or website · $5 per campaign</a></>}</aside>
  </div>;
 }
 
