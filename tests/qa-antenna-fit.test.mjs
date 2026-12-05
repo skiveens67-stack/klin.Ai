@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";
+test("companion dock has space for the complete antenna silhouette",()=>{const robot=readFileSync(new URL("../components/chat/ChatCreation.tsx",import.meta.url),"utf8");assert.match(robot,/top:26,left:-8,transform:"scale\(\.53\)/);const tip=26-40*.53,foot=26+146*.53;assert.ok(tip>=0&&foot<=104);const css=readFileSync(new URL("../app/clean-workspace.css",import.meta.url),"utf8");assert.match(css,/top:0;transform:scale\(\.69\);transform-origin:100% 0/);});
