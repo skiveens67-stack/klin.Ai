@@ -23,18 +23,20 @@ function cloth(item:AvatarItem|undefined,fallback:string,u:number,v:number):RGB{
 }
 class Mesh {
  faces:Face[]=[];
- constructor(private yaw:number,private pitch:number){}
+ constructor(private yaw:number,private pitch:number,private smooth=false){}
  view(v:Vec):Vec {const c=Math.cos(this.yaw),s=Math.sin(this.yaw),x=v[0]*c-v[2]*s,z=v[0]*s+v[2]*c,p=Math.cos(this.pitch),q=Math.sin(this.pitch);return [x,v[1]*p-z*q,v[1]*q+z*p]}
  ellipsoid(center:Vec,r:Vec,color:string,axis?:Vec,material?:AvatarItem,detail=10,shape=1){
   const Y=axis?unit(axis):[0,1,0] as Vec,X=unit(cross(Y,Math.abs(Y[2])>.95?[1,0,0]:[0,0,1])),Z=unit(cross(X,Y));
-  const lat=detail>=16?10:6,power=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v),shape);
+  if(this.smooth)detail=Math.max(16,Math.round(detail*1.4));
+  const lat=this.smooth?Math.max(10,Math.round(detail*.57)):detail>=16?10:6,power=(v:number)=>Math.sign(v)*Math.pow(Math.abs(v),shape);
   const vert=(i:number,j:number):Vec=>{const a=Math.PI*i/lat,b=2*Math.PI*j/detail;return this.view(add(center,add(add(mul(X,r[0]*power(Math.sin(a))*power(Math.cos(b))),mul(Y,r[1]*power(Math.cos(a)))),mul(Z,r[2]*power(Math.sin(a))*power(Math.sin(b))))))};
+  const vertices=Array.from({length:lat+1},(_,i)=>Array.from({length:detail},(_,j)=>vert(i,j)));const centerView=this.view(center);
   for(let i=0;i<lat;i++)for(let j=0;j<detail;j++){
-   const pts=[vert(i,j),vert(i+1,j),vert(i+1,j+1),vert(i,j+1)];
+   const next=(j+1)%detail,pts=[vertices[i][j],vertices[i+1][j],vertices[i+1][next],vertices[i][next]];
    let normal=unit(cross(sub(pts[1],pts[0]),sub(pts[3],pts[0])));const mid=mul(pts.reduce((s,p)=>add(s,p),[0,0,0] as Vec),.25);
-   if(dot(normal,sub(mid,this.view(center)))<0)normal=mul(normal,-1);
+   if(dot(normal,sub(mid,centerView))<0)normal=mul(normal,-1);
    if(normal[2]<-.02)continue;
-   const shade=.58+.51*Math.max(0,dot(normal,light))+.12*Math.pow(Math.max(0,normal[2]),7);
+   const shade=this.smooth?.67+.39*Math.max(0,dot(normal,light))+.13*Math.pow(Math.max(0,normal[2]),10):.58+.51*Math.max(0,dot(normal,light))+.12*Math.pow(Math.max(0,normal[2]),7);
    const uv=(j+.5)/detail,v=(i+.5)/lat;
    this.faces.push({pts,color:tint(cloth(material,color,uv,v),shade),depth:mid[2]});
   }
@@ -42,7 +44,7 @@ class Mesh {
  limb(a:Vec,b:Vec,radius:number,color:string,material?:AvatarItem){const diff=sub(b,a);this.ellipsoid(mul(add(a,b),.5),[radius,Math.hypot(...diff)*.56,radius],color,diff,material,8)}
  draw(g:CanvasRenderingContext2D,w:number,h:number,scale:number,cx:number,cy:number){
   this.faces.sort((a,b)=>a.depth-b.depth);g.clearRect(0,0,w,h);
-  for(const face of this.faces){const c=face.color;g.fillStyle="rgb("+c.join(",")+")";g.strokeStyle=g.fillStyle;g.lineWidth=.55;g.beginPath();face.pts.forEach((p,i)=>{const x=cx+p[0]*scale,y=cy-p[1]*scale;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.fill();g.stroke()}
+  for(const face of this.faces){const c=face.color;g.fillStyle="rgb("+c.join(",")+")";g.strokeStyle=g.fillStyle;g.lineWidth=this.smooth?.9:.55;g.beginPath();face.pts.forEach((p,i)=>{const x=cx+p[0]*scale,y=cy-p[1]*scale;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.fill();g.stroke()}
  }
 }
 function makeHuman(t:number,appearance:Appearance,wardrobe:Wardrobe,mode:string,action:boolean,service?:number){
@@ -106,7 +108,7 @@ function makeDog(t:number,mode:string){
  const phase=Math.sin(t*7),ease=Math.min(1,t*2),pitch=(standing?.78:bow?-.25:sitting?.3:0)*ease;
  const bob=mode==="dogjump"?Math.max(0,Math.sin(t*4))*13:walk?Math.abs(Math.sin(t*8))*1.1:sleep?-8:Math.sin(t*2)*.8;
  const yaw=mode==="dogspin"?t*2.5:walk?-.95:mode==="doglook"?-.04:-.35+Math.sin(t*.5)*.12;
- const m=new Mesh(yaw,.10),P=(x:number,y:number,z=0):Vec=>[x,y*Math.cos(pitch)+(z+15)*Math.sin(pitch)+bob-6*Math.abs(pitch),-y*Math.sin(pitch)+(z+15)*Math.cos(pitch)-15];
+ const m=new Mesh(yaw,.10,true),P=(x:number,y:number,z=0):Vec=>[x,y*Math.cos(pitch)+(z+15)*Math.sin(pitch)+bob-6*Math.abs(pitch),-y*Math.sin(pitch)+(z+15)*Math.cos(pitch)-15];
  const H=(x:number,y:number,z=0):Vec=>{const a=walk?0:yaw*.98,tilt=walk?0:Math.sin(t*.9)*.055;return P(x*Math.cos(a)+z*Math.sin(a),y+x*tilt,z*Math.cos(a)-x*Math.sin(a)+12)};
  const steel="#9abbd6",blue="#557ca5",edge="#ceddeb",dark="#102942",cyan="#79ecff",joint="#385575";
  // Compact quadruped chassis, layered armor and a separate neck joint.
@@ -151,9 +153,9 @@ function makeDog(t:number,mode:string){
 }
 export default function CompanionMesh({kind,appearance,wardrobe={},motion="idle",action=false,progress=0}:{kind:"human"|"dog"|"service";appearance?:Appearance;wardrobe?:Wardrobe;motion?:string;action?:boolean;progress?:number}){
  const ref=useRef<HTMLCanvasElement>(null),dog=kind==="dog",service=kind==="service",progressRef=useRef(progress);progressRef.current=progress;
- useEffect(()=>{const canvas=ref.current,g=canvas?.getContext("2d");if(!canvas||!g)return;const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");let active=true,visible=true,frame=0,last=0;const origin=performance.now();
- const draw=(time:number)=>{if(!active)return;const t=reduce.matches?0:(time-origin)/1000;if(visible&&!document.hidden&&(time-last>60||last===0)){last=time;const parent=canvas.closest<HTMLElement>("[data-action]");const mode=parent?.dataset.action||motion;const mesh=dog?makeDog(t,mode):appearance?makeHuman(t,appearance,wardrobe,motion,action,service?progressRef.current:undefined):null;mesh?.draw(g,canvas.width,canvas.height,service?3.1:dog?1.9:2.45,canvas.width/2,service?canvas.height*.69:canvas.height*.69)}if(!reduce.matches)frame=requestAnimationFrame(draw)};
+ useEffect(()=>{const canvas=ref.current,g=canvas?.getContext("2d");if(!canvas||!g)return;g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");let active=true,visible=true,frame=0,last=0;const origin=performance.now();
+ const draw=(time:number)=>{if(!active)return;const t=reduce.matches?0:(time-origin)/1000;if(visible&&!document.hidden&&(time-last>(dog?85:60)||last===0)){last=time;const parent=canvas.closest<HTMLElement>("[data-action]");const mode=parent?.dataset.action||motion;const mesh=dog?makeDog(t,mode):appearance?makeHuman(t,appearance,wardrobe,motion,action,service?progressRef.current:undefined):null;mesh?.draw(g,canvas.width,canvas.height,service?3.1:dog?3.8:2.45,canvas.width/2,service?canvas.height*.69:canvas.height*.69)}if(!reduce.matches)frame=requestAnimationFrame(draw)};
  const observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true});observer.observe(canvas);draw(performance.now());const change=()=>{cancelAnimationFrame(frame);last=0;draw(performance.now())};reduce.addEventListener("change",change);return()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();reduce.removeEventListener("change",change)};
  },[kind,appearance,wardrobe,motion,action,dog,service]);
- return <canvas ref={ref} width={service?440:180} height={service?360:dog?150:280} aria-hidden="true" style={{width:service?"100%":dog?72:74,height:service?"auto":dog?60:116,display:"block",maxWidth:"100%",pointerEvents:"none"}}/>
+ return <canvas ref={ref} width={service?440:dog?360:180} height={service?360:dog?300:280} aria-hidden="true" style={{width:service?"100%":dog?72:74,height:service?"auto":dog?60:116,display:"block",maxWidth:"100%",pointerEvents:"none"}}/>
 }
