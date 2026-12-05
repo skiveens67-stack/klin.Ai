@@ -104,37 +104,44 @@ function addServiceRobot(m:Mesh,t:number,progress:number,grip:Vec,tilt:number,ph
 }
 
 function makeDog(t:number,mode:string){
- const walk=mode==="walk"||mode==="walkdog"||mode==="dogrun",standing=mode==="dogstand",sitting=mode==="dogsit",bow=mode==="dogbow",sleep=mode==="dogsleep",pawMode=mode==="dogpaw"||mode==="dogwave";
- const phase=Math.sin(t*7),ease=Math.min(1,t*2),pitch=(standing?.78:bow?-.25:sitting?.3:0)*ease;
- const bob=mode==="dogjump"?Math.max(0,Math.sin(t*4))*13:walk?Math.abs(Math.sin(t*8))*1.1:sleep?-8:Math.sin(t*2)*.8;
+ const walk=["walk","walkdog","dogwalk","dogrun","dogfetch"].includes(mode),standing=mode==="dogstand",sitting=mode==="dogsit",bow=mode==="dogbow"||mode==="dogstretch",sleep=mode==="dogsleep",pawMode=mode==="dogpaw"||mode==="dogwave";
+ const happy=["doghappy","dogplay","dogpet","dogfeed","dogfetch"].includes(mode),sad=mode==="dogsad",alert=mode==="dogalert"||mode==="dogsurprise",roll=mode==="dogroll",run=mode==="dogrun"||mode==="dogfetch";
+ const phase=Math.sin(t*(run?13:8)),ease=Math.min(1,t*2),pitch=(standing?.65:bow?-.42:sitting?.34:sleep?.12:0)*ease;
+ const bob=mode==="dogjump"?Math.max(0,Math.sin(t*4))*13:walk?Math.abs(phase)*(run?4:2.3):sleep?-8:happy?Math.abs(Math.sin(t*5))*2:Math.sin(t*2)*.8;
  const yaw=mode==="dogspin"?t*2.5:walk?-.95:mode==="doglook"?-.04:-.35+Math.sin(t*.5)*.12;
- const m=new Mesh(yaw,.10,true),P=(x:number,y:number,z=0):Vec=>[x,y*Math.cos(pitch)+(z+15)*Math.sin(pitch)+bob-6*Math.abs(pitch),-y*Math.sin(pitch)+(z+15)*Math.cos(pitch)-15];
- const H=(x:number,y:number,z=0):Vec=>{const a=walk?0:yaw*.98,tilt=walk?0:Math.sin(t*.9)*.055;return P(x*Math.cos(a)+z*Math.sin(a),y+x*tilt,z*Math.cos(a)-x*Math.sin(a)+12)};
+ const m=new Mesh(yaw,.10,true),P=(x:number,y:number,z=0):Vec=>{const a=roll?Math.sin(t*1.3)*Math.PI:0,yy=y*Math.cos(pitch)+(z+15)*Math.sin(pitch);return [x*Math.cos(a)-yy*Math.sin(a),x*Math.sin(a)+yy*Math.cos(a)+bob-6*Math.abs(pitch)+(roll?8:0),-y*Math.sin(pitch)+(z+15)*Math.cos(pitch)-15]};
+ const H=(x:number,y:number,z=0):Vec=>{const a=walk?0:yaw*.98,tilt=walk?0:Math.sin(t*(happy?2.4:1.2))*(happy?.19:.09);return P(x*Math.cos(a)+z*Math.sin(a),y+x*tilt+(sad?-3:happy?Math.sin(t*3)*1.5:0),z*Math.cos(a)-x*Math.sin(a)+12)};
  const steel="#9abbd6",blue="#557ca5",edge="#ceddeb",dark="#102942",cyan="#79ecff",joint="#385575";
  // Compact quadruped chassis, layered armor and a separate neck joint.
  m.ellipsoid(P(0,3,-9),[11,10,20],blue,undefined,undefined,20,.67);
  m.ellipsoid(P(0,8,-10),[10.9,6,18.4],steel,undefined,undefined,20,.6);
  m.ellipsoid(P(0,3,9),[10,10,8],edge,undefined,undefined,16,.7);
  m.ellipsoid(P(0,12,10),[6,7,6],joint,undefined,undefined,12,.72);
- m.ellipsoid(P(0,13,12),[7.7,2.8,7.9],"#24496c",undefined,undefined,24,.72);m.ellipsoid(P(0,13.2,12),[7.9,1.1,8.1],"#4e9dcc",undefined,undefined,24,.75);m.ellipsoid(P(0,11.2,20),[2.6,3.4,1.2],"#c2e9fa",undefined,undefined,16,.6);m.ellipsoid(P(0,11.2,21.2),[1.2,1.3,.5],cyan);
+ // Bright collar with raised metal buckle and gold tag, visible below the head.
+ m.ellipsoid(P(0,11,12),[9.7,3.3,10.1],"#ad263f",undefined,undefined,24,.72);
+ m.ellipsoid(P(0,11.4,12),[10,1.15,10.4],"#f66a76",undefined,undefined,24,.75);
+ m.ellipsoid(P(0,10.6,22.5),[3.5,2.6,1.4],"#f4c66a",undefined,undefined,16,.6);
+ m.ellipsoid(P(0,6.8,22.5),[2.7,3.2,1.1],"#ffd986",undefined,undefined,16,.75);
+ m.ellipsoid(P(0,7,23.6),[1.1,1.2,.6],"#a87633");
  // Rounded rectangular visor and short canine muzzle use the same palette as Klinie.
  m.ellipsoid(H(0,24,0),[14.5,12.5,12],steel,undefined,undefined,24,.57);
  m.ellipsoid(H(0,25,8),[12.6,8.5,5.8],dark,undefined,undefined,24,.55);
  m.ellipsoid(H(0,17.1,12),[8.8,4.3,5.8],edge,undefined,undefined,18,.72);
  m.ellipsoid(H(0,18.5,17),[3.6,2.3,1.7],joint,undefined,undefined,12,.65);
- m.ellipsoid(H(0,15.2,17),[3.8,mode==="dogbark"?1.8+Math.abs(phase)*2:.65,.7],dark);
- const blink=sleep?.12:t%5.3>5.08?.18:1;
+ m.ellipsoid(H(0,15.2,17),[3.8,mode==="dogbark"?1.8+Math.abs(phase)*2:happy?2.0+Math.abs(phase)*.6:alert?1.8:.65,.7],dark);
+ if(happy)m.ellipsoid(H(0,13.8,18),[2.1,2.8,1.0],"#ee8b9b",undefined,undefined,12,.7);
+ const blink=sleep?.12:t%4.8>4.57?.18:sad?.54:happy?.69:alert?1.24:1;
  for(const side of [-1,1]){
   // Short, folded mechanical ears, not long rabbit-like antennae.
 
-  m.ellipsoid(H(side*13,27,-1),[4.8,8.6,3.7],blue,[side*.8,-.6,.14],undefined,20,.72);
-  m.ellipsoid(H(side*16,25,1),[2.7,5.2,2],steel,[side*.8,-.6,.14],undefined,14,.72);
-  m.ellipsoid(H(side*5.5,25,16.8),[2.5,3.8*blink,1.1],cyan,undefined,undefined,16,.68);
+  m.ellipsoid(H(side*13,27+(happy?Math.sin(t*7+side)*2:alert?3:sad?-2:0),-1),[4.8,8.6,3.7],blue,[side*(alert?.35:.8),sad?-.94:-.6,.14+Math.sin(t*5+side)*.23],undefined,20,.72);
+  m.ellipsoid(H(side*16,25+(happy?Math.sin(t*7+side)*2:alert?3:sad?-2:0),1),[2.7,5.2,2],steel,[side*(alert?.35:.8),sad?-.94:-.6,.14+Math.sin(t*5+side)*.23],undefined,14,.72);
+  m.ellipsoid(H(side*5.5,25,16.8),[2.7,3.8*blink,1.1],alert?"#ffc67a":sad?"#a0c9ff":happy?"#8dffd0":cyan,undefined,undefined,16,.68);
   m.ellipsoid(H(side*5.5,26.1,17.9),[1.1,1.1*blink,.35],"#e8ffff");
   m.ellipsoid(H(side*13.7,22,-2),[1.7,4,4],joint,undefined,undefined,12,.6);
   for(const z of [-21,7]){
-   const phase=Math.sin(t*7.8)*(z<0?-side:side),stride=walk?phase*4:0,lift=walk?Math.max(0,phase)*3:0;
-   const raised=z>0&&(standing||pawMode&&side===1),raise=raised?ease*(standing?10:9+(mode==="dogwave"?phase*3:0)):0;const hip=P(side*8,-1,z),knee=P(side*8.7,-8+raise*.3,z+stride*.65+raise*.6),paw=P(side*8.7,-15+lift+raise,z+stride+raise*1.15);
+   const phase=Math.sin(t*(run?13:8))*(z<0?-side:side),stride=walk?phase*(run?9:6):0,lift=walk?Math.max(0,phase)*(run?6:4):0;
+   const raised=z>0&&(standing||pawMode&&side===1),raise=raised?ease*(standing?10:9+(mode==="dogwave"?phase*3:0)):0;const hip=P(side*8,-1,z),knee=P(side*8.7,-8+raise*.3,z+stride*.65+raise*.6),paw=P(side*8.7,-15+lift+raise+(sleep||sitting?4:0),z+stride+raise*1.15+(bow&&z>0?6:0));
    m.ellipsoid(hip,[4.7,4.7,4.7],edge,undefined,undefined,12,.8);
    m.limb(hip,knee,3.8,steel);m.ellipsoid(knee,[3.7,3.7,3.7],joint);
    m.limb(knee,paw,3.2,blue);
@@ -143,7 +150,7 @@ function makeDog(t:number,mode:string){
   }
   m.ellipsoid(P(side*10,5,-9),[1.2,2.2,7],cyan,undefined,undefined,12,.55);
  }
- const tailBase=P(0,7,-28),tailMid=P(Math.sin(t*5)*3,14,-32),tailEnd=P(Math.sin(t*5)*6,20,-33);
+ const wag=Math.sin(t*(happy?11:walk?8:sad?1.5:4.5))*(sad?1.5:happy?12:7);const tailBase=P(0,7,-28),tailMid=P(wag*.55,sad?9:14,-32),tailEnd=P(wag,sad?6:20,-35);
  m.ellipsoid(tailBase,[3.8,3.8,3.8],joint);m.limb(tailBase,tailMid,2.6,steel);m.limb(tailMid,tailEnd,2.2,blue);m.ellipsoid(tailEnd,[2.8,2.8,2.8],cyan);
  m.ellipsoid(P(0,14,-10),[6.5,2.2,6.2],joint,undefined,undefined,16,.6);
  m.ellipsoid(P(0,15.7,-10),[3.5,1.3,3.5],cyan);
@@ -151,11 +158,12 @@ function makeDog(t:number,mode:string){
  for(const [a,b] of [[[ -2,2,19],[-2,8,19]],[[-2,5,19],[2,8,19]],[[-2,5,19],[2,2,19]]])m.limb(P(a[0],a[1],a[2]),P(b[0],b[1],b[2]),.65,"#8db7ff");
  return m;
 }
-export default function CompanionMesh({kind,appearance,wardrobe={},motion="idle",action=false,progress=0}:{kind:"human"|"dog"|"service";appearance?:Appearance;wardrobe?:Wardrobe;motion?:string;action?:boolean;progress?:number}){
+const EMPTY_WARDROBE:Wardrobe={};
+export default function CompanionMesh({kind,appearance,wardrobe=EMPTY_WARDROBE,motion="idle",action=false,progress=0}:{kind:"human"|"dog"|"service";appearance?:Appearance;wardrobe?:Wardrobe;motion?:string;action?:boolean;progress?:number}){
  const ref=useRef<HTMLCanvasElement>(null),dog=kind==="dog",service=kind==="service",progressRef=useRef(progress);progressRef.current=progress;
  useEffect(()=>{const canvas=ref.current,g=canvas?.getContext("2d");if(!canvas||!g)return;g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");let active=true,visible=true,frame=0,last=0;const origin=performance.now();
- const draw=(time:number)=>{if(!active)return;const t=reduce.matches?0:(time-origin)/1000;if(visible&&!document.hidden&&(time-last>(dog?85:60)||last===0)){last=time;const parent=canvas.closest<HTMLElement>("[data-action]");const mode=parent?.dataset.action||motion;const mesh=dog?makeDog(t,mode):appearance?makeHuman(t,appearance,wardrobe,motion,action,service?progressRef.current:undefined):null;mesh?.draw(g,canvas.width,canvas.height,service?3.1:dog?3.8:2.45,canvas.width/2,service?canvas.height*.69:canvas.height*.69)}if(!reduce.matches)frame=requestAnimationFrame(draw)};
+ const draw=(time:number)=>{if(!active)return;const t=reduce.matches?0:(time-origin)/1000;if(visible&&!document.hidden&&(time-last>(dog?55:60)||last===0)){last=time;const parent=canvas.closest<HTMLElement>("[data-action]");const mode=parent?.dataset.dogMotion||parent?.dataset.action||motion;const mesh=dog?makeDog(t,mode):appearance?makeHuman(t,appearance,wardrobe,motion,action,service?progressRef.current:undefined):null;mesh?.draw(g,canvas.width,canvas.height,service?3.1:dog?3.8:2.45,canvas.width/2,service?canvas.height*.69:canvas.height*.69)}if(!reduce.matches)frame=requestAnimationFrame(draw)};
  const observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true});observer.observe(canvas);draw(performance.now());const change=()=>{cancelAnimationFrame(frame);last=0;draw(performance.now())};reduce.addEventListener("change",change);return()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();reduce.removeEventListener("change",change)};
  },[kind,appearance,wardrobe,motion,action,dog,service]);
- return <canvas ref={ref} width={service?440:dog?360:180} height={service?360:dog?300:280} aria-hidden="true" style={{width:service?"100%":dog?72:74,height:service?"auto":dog?60:116,display:"block",maxWidth:"100%",pointerEvents:"none"}}/>
+ return <canvas ref={ref} width={service?440:dog?360:180} height={service?360:dog?300:280} aria-hidden="true" style={{width:service?"100%":dog?96:74,height:service?"auto":dog?80:116,display:"block",maxWidth:"100%",pointerEvents:"none"}}/>
 }

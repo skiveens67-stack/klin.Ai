@@ -2,6 +2,7 @@
 import VideoCheckout from "@/components/billing/VideoCheckout";
 import {companionSoundError,companionSoundReady,companionSoundEnabled,setCompanionSound,unlockCompanionSound,playKlinSound} from "@/lib/klin-companion-audio";
 import HousePromoVideo from "@/components/ads/HousePromoVideo";
+import {companionDogMotion,companionRobotMotion,hasLeash} from "@/lib/klin-companion-motion";
 import CompanionMesh from "@/components/companion/CompanionMesh";
 import {HumanAvatar,type Appearance} from "@/components/companion/HumanAvatar";
 import KlinGem from "@/components/ui/KlinGem";
@@ -276,7 +277,7 @@ export function ArtistRobot({paused=false,walking=false,companion=false,mood}:{p
 }
 
 // Decorative companion: no network, no Gem charges, no message or input interception.
-export type KlinieMood="angry"|"safe"|"idle"|"walk"|"wave"|"joy"|"think"|"sad"|"surprise"|"tired"|"banner"|"bannerdown"|"point"|"proud"|"flip"|"dance"|"glide"|"walkdog"|"human"|"exit"|"sit"|"spin"|"dogsit"|"dogstand"|"dogpaw"|"dogwave"|"dogjump"|"dogspin"|"dogbow"|"dogsleep"|"dogbark"|"doglook"|"dogrun";
+export type KlinieMood="dogwalk"|"dogroll"|"dogstretch"|"dogfetch"|"dogpet"|"dogfeed"|"dogplay"|"run"|"sleep"|"laugh"|"cry"|"angry"|"safe"|"idle"|"walk"|"wave"|"joy"|"think"|"sad"|"surprise"|"tired"|"banner"|"bannerdown"|"point"|"proud"|"flip"|"dance"|"glide"|"walkdog"|"human"|"exit"|"sit"|"spin"|"dogsit"|"dogstand"|"dogpaw"|"dogwave"|"dogjump"|"dogspin"|"dogbow"|"dogsleep"|"dogbark"|"doglook"|"dogrun";
 export function ChatCompanion({areaRef,mood="idle",reaction=0,command=false}:{areaRef:React.RefObject<HTMLDivElement|null>;mood?:KlinieMood;reaction?:number;command?:boolean}){
  const layer=useRef<HTMLDivElement>(null),robot=useRef<HTMLDivElement>(null);
  useEffect(()=>{
@@ -292,21 +293,21 @@ export function ChatCompanion({areaRef,mood="idle",reaction=0,command=false}:{ar
    if(!command&&document.activeElement?.tagName==="TEXTAREA"){schedule(30000);return}
    layout();const width=el.clientWidth,height=el.clientHeight;if(width<160||height<105){schedule(10000);return}
    const mode=command?mood:Math.random()<.6?"glide":"walkdog",side=1,from=-100,to=width+100;
-   const travel=mode==="glide"||mode==="walk"||mode==="walkdog",length=mode==="exit"?2600:travel?Math.max(4500,Math.min(8500,width*12+1800)):5300;
-   const y=Math.max(80,height*.44),scale=width<480?.48:.58;const started=performance.now();let lastAudio=0;
-   scene.dataset.mode=travel?(mode==="glide"?"glide":"walk"):mode;el.style.visibility="visible";
-   actor.dataset.action=mode;
+   const travel=["glide","walk","walkdog","run","dogwalk","dogrun","dogfetch"].includes(mode),length=mode==="exit"?2600:travel?Math.max(4500,Math.min(8500,width*12+1800)):5300;
+   const y=Math.max(100,height*.55),scale=width<480?.72:.82;const started=performance.now();let lastAudio=0;
+   scene.dataset.mode=travel?(mode==="glide"?"glide":"walk"):companionRobotMotion(mode);el.style.visibility="visible";
+   actor.dataset.action=mode;actor.dataset.dogMotion=companionDogMotion(mode);
    const tick=(now:number)=>{if(!alive)return;if(document.hidden||reduced.matches){stop();return}const f=Math.min(1,(now-started)/length);
     const exitStart=.76,exit=f>exitStart?(f-exitStart)/(1-exitStart):0;const eased=exit*exit*(3-2*exit);
     const entry=travel?Math.min(1,f/exitStart):Math.min(1,f/.12);
-    const endX=travel?width*.79:width*.5;
+    const endX=travel?width*.79:width*.56;
     const baseX=mode==="exit"?width*.5:from+(endX-from)*entry;
     const x=baseX+(width+120-baseX)*eased;
     const baseY=y-(mode==="glide"?Math.sin(f*Math.PI)*22:0);
     const top=baseY+(-145-baseY)*eased;
     const performing=f>=.12&&f<=exitStart;
-    scene.dataset.mode=exit>0?"glide":travel?(mode==="glide"?"glide":"walk"):performing?(mode.startsWith("dog")?"idle":mode):"walk";
-    actor.dataset.action=performing?mode:"walk";
+    scene.dataset.mode=exit>0?"glide":travel?(mode==="glide"?"glide":"walk"):performing?companionRobotMotion(mode):"walk";
+    actor.dataset.action=performing?mode:"walk";actor.dataset.dogMotion=performing?companionDogMotion(mode):"dogwalk";
     if(companionSoundEnabled()&&now-lastAudio>500){lastAudio=now;if(exit>0)playKlinSound("glide");else if(travel||!performing)playKlinSound("step");else if(mode==="dogbark")playKlinSound("bark");else if(mode==="flip")playKlinSound("flip");else if(mode!=="dogsleep"&&mode!=="sit")playKlinSound("beep");}
     actor.style.left=x+"px";actor.style.top=top+"px";actor.style.transform="translate(-50%,-82%) scale("+(scale*(1-eased*.22))+") rotateY("+((travel||!performing)?35:0)+"deg)";actor.style.opacity="1";
     if(f<1)raf=requestAnimationFrame(tick);else{el.style.visibility="hidden";scene.dataset.mode="idle";schedule(110000+Math.random()*100000)}
@@ -315,13 +316,13 @@ export function ChatCompanion({areaRef,mood="idle",reaction=0,command=false}:{ar
   if(!reduced.matches)schedule(command?20:120000+Math.random()*120000);
   return()=>{alive=false;stop();observer.disconnect()};
  },[areaRef,command,reaction,mood]);
- return <div ref={layer} aria-hidden="true" style={{position:"absolute",left:0,top:0,width:0,height:0,pointerEvents:"none",overflow:"hidden",visibility:"hidden",zIndex:9}}><div ref={robot} className="klin-roaming-actor" style={{position:"absolute",width:108,height:146,opacity:0,transformStyle:"preserve-3d",pointerEvents:"none"}}><style>{ROBOT_CSS}{".klin-transform-layer{display:none}.klin-roaming-actor[data-action=human] .klin-transform-layer{display:block;animation:klinHumanReveal 2.3s linear both}.klin-roaming-actor[data-action=human]>.klin-robot-scene{animation:klinRobotUnreveal 2.3s linear both}"}</style><ArtistRobot companion/><div className="klin-transform-layer" style={{position:"absolute",left:18,top:13}}><HumanAvatar/></div><div style={{position:"absolute",top:76,left:-76,transform:"scale(1.05)"}}><FlyingRobotDog/></div></div></div>
+ return <div ref={layer} aria-hidden="true" style={{position:"absolute",left:0,top:0,width:0,height:0,pointerEvents:"none",overflow:"hidden",visibility:"hidden",zIndex:9}}><div ref={robot} className="klin-roaming-actor" style={{position:"absolute",width:108,height:146,opacity:0,transformStyle:"preserve-3d",pointerEvents:"none"}}><style>{ROBOT_CSS}{".klin-transform-layer{display:none}.klin-roaming-actor[data-action=human] .klin-transform-layer{display:block;animation:klinHumanReveal 2.3s linear both}.klin-roaming-actor[data-action=human]>.klin-robot-scene{animation:klinRobotUnreveal 2.3s linear both}"}</style><ArtistRobot companion/><div className="klin-transform-layer" style={{position:"absolute",left:18,top:13}}><HumanAvatar/></div><div className="klin-roaming-dog" style={{position:"absolute",top:65,left:-86}}><FlyingRobotDog motion={companionDogMotion(mood)}/></div>{hasLeash(mood)&&<svg aria-hidden="true" className="klin-roaming-leash" viewBox="0 0 180 135" style={{position:"absolute",left:-86,top:20,width:180,height:135,pointerEvents:"none",overflow:"visible"}}><path d="M111 64 Q83 102 48 90" fill="none" stroke="#ffd386" strokeWidth="3.5" strokeLinecap="round"/></svg>}{["dogfetch","dogplay","dogfeed"].includes(mood)&&<div className={"klin-dog-prop "+(mood==="dogfeed"?"bowl":"ball")} aria-hidden="true"/>}</div></div>
 }
-export function FlyingRobotDog({motion="idle"}:{motion?:string}={}){return <div className="klin-dog3d" style={{width:72,height:60}}><CompanionMesh kind="dog" motion={motion}/></div>}
+export function FlyingRobotDog({motion="idle"}:{motion?:string}={}){return <div className="klin-dog3d" style={{width:96,height:80}}><CompanionMesh kind="dog" motion={motion}/></div>}
 export function CompanionDock({mood="idle",reaction=0,guide}:{mood?:KlinieMood;reaction?:number;guide?:{label:string;phase:number}|null}){
  const [pose,setPose]=useState<KlinieMood>("idle");
  useEffect(()=>{if(guide){setPose(guide.phase===1?"walk":guide.phase===2?"point":"proud");return}if(mood!=="idle"){setPose(mood);return}setPose("idle");const timer=window.setInterval(()=>{setPose((["wave","joy","think","proud","surprise","idle"] as KlinieMood[])[Math.floor(Math.random()*6)])},6500);return()=>window.clearInterval(timer)},[mood,reaction,guide]);
- return <div aria-hidden="true" style={{position:"relative",height:70,minWidth:132,flexShrink:0,pointerEvents:"none"}}><div style={{position:"absolute",width:108,height:146,top:-37,left:-17,transform:"scale(.37) rotateY("+(pose==="walk"?-65:0)+"deg)",transformOrigin:"50% 50%"}}><ArtistRobot companion mood={pose}/></div><div style={{position:"absolute",left:64,top:13,transform:"scale(.78)",transformOrigin:"0 0"}}><FlyingRobotDog/></div></div>
+ return <div className="klin-companion-dock" data-pose={pose} aria-hidden="true" style={{position:"relative",height:104,minWidth:184,flexShrink:0,pointerEvents:"none"}}><div className="klin-dock-robot" style={{position:"absolute",width:108,height:146,top:-20,left:-8,transform:"scale(.67) rotateY("+(pose==="walk"||pose==="walkdog"?-30:0)+"deg)",transformOrigin:"50% 50%"}}><ArtistRobot companion mood={companionRobotMotion(pose) as KlinieMood}/></div><div className="klin-dock-dog" style={{position:"absolute",left:90,top:24,transformOrigin:"0 0"}}><FlyingRobotDog motion={companionDogMotion(pose)}/></div>{hasLeash(pose)&&<svg className="klin-dock-leash" viewBox="0 0 184 104" style={{position:"absolute",inset:0,width:184,height:104,pointerEvents:"none"}}><path d="M76 64 Q105 92 140 69" fill="none" stroke="#ffd386" strokeWidth="2.5" strokeLinecap="round"/></svg>}{["dogfetch","dogplay","dogfeed"].includes(pose)&&<span className={"klin-dock-prop "+(pose==="dogfeed"?"bowl":"ball")}/>}</div>
 }
 
 export function CompanionFormViewer(){

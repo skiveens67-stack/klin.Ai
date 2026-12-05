@@ -1,4 +1,5 @@
 "use client";
+import {companionActionLabel} from "@/lib/klin-companion-motion";
 import {replyReaction,draftParts,composeDraft,atLatest} from "@/lib/klin-chat-experience";
 import {companionSoundError,companionSoundReady,companionSoundEnabled,readCompanionSoundPreference,setCompanionSound,unlockCompanionSound,playKlinSound,useNativeCompanionSound as enableNativeCompanionSound} from "@/lib/klin-companion-audio";
 import {companionAction} from "@/lib/klin-companion-actions";
@@ -235,14 +236,14 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   const loadAvatar=useCallback(async()=>{try{const d=await api<{avatar:AvatarRecord|null;verified:boolean}>("/api/companion-avatar");setAvatar(d.avatar);setAvatarVerified(d.verified);setAvatarLoaded(true);setAvatarError("")}catch{setAvatarError("Avatar service unavailable. Retry to set up your avatar.")}},[]);
   useEffect(()=>{void loadAvatar()},[loadAvatar]);
   useEffect(()=>{setCompanionSound(readCompanionSoundPreference());const sync=()=>{setActionSound(companionSoundEnabled());const error=companionSoundError();if(error)setSoundStatus(error)};sync();window.addEventListener("klin:sound-change",sync);return()=>window.removeEventListener("klin:sound-change",sync)},[]);
-  useEffect(()=>{if(!action)return;const timer=window.setTimeout(()=>setAction(null),10000);return()=>window.clearTimeout(timer)},[action,actionId]);
+  useEffect(()=>{if(!action)return;const timer=window.setTimeout(()=>{setAction(null);window.dispatchEvent(new CustomEvent("klin:reaction",{detail:{mood:"idle"}}))},10000);return()=>window.clearTimeout(timer)},[action,actionId]);
   async function testSound(enable=true){setSoundStatus("");setCompanionSound(enable);if(!enable)return;try{await unlockCompanionSound("beep");setSoundStatus("Test chime sent to your device. If you hear nothing, try the native player below and check media volume or Bluetooth.")}catch(e){setSoundStatus(e instanceof Error?e.message:"Sound unavailable.")}}
   function playCompanionSound(dog:boolean){if(!companionSoundEnabled())return;if(companionSoundReady())playKlinSound(dog?"bark":"beep");else void unlockCompanionSound(dog?"bark":"beep").catch(()=>setSoundStatus("Tap Test sound in Chat settings to resume audio."))}
   const [mood,setMood]=useState<KlinieMood>("idle"),[reaction,setReaction]=useState(0),[oil,setOil]=useState<"gems"|"capacity"|"refilled"|null>(null),[checkingOil,setCheckingOil]=useState(false);
   const oilSource=useRef<"chat"|"creation">("chat");const oilRef=useRef<"gems"|"capacity"|"refilled"|null>(null),balanceRef=useRef<number|null>(null);
   const reactMood=useCallback((next:KlinieMood)=>{setMood(next);setReaction(n=>n+1);window.dispatchEvent(new CustomEvent("klin:reaction",{detail:{mood:next}}))},[]);
   const reportOil=useCallback((reason:"gems"|"capacity"|"refilled",source:"chat"|"creation"="chat")=>{if(reason==="gems"&&(privateTest||source==="creation"))return;if(reason==="refilled"&&(oilRef.current!=="capacity"||oilSource.current!==source))return;setOilDismissed(false);oilSource.current=source;oilRef.current=reason;setOil(reason==="refilled"?null:reason);if(reason==="refilled")oilRef.current=null;reactMood(reason==="refilled"?"joy":"tired")},[reactMood,privateTest]);
-  useEffect(()=>{if(mood==="idle")return;const timer=window.setTimeout(()=>{setMood("idle");window.dispatchEvent(new CustomEvent("klin:reaction",{detail:{mood:"idle"}}))},4800);return()=>window.clearTimeout(timer)},[mood,reaction]);
+  useEffect(()=>{if(mood==="idle")return;const timer=window.setTimeout(()=>{setMood("idle");if(!action)window.dispatchEvent(new CustomEvent("klin:reaction",{detail:{mood:"idle"}}))},4800);return()=>window.clearTimeout(timer)},[mood,reaction,action]);
   useEffect(()=>{if(oil!=="refilled")return;const timer=window.setTimeout(()=>{oilRef.current=null;setOil(null)},14000);return()=>window.clearTimeout(timer)},[oil]);
   const [mediaPrices,setMediaPrices]=useState<{shared:boolean;imageShared?:boolean;videoShared?:boolean;imageCost:number;videoCost:number}|null>(null);
   const [mediaApprovals,setMediaApprovals]=useState<Record<string,number>>({});
@@ -277,6 +278,11 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   const bottomRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const drafts=useRef(new Map<string,{text:string;files:ChatAttachment[]}>());
+  const draftKey=(id:string|null)=>id||"new";
+  function saveDraft(){drafts.current.set(draftKey(activeId),{text:input,files:[...attachments]});}
+  function restoreDraft(id:string|null){const d=drafts.current.get(draftKey(id));setInput(d?.text||"");setAttachments(d?.files||[]);setComposerHeight(38);}
+
 
   const loadHistory = useCallback(async (archived = false) => {
     setLoadingHistory(true);
@@ -293,14 +299,16 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     }
   }, [assistantKey]);
 
-  const openConversation = useCallback(async (id: string) => {
+  const openConversation = async (id: string) => {
+    if(sending||uploading||loadingConversation)return;
+    saveDraft();
     setLoadingConversation(true);
     setHistoryError("");
     setNotice("");
     try {
       const result = await api<ConversationResponse>(`/api/conversations/${id}`);
       setActiveId(id);
-      setAttachments([]);
+      restoreDraft(id);
       setAnimatedId(null);touchStartY.current=null;manualUntil.current=0;stickToBottom.current=true;setFollowing(true);setMessages(result.messages ?? []);
       setMobileHistoryOpen(false);
     } catch (error) {
@@ -308,7 +316,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     } finally {
       setLoadingConversation(false);
     }
-  }, []);
+  };
 
   useEffect(() => {
     void loadHistory();
@@ -326,8 +334,8 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   useEffect(()=>{const node=scrollRef.current;if(!node)return;const resize=()=>{if(stickToBottom.current){manualUntil.current=0;followReply();}};const observer=new ResizeObserver(resize);observer.observe(node);const content=node.querySelector(".klin-clean-messages");if(content)observer.observe(content);window.visualViewport?.addEventListener("resize",resize);window.addEventListener("resize",resize);return()=>{observer.disconnect();window.visualViewport?.removeEventListener("resize",resize);window.removeEventListener("resize",resize)}},[followReply,messages.length>0]);
 
   const startConversation = async () => {
-    if (creatingConversation) return;
-    setCreatingConversation(true);
+    if (creatingConversation||uploading||sending) return;
+    saveDraft();setCreatingConversation(true);
     setHistoryError("");
     setNotice("");
     try {
@@ -337,7 +345,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       });
       setConversations((current) => [result.conversation, ...current.filter((item) => item.id !== result.conversation.id)]);
       setActiveId(result.conversation.id);
-      setAnimatedId(null);setAttachments([]);touchStartY.current=null;manualUntil.current=0;stickToBottom.current=true;setFollowing(true);
+      setAnimatedId(null);restoreDraft(result.conversation.id);touchStartY.current=null;manualUntil.current=0;stickToBottom.current=true;setFollowing(true);
       setMessages([]);
       setMobileHistoryOpen(false);
       requestAnimationFrame(() => textareaRef.current?.focus({preventScroll:true}));
@@ -391,7 +399,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     if(companionSoundEnabled()&&!companionSoundReady())void unlockCompanionSound().catch(()=>{});
     event?.preventDefault();
     const content = override?override.text.trim():input.trim() || (attachments.length ? "Please review these attachments." : "");
-    if(!override?.voice&&!attachments.length&&!sending&&(!creationActive||creationPaused)){const n=content.toLowerCase().replace(/[’']/g,"").trim().replace(/[?!.]+$/,"").replace(/^please\s+/,"");const requestedAction=companionAction(content);if(requestedAction){if(!companionEnabled){setNotice("Enable the animated companion in Chat Settings first.");return null}setAction(requestedAction);setActionId(v=>v+1);setInput("");setHistoryError("");setNotice("");textareaRef.current?.blur();playCompanionSound(requestedAction==="walkdog"||requestedAction.startsWith("dog"));return null;}if(/^(?:are (?:u|you) full(?: yet)?|how much (?:oil|power)(?: do (?:u|you) have)?|(?:oil|power) (?:level|status))$/.test(n)){setInput("");setNotice(oilRef.current==="capacity"?oilSource.current==="creation"?"Chat is ready; creation capacity was unavailable. Try the creation again when available.":"Chat was temporarily busy. A successful retry confirms recovery.":oilRef.current==="gems"?"Chat power is empty. Add Gems.":oilRef.current==="refilled"?"Chat is ready.":"Companion power is ready.");return null;}if(/^(?:fill up|refill|refill oil|fill up your oil)$/.test(n)){setInput("");setHistoryError("");if(oilRef.current==="capacity"){setOilDismissed(false);setNotice("Creation capacity must recover before new images can be generated.")}else if(oilRef.current==="gems"){void refreshBalance();setNotice("Checking your available Gems.")}else setNotice("Oil is ready.");return null;}}
+    if(!override?.voice&&!attachments.length&&!sending&&(!creationActive||creationPaused)){const n=content.toLowerCase().replace(/[’']/g,"").trim().replace(/[?!.]+$/,"").replace(/^please\s+/,"");const requestedAction=companionAction(content);if(requestedAction){if(!companionEnabled){setNotice("Enable the animated companion in Chat Settings first.");return null}setAction(requestedAction);setActionId(v=>v+1);window.dispatchEvent(new CustomEvent("klin:reaction",{detail:{mood:requestedAction}}));setInput("");setHistoryError("");setNotice(companionActionLabel(requestedAction));jumpLatest();textareaRef.current?.blur();playCompanionSound(requestedAction==="walkdog"||requestedAction.startsWith("dog"));return null;}if(/^(?:are (?:u|you) full(?: yet)?|how much (?:oil|power)(?: do (?:u|you) have)?|(?:oil|power) (?:level|status))$/.test(n)){setInput("");setNotice(oilRef.current==="capacity"?oilSource.current==="creation"?"Chat is ready; creation capacity was unavailable. Try the creation again when available.":"Chat was temporarily busy. A successful retry confirms recovery.":oilRef.current==="gems"?"Chat power is empty. Add Gems.":oilRef.current==="refilled"?"Chat is ready.":"Companion power is ready.");return null;}if(/^(?:fill up|refill|refill oil|fill up your oil)$/.test(n)){setInput("");setHistoryError("");if(oilRef.current==="capacity"){setOilDismissed(false);setNotice("Creation capacity must recover before new images can be generated.")}else if(oilRef.current==="gems"){void refreshBalance();setNotice("Checking your available Gems.")}else setNotice("Oil is ready.");return null;}}
     // Explicit navigation commands only; do not interpret arbitrary generated replies as actions.
     if(!override?.voice&&!attachments.length&&!sending&&!creationActive){const normalized=content.toLowerCase().replace(/[’']/g,"").trim().replace(/[?!.]+$/,"");const match=normalized.match(/^(?:(?:please )?(?:open|show|take me to|go to|where is|wheres|were is|were|where are) (?:the |my )?)(wallet(?: & payment plans)?|rewards|earn gems|sidebar|menu|shop|marketplace|settings|promotions|promote)$/);if(match){const destinations:Record<string,string>={wallet:"/wallet","wallet & payment plans":"/wallet",rewards:"/rewards","earn gems":"/rewards",sidebar:"sidebar",menu:"sidebar",shop:"/shop",marketplace:"/shop",settings:"/settings",promotions:"/promote",promote:"/promote"};window.dispatchEvent(new CustomEvent("klin:guide",{detail:{target:destinations[match[1]]}}));setInput("");setNotice("Klinie is showing you "+match[1]+".");return null;}}
     if(!avatarLoaded||!avatar){setNotice("Create your free avatar before chatting.");return null;}
@@ -409,7 +417,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     const pending=messages.find(m=>m.role==="user"&&["unconfirmed","failed"].includes(m.status||"")&&m.content===content&&JSON.stringify((m.metadata?.attachments||[]).map(f=>f.id))===JSON.stringify(sentFiles.map(f=>f.id)));
     const optimistic:ChatMessage={id:pending?.id||crypto.randomUUID(),role:"user",content,status:"sending",metadata:{attachments:sentFiles},created_at:pending?.created_at||new Date().toISOString()};
     setMessages(current=>[...current.filter(m=>m.id!==optimistic.id),optimistic]);
-    setInput("");setComposerHeight(24);setAttachments([]);
+    drafts.current.delete(draftKey(activeId));setInput("");setComposerHeight(24);setAttachments([]);
     if(textareaRef.current)textareaRef.current.style.height="24px";
     try {
       if(!conversationId){
@@ -576,7 +584,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   const recentTopics=useChatHistory?conversations.filter(t=>!t.archived_at&&t.id!==activeId&&t.title&&t.title!=="New conversation"&&!/\b(?:password|passcode|secret|api key|token|credit card|bank account|medical|diagnosis|address|phone number)\b|@|\d{7,}/i.test(t.title)).slice(0,3):[];
   const suggestedMessages=recentTopics.length?recentTopics.map(t=>({label:"Continue: "+t.title.slice(0,65),prompt:"Continue our previous conversation titled "+JSON.stringify(t.title.slice(0,120))+". Recap what we discussed and suggest the next step."})):defaultSuggestions;
   const visibleMessages = messages;
-  useEffect(() => { const history = () => setMobileHistoryOpen(true); const fresh = () => { if (!sending && !loadingConversation && !creatingConversation && !uploading) { setActiveId(null); setMessages([]); setInput(""); setAttachments([]); setComposerHeight(24); setNotice(""); setHistoryError(""); setMobileHistoryOpen(false); requestAnimationFrame(() => textareaRef.current?.focus({preventScroll:true})); } }; window.addEventListener("klin:chat:history", history); window.addEventListener("klin:chat:new", fresh); return () => { window.removeEventListener("klin:chat:history", history); window.removeEventListener("klin:chat:new", fresh); }; }, [sending, loadingConversation, creatingConversation, uploading]);
+  useEffect(() => { const history = () => setMobileHistoryOpen(true); const fresh = () => { if (!sending && !loadingConversation && !creatingConversation && !uploading) { saveDraft();setActiveId(null); setMessages([]); restoreDraft(null); setNotice(""); setHistoryError(""); setMobileHistoryOpen(false); requestAnimationFrame(() => textareaRef.current?.focus({preventScroll:true})); } }; window.addEventListener("klin:chat:history", history); window.addEventListener("klin:chat:new", fresh); return () => { window.removeEventListener("klin:chat:history", history); window.removeEventListener("klin:chat:new", fresh); }; }, [sending, loadingConversation, creatingConversation, uploading,activeId,input,attachments]);
 
   return <section className="klin-clean-chat" style={{position:"relative"}}>
     {mobileHistoryOpen && <><button className="klin-clean-history-scrim" aria-label="Close chat history" onClick={()=>setMobileHistoryOpen(false)}/><aside className="klin-clean-history" aria-label="Chat history">
@@ -598,7 +606,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
             {!loadingHistory&&conversations.length>0&&<button onClick={()=>setMobileHistoryOpen(true)}><Archive size={17}/><span>Continue a recent chat</span></button>}
           </div>
         </div>:
-        <div className="klin-clean-messages">{visibleMessages.map(m=><article key={m.uiKey||m.id} className={"klin-clean-message "+(m.role==="user"?"user":"assistant")+(m.status==="sending"?" klin-message-arriving":"")+(m.id===animatedId?" klin-message-arriving":"")}><div>{m.role!=="user"&&<strong>{assistantName}</strong>}{m.role==="assistant"&&m.metadata?.creation_request?.prompt&&["image","video"].includes(m.metadata.creation_request.kind)?null:m.id===animatedId&&m.role==="assistant"?<AnimatedReply text={m.content} onGrow={followReply}/>:<LinkedText text={m.content}/>}{Array.isArray(m.metadata?.attachments)&&<div className="klin-chat-attachments">{m.metadata.attachments.filter(f=>f&&validFileId(f.id)&&typeof f.name==="string").slice(0,5).map(f=>f.mime.startsWith("image/")?<ChatImage key={f.id} file={f} onDownload={()=>void downloadFile(f)}/>:<button key={f.id} type="button" onClick={()=>void downloadFile(f)} className="klin-chat-file-chip"><span>{f.name}</span><small>{(Number(f.size_bytes)/1048576).toFixed(2)} MB · Download</small></button>)}</div>}{m.role==="assistant"&&Array.isArray(m.metadata?.sources)&&m.metadata.sources.length>0&&<details className="klin-chat-sources" open><summary>Sources · Google Search</summary>{m.metadata.sources.filter(s=>safeUrl(s.url)).map((s,i)=><a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{i+1}. {s.title}</a>)}</details>}
+        <div className="klin-clean-messages">{visibleMessages.map(m=><article key={m.uiKey||m.id} className={"klin-clean-message "+(m.role==="user"?"user":"assistant")+(m.status==="sending"?" klin-message-arriving":"")+(m.id===animatedId?" klin-message-arriving":"")}><div>{m.role!=="user"&&<strong>{assistantName}</strong>}{m.role==="assistant"&&m.metadata?.creation_request?.prompt&&["image","video"].includes(m.metadata.creation_request.kind)?null:m.id===animatedId&&m.role==="assistant"?<AnimatedReply text={m.content} onGrow={followReply}/>:<LinkedText text={m.content}/>}{Array.isArray(m.metadata?.attachments)&&<div className="klin-chat-attachments">{m.metadata.attachments.filter(f=>f&&validFileId(f.id)&&typeof f.name==="string").slice(0,5).map(f=>f.mime.startsWith("image/")?<ChatImage key={f.id} file={f} onDownload={()=>void downloadFile(f)}/>:<button key={f.id} type="button" onClick={()=>void downloadFile(f)} className="klin-chat-file-chip"><span>{f.name}</span><small>{(Number(f.size_bytes)/1048576).toFixed(2)} MB · Download</small></button>)}</div>}{m.role==="assistant"&&Array.isArray(m.metadata?.sources)&&m.metadata.sources.length>0&&<details className="klin-chat-sources" open><summary>Sources</summary>{m.metadata.sources.filter(s=>safeUrl(s.url)).map((s,i)=><a key={s.url} href={s.url} target="_blank" rel="noopener noreferrer">{i+1}. {s.title}</a>)}</details>}
 {m.role==="assistant"&&m.metadata?.creation_request&&<ChatCreation key={m.id} request={m.metadata.creation_request} id={m.id} autoCost={mediaApprovals[m.id]} onActivity={onCreationActivity} onOil={reason=>reportOil(reason,"creation")} paused={creationPaused} skipAnimation={Boolean(skippedCreations[m.id])} onAutoStart={()=>setMediaApprovals(current=>{const next={...current};delete next[m.id];return next})} onGrow={followReply} onBalance={()=>void refreshBalance()}/>} {m.role==="assistant"&&m.metadata?.message_draft&&<MessageApproval draft={m.metadata.message_draft}/>} {m.role==="assistant"&&exportKind(m.metadata?.export_type)&&<button className="klin-chat-file-chip" type="button" onClick={()=>exportMessage(m,exportKind(m.metadata?.export_type)!)}><FileText size={19}/> Download {m.metadata?.export_type?.toUpperCase()}</button>}
 <div className="klin-clean-message-meta"><small>{m.status==="sending"?"Sending…":m.status==="unconfirmed"?"Not confirmed · retry":m.status==="failed"?"Not saved":formatTime(m.created_at)}</small>{m.role==="assistant"&&<button onClick={()=>void speakMessage(m)} disabled={Boolean(speakingId)} aria-label="Read response aloud"><Volume2 size={15}/>{speakingId===m.id?"Playing…":"Listen"}</button>}{m.role==="assistant"&&<><button disabled={sending||actionBusy} aria-label="Like response" aria-pressed={m.metadata?.feedback==="like"} onClick={()=>void messageAction(m,"feedback",m.metadata?.feedback==="like"?null:"like")}><ThumbsUp size={15}/></button><button disabled={sending||actionBusy} aria-label="Dislike response" aria-pressed={m.metadata?.feedback==="dislike"} onClick={()=>void messageAction(m,"feedback",m.metadata?.feedback==="dislike"?null:"dislike")}><ThumbsDown size={15}/></button></>}{m.status==="unconfirmed"&&m.role==="user"&&<button type="button" disabled={sending||composerLocked} onClick={()=>void sendMessage(undefined,{text:m.content,files:m.metadata?.attachments??[]})}><RefreshCw size={14}/> Retry message</button>}{m.status!=="sending"&&<button aria-label="Message actions" onClick={()=>setMessageMenu(messageMenu===m.id?null:m.id)}><MoreHorizontal size={18}/></button>}</div>{messageMenu===m.id&&<div className="klin-message-actions">{m.role==="user"&&<><button disabled={sending} onClick={()=>{setMessageMenu(null);onInputChange(m.content);setAttachments(m.metadata?.attachments??[]);requestAnimationFrame(()=>textareaRef.current?.focus({preventScroll:true}))}}><Pencil size={14}/> Edit &amp; resend</button><button disabled={sending} onClick={()=>{setMessageMenu(null);void sendMessage(undefined,{text:m.content,files:m.metadata?.attachments??[]})}}><RefreshCw size={14}/> Resend</button></>}{m.role==="assistant"&&<><button onClick={()=>exportMessage(m,"pdf")}><FileText size={14}/> Download PDF</button><button onClick={()=>exportMessage(m,"txt")}>Download text</button><button onClick={()=>exportMessage(m,"md")}>Download Markdown</button></>}<button disabled={sending||actionBusy} onClick={()=>void messageAction(m,"delete")}><Trash2 size={14}/> Delete</button></div>}</div></article>)}{stage&&<div className="klin-chat-progress" role="status" aria-live="polite"><div className="klin-chat-progress-dots" aria-hidden="true"><i/><i/><i/></div><span>{stage==="sending"?"Sending message…":stage==="reading"?"Reading message…":stage==="searching"?"Searching the web…":stage==="youtube"?"Finding YouTube videos…":stage==="researching"?"Researching sources…":"Answering your question…"}</span></div>}<div ref={bottomRef}/></div>}
     </div>

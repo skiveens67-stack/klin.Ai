@@ -39,7 +39,7 @@ export async function testSyntheticChat(browser,{testerId,email,password,dir},en
   for(let turn=0;turn<2;turn++){
    const before=await page.locator("article.klin-clean-message.assistant").count();
    await composer.fill(turn===0?"What is the current time?":"What is the current date?");
-   const next=page.waitForResponse(r=>r.request().method()==="POST"&&/^\\/api\\/conversations\\/[^/]+\\/messages$/.test(new URL(r.url()).pathname),{timeout:30000});
+   const next=page.waitForResponse(r=>r.request().method()==="POST"&&new URL(r.url()).pathname.split("/").filter(Boolean).length===4&&new URL(r.url()).pathname.startsWith("/api/conversations/")&&new URL(r.url()).pathname.endsWith("/messages"),{timeout:30000});
    await page.getByRole("button",{name:"Send message",exact:true}).click();
    if(!(await next).ok())throw Error("Follow-up chat failed");
    await page.waitForFunction(n=>document.querySelectorAll("article.klin-clean-message.assistant").length>n,before,{timeout:30000});
@@ -51,7 +51,17 @@ export async function testSyntheticChat(browser,{testerId,email,password,dir},en
   await page.getByRole("button",{name:"Remove emoji 1"}).waitFor({state:"visible"});
   if(await composer.inputValue()!=="")throw Error("Raw emoji shortcode visible");
   await page.getByRole("button",{name:"Remove emoji 1"}).click();
-  result.emojiComposerPassed=true;result.status="passed";
+  result.emojiComposerPassed=true;
+  await page.setViewportSize({width:390,height:844});
+  await composer.fill("Wlak ur dog");
+  await page.getByRole("button",{name:"Send message",exact:true}).click();
+  await page.locator(".klin-companion-dock[data-pose=walkdog]").waitFor({state:"visible",timeout:10000});
+  await page.locator(".klin-dock-leash").waitFor({state:"visible",timeout:10000});
+  result.companionWalkCommand=true;
+  await composer.fill("Dog bark");
+  await page.getByRole("button",{name:"Send message",exact:true}).click();
+  await page.locator(".klin-companion-dock[data-pose=dogbark]").waitFor({state:"visible",timeout:10000});
+  result.dogExpressionCommand=true;result.status="passed";
   await page.screenshot({path:folder+"/chat.png"});
  }catch{result.reason="Local UI login, agreement, credit or actual chat reply did not complete.";}
  finally{if(auth)await auth.close().catch(()=>{});if(context){try{await context.close();if(video){await video.saveAs(folder+"/chat.webm");result.recordingComplete=(await stat(folder+"/chat.webm")).size>0;}}catch{}}
