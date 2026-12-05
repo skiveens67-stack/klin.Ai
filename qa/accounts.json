@@ -1,0 +1,302 @@
+[
+  {
+    "id": "qa-01",
+    "feature": "Signup",
+    "path": "/login",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-02",
+    "feature": "Sign in",
+    "path": "/login",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-03",
+    "feature": "Email verification",
+    "path": "/login",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-04",
+    "feature": "Password recovery",
+    "path": "/login",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-05",
+    "feature": "Passkeys",
+    "path": "/settings",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-06",
+    "feature": "Session persistence",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-07",
+    "feature": "Profile editing",
+    "path": "/settings",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-08",
+    "feature": "Account security",
+    "path": "/account",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-09",
+    "feature": "Privacy controls",
+    "path": "/settings",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-10",
+    "feature": "Terms gate",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-11",
+    "feature": "Chat text",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-12",
+    "feature": "Chat history",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-13",
+    "feature": "Message retry",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-14",
+    "feature": "Attachments",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-15",
+    "feature": "Mobile keyboard",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-16",
+    "feature": "Chat scrolling",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-17",
+    "feature": "Voice call",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-18",
+    "feature": "Read aloud",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-19",
+    "feature": "Emoji rendering",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-20",
+    "feature": "Companion sounds",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-21",
+    "feature": "Robot movement",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-22",
+    "feature": "Dog behavior",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-23",
+    "feature": "Image generation",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-24",
+    "feature": "Image reuse",
+    "path": "/art-library",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-25",
+    "feature": "Drawing animation",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-26",
+    "feature": "Video generation",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-27",
+    "feature": "Creation cancellation",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-28",
+    "feature": "Gems balance",
+    "path": "/wallet",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-29",
+    "feature": "Rewards",
+    "path": "/rewards",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-30",
+    "feature": "Wallet",
+    "path": "/wallet",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-31",
+    "feature": "Plan pricing",
+    "path": "/wallet",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-32",
+    "feature": "Checkout sandbox",
+    "path": "/wallet",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-33",
+    "feature": "Escrow sandbox",
+    "path": "/shop",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-34",
+    "feature": "Marketplace",
+    "path": "/shop",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-35",
+    "feature": "Business builder",
+    "path": "/builder?type=business",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-36",
+    "feature": "Work workspace",
+    "path": "/work",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-37",
+    "feature": "Job search",
+    "path": "/workforce?tab=find",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-38",
+    "feature": "Hiring",
+    "path": "/workforce?tab=hire",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-39",
+    "feature": "Creator Group",
+    "path": "/social",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-40",
+    "feature": "Family Hub",
+    "path": "/social",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-41",
+    "feature": "Klin TV",
+    "path": "/tv",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-42",
+    "feature": "Social",
+    "path": "/social",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-43",
+    "feature": "Avatar shop",
+    "path": "/avatar-shop",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-44",
+    "feature": "Avatar wardrobe",
+    "path": "/avatar-shop",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-45",
+    "feature": "Playground",
+    "path": "/games",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-46",
+    "feature": "Ads studio",
+    "path": "/ads",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-47",
+    "feature": "Notifications",
+    "path": "/notifications",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-48",
+    "feature": "Navigation",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-49",
+    "feature": "Accessibility",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  },
+  {
+    "id": "qa-50",
+    "feature": "Mobile performance",
+    "path": "/chat",
+    "scope": "smoke; feature-specific functional checks pending"
+  }
+]
