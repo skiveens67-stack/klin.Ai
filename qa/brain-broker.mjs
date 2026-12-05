@@ -1,7 +1,7 @@
 // Dedicated QA-only gateway process. Never expose this server outside loopback.
 import {createServer} from "node:http";
 import {timingSafeEqual} from "node:crypto";
-import {validateRepair} from "./repair-policy.mjs";
+import {validateRepair,proposalDigest} from "./repair-policy.mjs";
 const env=process.env,token=env.KLIN_QA_BROKER_TOKEN,key=env.KLIN_QA_GATEWAY_KEY,reviewKey=env.KLIN_QA_REVIEW_GATEWAY_KEY;
 if(env.KLIN_QA_LOCAL_ONLY!=="YES"||env.KLIN_QA_AI_ENABLED!=="YES"||env.KLIN_QA_APP_URL!=="http://127.0.0.1:3000"||env.NEXT_PUBLIC_SUPABASE_URL!=="http://127.0.0.1:54321"||!token||token.length<32||!key||!reviewKey||key===reviewKey)throw Error("Dedicated QA keys, independent reviewer key, local environment and broker token required.");
 const models={general:env.KLIN_QA_GENERAL_MODEL,coding:env.KLIN_QA_CODING_MODEL,analysis:env.KLIN_QA_ANALYSIS_MODEL,complex:env.KLIN_QA_COMPLEX_MODEL,gemini:env.KLIN_QA_GEMINI_MODEL,review:env.KLIN_QA_REVIEW_MODEL};
@@ -30,8 +30,9 @@ createServer(async(req,res)=>{
   const data=JSON.parse(Buffer.concat(chunks).toString());
   if(req.url==="/gpt-review"){
    const proposal=validateRepair(data.proposal);
-   if(!proposal||!/^\w{64}$/.test(data.digest))return send(res,400,{error:"Invalid proposal"});
-   const result=await invoke(models.review,reviewKey,"Review the exact cosmetic proposal independently. Approve only safe, narrow changes likely to address the observed mobile layout issue. Return decision approve or reject, digest and reason.",{proposal,digest:data.digest});
+   const e=data.evidence;
+   if(!proposal||proposalDigest(proposal)!==data.digest||e?.improved!==true||![e.baseline?.width,e.after?.width,e.after?.viewport].every(Number.isFinite)||e.after.width>=e.baseline.width||e.after.width>e.after.viewport+4)return send(res,400,{error:"Invalid proposal or missing successful replay"});
+   const result=await invoke(models.review,reviewKey,"Review the exact cosmetic proposal independently. Approve only safe, narrow changes demonstrated by the independent before/after browser replay. Return decision approve or reject, digest and reason.",{proposal,digest:data.digest,evidence:{baselineWidth:e.baseline.width,afterWidth:e.after.width,viewport:e.after.viewport,scope:"isolated browser replay"}});
    return send(res,200,result);
   }
   const profile=Object.hasOwn(models,data.profile)&&!["review","gemini"].includes(data.profile)?data.profile:"complex";
