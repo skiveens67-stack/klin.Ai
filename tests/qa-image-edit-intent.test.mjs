@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {imageEditPrompt} from "../lib/klin-creation-intent.ts";
+test("source-dependent image editing intent",()=>{assert.equal(imageEditPrompt("Turn it blue"),"Turn it blue");assert.equal(imageEditPrompt("Change the dragon to blue"),"Change the dragon to blue");assert.equal(imageEditPrompt("What is blue?"),null);assert.equal(imageEditPrompt("Make a website"),null);});

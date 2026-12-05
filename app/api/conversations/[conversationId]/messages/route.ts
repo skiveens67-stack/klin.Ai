@@ -1,6 +1,6 @@
 import {isPreviewOwner} from "@/lib/klin-preview-owner";
 import {relevantOldChats} from "@/lib/klin-old-chat-context";
-import {creationIntent,creationLabel,type CreationRequest} from "@/lib/klin-creation-intent";
+import {creationIntent,creationLabel,imageEditPrompt,type CreationRequest} from "@/lib/klin-creation-intent";
 import {refreshPlanGems} from "@/lib/klin-plan-gems";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -107,12 +107,18 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     // Creation requests are routed locally before the text model. No generation or build spend without separate confirmation.
     const latest=priorMessages?.[0];
     const previousCreation=latest?.role==="assistant"?latest.metadata?.creation_request as CreationRequest|undefined:undefined;
-    const creation=!attached.length&&!messageDraft&&!accountSection?creationIntent(cleanContent,previousCreation):null;
+    let creation=!attached.length&&!messageDraft&&!accountSection?creationIntent(cleanContent,previousCreation):null;
     // Creation progress is read from the authenticated user's real jobs, not inferred by the text model.
     const recentMedia=(priorMessages??[]).find(m=>{
       const r=m.metadata?.creation_request as CreationRequest|undefined;
       return m.role==="assistant"&&r?.prompt&&(r.kind==="image"||r.kind==="video");
     });
+    if(!attached.length&&!messageDraft&&!accountSection&&!creation){
+      const edit=imageEditPrompt(cleanContent);
+      if(edit){const priorImage=(priorMessages??[]).find(m=>m.role==="assistant"&&m.metadata?.creation_request?.kind==="image");
+        if(priorImage){const {data:original}=await admin.from("klin_media_generations").select("id").eq("user_id",user.id).eq("kind","image").eq("state","ready").eq("id",priorImage.id).maybeSingle();
+          if(original)creation={kind:"image",prompt:edit,sourceImageId:original.id};}}
+    }
     const statusQuery=cleanContent.replace(/[’']/g,"").trim();
     const statusWords=/\b(progress|progres|progre[ds]{1,2}|status|statu[ds]|ready|finished|finish|done|complete[ds]?|completed|still (?:making|generating|creating|working)|how (?:much longer|long)|when will|where (?:is|s)|did (?:it|you) (?:make|create|finish|generate)|is it (?:ready|done|finished))\b/i;
     const mediaWords=/\b(image|images|picture|pic|photo|video|animation|animations|creation|generating|generation|drawing|painting)\b/i;

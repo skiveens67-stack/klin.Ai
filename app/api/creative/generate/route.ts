@@ -1,4 +1,4 @@
-import {cloudflareImageConfig,canFallbackImage,generateCloudflareImage} from "@/lib/cloudflare-image";
+import {imageConfig,routeImage,validImageBytes} from "@/lib/image-providers";
 import {isPreviewOwner} from "@/lib/klin-preview-owner";
 import {acceptedPreviewTerms} from "@/lib/klin-preview-acceptance";
 import {refreshPlanGems} from "@/lib/klin-plan-gems";
@@ -13,13 +13,14 @@ const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"
 const bucket="klin-generated-media";
 const path=(user:string,id:string)=>user+"/"+id;
 const shared=()=>process.env.KLIN_SHARED_MEDIA_ENABLED==="true"&&!!process.env.GEMINI_API_KEY;
+const imageShared=()=>{const c=imageConfig();return !!(c.openai||c.gemini||c.canva||c.cloudflare)};
 
 // Temporary preview-only test route. Authorization uses the verified auth user ID,
 // never a browser-provided email or editable profile attribute.
 const testImageAccount=isPreviewOwner;
 // Preview owner retains the existing bounded allowance; fallback is opt-in and uses the same reservation.
 
-export async function GET(request:Request){try{const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();if(!user)return reply({error:"Sign in required."},401);const db=createSupabaseAdminClient();const id=new URL(request.url).searchParams.get("id");if(id&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return reply({error:"Invalid media id."},400);let query=db.from("klin_media_generations").select("id,kind,state,cost,mime,created_at").eq("user_id",user.id);if(id)query=query.eq("id",id);const {data,error}=await query.order("created_at",{ascending:false}).limit(id?1:30);if(error)throw Error();const {data:subs,error:se}=await db.from("subscriptions").select("plan_code,status,current_period_end").eq("user_id",user.id);if(se)throw Error();const paid=(subs??[]).some(s=>s.plan_code!=="free"&&["active","trialing"].includes(s.status)&&(!s.current_period_end||Date.parse(s.current_period_end)>Date.now()));const jobs=await Promise.all((data??[]).map(async j=>{if(j.state!=="ready")return j;const {data:signed}=await db.storage.from(bucket).createSignedUrl(path(user.id,j.id),900);return {...j,url:signed?.signedUrl??null}}));const {data:allowance,error:limitError}=await db.rpc("klin_media_user_allowance",{p_user:user.id});if(limitError||!allowance||!Number.isInteger(allowance.images)||!Number.isInteger(allowance.videos))throw Error("Media allowance unavailable");return reply({jobs,shared:shared(),imageProvider:cloudflareImageConfig()?"gemini + cloudflare fallback":"gemini",paid,imageCost:paid?8:10,videoCost:paid?25:30,imageLimit:allowance.images,videoLimit:allowance.videos,sharedImageLimit:testImageAccount(user)?25:20,sharedVideoLimit:5});}catch{return reply({error:"Media service unavailable."},503)}}
+export async function GET(request:Request){try{const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();if(!user)return reply({error:"Sign in required."},401);const db=createSupabaseAdminClient();const id=new URL(request.url).searchParams.get("id");if(id&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return reply({error:"Invalid media id."},400);let query=db.from("klin_media_generations").select("id,kind,state,cost,mime,created_at").eq("user_id",user.id);if(id)query=query.eq("id",id);const {data,error}=await query.order("created_at",{ascending:false}).limit(id?1:30);if(error)throw Error();const {data:subs,error:se}=await db.from("subscriptions").select("plan_code,status,current_period_end").eq("user_id",user.id);if(se)throw Error();const paid=(subs??[]).some(s=>s.plan_code!=="free"&&["active","trialing"].includes(s.status)&&(!s.current_period_end||Date.parse(s.current_period_end)>Date.now()));const jobs=await Promise.all((data??[]).map(async j=>{if(j.state!=="ready")return j;const {data:signed}=await db.storage.from(bucket).createSignedUrl(path(user.id,j.id),900);return {...j,url:signed?.signedUrl??null}}));const {data:allowance,error:limitError}=await db.rpc("klin_media_user_allowance",{p_user:user.id});if(limitError||!allowance||!Number.isInteger(allowance.images)||!Number.isInteger(allowance.videos))throw Error("Media allowance unavailable");return reply({jobs,shared:shared()||imageShared(),imageShared:imageShared(),videoShared:shared(),imageProvider:[imageConfig().openai?"openai":null,imageConfig().gemini?"gemini":null,imageConfig().canva?"canva":null,imageConfig().cloudflare?"cloudflare":null].filter(Boolean).join(" + "),paid,imageCost:paid?8:10,videoCost:paid?25:30,imageLimit:allowance.images,videoLimit:allowance.videos,sharedImageLimit:testImageAccount(user)?25:20,sharedVideoLimit:5});}catch{return reply({error:"Media service unavailable."},503)}}
 type Part={type?:string;data?:string;mime_type?:string;uri?:string};
 export async function POST(request:Request){
  if(!hasTrustedOrigin(request))return reply({error:"Untrusted origin."},403);
@@ -30,8 +31,17 @@ export async function POST(request:Request){
  const p=await readLimitedJson(request,16000);if(!p.ok)return reply({error:p.error},p.status);const b=p.value as Record<string,unknown>|null;
  if(!b||typeof b.prompt!=="string"||b.prompt.trim().length<1||b.prompt.length>3000||!["image","video"].includes(String(b.kind))||typeof b.id!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.id)||typeof b.own!=="boolean"||b.confirmed!==true)return reply({error:"Describe your media and confirm its Gem cost."},400);
  const kind=b.kind as "image"|"video";const own=b.own;const useTestImage=kind==="image"&&!own&&testImageAccount(user);const key=own?request.headers.get("x-gemini-api-key")?.trim():shared()?process.env.GEMINI_API_KEY?.trim():undefined;
- if(!key||key.length<20||key.length>256||/\s/.test(key)){console.warn("Klin media credentials unavailable",{kind,testImage:useTestImage});return reply({error:"Image or video creation is unavailable right now."},503);}
+ if((own||kind==="video")&&(!key||key.length<20||key.length>256||/\s/.test(key))||(!own&&kind==="image"&&!imageShared())){console.warn("Klin media credentials unavailable",{kind,testImage:useTestImage});return reply({error:"Image or video creation is unavailable right now."},503);}
  db=createSupabaseAdminClient();userId=user.id;
+ const sourceId=b.source_image_id;let source:{bytes:Buffer;mime:"image/png"|"image/jpeg";canvaUrl?:string}|undefined;
+ if(sourceId!==undefined){if(kind!=="image"||typeof sourceId!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sourceId)||sourceId===b.id)return reply({error:"Choose a previous image to edit."},400);
+ const original=await db.from("klin_media_generations").select("id,mime,size_bytes").eq("user_id",user.id).eq("kind","image").eq("state","ready").eq("id",sourceId).maybeSingle();
+ if(original.error||!original.data||!["image/png","image/jpeg"].includes(original.data.mime)||!original.data.size_bytes||original.data.size_bytes>10000000)return reply({error:"Original image unavailable for editing."},404);
+ const blob=await db.storage.from(bucket).download(path(user.id,sourceId));if(blob.error||!blob.data||blob.data.size>10000000)return reply({error:"Original image unavailable."},503);
+ const bytes=Buffer.from(await blob.data.arrayBuffer());if(!validImageBytes(bytes))return reply({error:"Original image is invalid."},400);
+ source={bytes,mime:original.data.mime as "image/png"|"image/jpeg"};
+ if(!own&&imageConfig().canva&&b.allow_canva_source===true){const signed=await db.storage.from(bucket).createSignedUrl(path(user.id,sourceId),180);if(signed.data?.signedUrl)source.canvaUrl=signed.data.signedUrl;}
+ }
  const grant=await refreshPlanGems(user);if(grant.error)return reply({error:"Could not refresh Gems."},503);
  if(b.expected_cost!==undefined){const {data:subs,error:se}=await db.from("subscriptions").select("plan_code,status,current_period_end").eq("user_id",user.id);if(se)return reply({error:"Unable to verify price."},503);const paid=(subs??[]).some(s=>s.plan_code!=="free"&&["active","trialing"].includes(s.status)&&(!s.current_period_end||Date.parse(s.current_period_end)>Date.now()));const expected=own?(kind==="image"?3:5):kind==="image"?(paid?8:10):(paid?25:30);if(b.expected_cost!==expected)return reply({error:"Gem price changed. Review the updated price and try again."},409);}
  const {data:cost,error}=await db.rpc(useTestImage?"klin_reserve_preview_image":"klin_reserve_media",{p_user:user.id,p_id:b.id,p_kind:kind,p_own:own});if(error){const m=error.message??"";
@@ -43,27 +53,19 @@ export async function POST(request:Request){
  }
  id=b.id;
  if(b.expected_cost!==undefined&&cost!==b.expected_cost)return reply({error:"Gem price changed. Reserved Gems will be refunded."},409);
- const model=kind==="image"?"gemini-3.1-flash-image":"gemini-omni-1.2-flash";
- // Image-only models interpret every word of the prompt as visual content. Never include internal policy text, branding, or chat instructions in an artwork prompt. Native provider moderation remains enabled; the secondary image route also explicitly enables its safety checker.
  const artworkPrompt=b.prompt.trim();
- const safePrompt=kind==="image"?artworkPrompt:KLIN_V7_SAFETY_POLICY+"\nGenerate only lawful, non-abusive original media. Do not create sexual imagery of minors, non-consensual intimate imagery, deceptive impersonation, or targeted harassment.\nUser request:\n"+artworkPrompt;
- const format=kind==="image"?{type:"image",mime_type:"image/png",image_size:"1K",aspect_ratio:"1:1"}:{type:"video",duration:"3s",resolution:"360p",aspect_ratio:"16:9"};
- let provider="gemini",fallbackImage:string|null=null;
- const response=await fetch(kind==="image"?"https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent":"https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key,...(kind==="video"?{"Api-Revision":"2026-05-20"}:{})},body:JSON.stringify(kind==="image"?{contents:[{role:"user",parts:[{text:artworkPrompt}]}],generationConfig:{responseModalities:["IMAGE"],imageConfig:{aspectRatio:"1:1",imageSize:"1K"}}}:{model,input:[{type:"text",text:safePrompt}],response_format:format,store:false}),signal:AbortSignal.timeout(kind==="video"?240000:150000),cache:"no-store"});
- console.info("Klin Gemini media response",{kind,model,status:response.status});
-
- const cf=cloudflareImageConfig();
- if(cf&&canFallbackImage({kind,own,status:response.status,prompt:artworkPrompt})){
-  try{fallbackImage=await generateCloudflareImage(artworkPrompt,cf);if(fallbackImage)provider="cloudflare";}catch{console.warn("Klin image fallback unavailable");}
+ let provider="gemini",part:Part|undefined;
+ if(kind==="image"){
+ const outcome=await routeImage({prompt:artworkPrompt,source,id:b.id,ownKey:own?key:undefined});
+ if(outcome.status!=="ready")return reply({reason:outcome.status==="capacity"?"capacity":"provider",error:outcome.status==="capacity"?"Image providers are temporarily at capacity. Reserved Gems will be refunded; your original image is safe.":outcome.status==="blocked"?"This image request could not be accepted by the provider. Reserved Gems will be refunded.":"No completed image was returned. Reserved Gems will be refunded; check your creation history."},outcome.status==="capacity"?429:502);
+ provider=outcome.output.provider;part={data:outcome.output.data};
+ }else{
+ const safePrompt=KLIN_V7_SAFETY_POLICY+"\nGenerate only lawful, non-abusive original media. Do not create sexual imagery of minors, non-consensual intimate imagery, deceptive impersonation, or targeted harassment.\nUser request:\n"+artworkPrompt;
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key!,"Api-Revision":"2026-05-20"},body:JSON.stringify({model:"gemini-omni-1.2-flash",input:[{type:"text",text:safePrompt}],response_format:{type:"video",duration:"3s",resolution:"360p",aspect_ratio:"16:9"},store:false}),signal:AbortSignal.timeout(240000),cache:"no-store"});
+ if(!response.ok)return reply({reason:response.status===429?"capacity":"provider",error:"Video provider is temporarily unavailable. Reserved Gems will be refunded."},response.status===429?429:502);
+ const result=await response.json() as {output_video?:Part;steps?:{type?:string;content?:Part[]}[]};
+ part=result.output_video??result.steps?.filter(s=>s.type==="model_output").flatMap(s=>s.content??[]).find(s=>s.type==="video"&&s.data);
  }
- if(!response.ok&&!fallbackImage){
-  let code="unknown";try{const errorBody=await response.json() as {error?:{status?:string;code?:string|number}};const value=errorBody.error?.status??errorBody.error?.code;if(typeof value==="string"&&/^[A-Za-z0-9_-]{1,64}$/.test(value))code=value}catch{}
-  console.warn("Klin media generation rejected",{kind,status:response.status,code,provider:"gemini"});
-  return reply({reason:response.status===429?"capacity":"provider",error:response.status===429?"Gemini has reached its request or usage limit. Your reserved Gems will be refunded.": "Gemini could not complete this creation. Your reserved Gems will be refunded."},response.status===429?429:502);
- }
- const result=(fallbackImage?{}:await response.json()) as {data?:{b64_json?:string}[];output_image?:Part;output_video?:Part;steps?:{type?:string;content?:Part[]}[];candidates?:{content?:{parts?:{inlineData?:{data?:string;mimeType?:string};thought?:boolean}[]};finishReason?:string}[]};
- const inline=kind==="image"?result.candidates?.flatMap(c=>c.content?.parts??[]).find(p=>!p.thought&&p.inlineData?.mimeType?.startsWith("image/")&&p.inlineData.data)?.inlineData:undefined;
- const part=fallbackImage?{data:fallbackImage,mime_type:"image/jpeg"}:kind==="image"?(inline?{data:inline.data,mime_type:inline.mimeType}:undefined):result.output_video??result.steps?.filter(s=>s.type==="model_output").flatMap(s=>s.content??[]).find(s=>s.type==="video"&&s.data);
  if(!part?.data||part.data.length>34000000){console.warn("Klin media response missing usable output",{kind});return reply({error:"Creation did not return a usable result. Please try again."},502);}
  const bytes=Buffer.from(part.data,"base64");if(bytes.length>25000000||bytes.length<12)return reply({error:"Media size unsupported."},502);
  const png=bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));const jpeg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;const mp4=bytes.subarray(4,8).toString("ascii")==="ftyp";

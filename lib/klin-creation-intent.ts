@@ -1,5 +1,5 @@
 export type CreationKind="image"|"video"|"website"|"mobile_app"|"game"|"business"|"video_app";
-export type CreationRequest={kind:CreationKind;prompt:string};
+export type CreationRequest={kind:CreationKind;prompt:string;sourceImageId?:string};
 
 // Correct only a small, explicit set of common command typos. Never rewrite the subject,
 // names, code, quoted text or original message stored in history.
@@ -24,3 +24,6 @@ export function creationIntent(text:string,previous?:CreationRequest):CreationRe
  return {kind,prompt};
 }
 export function creationLabel(kind:CreationKind){return ({image:"image",video:"video",website:"website",mobile_app:"app",game:"game",business:"business",video_app:"video app"})[kind]}
+
+/** Narrow image-edit followups. Server must resolve the original from owned chat history. */
+export function imageEditPrompt(text:string){const t=text.trim();return t.length<=3000&&/^(?:please\s+)?(?:make|turn|change|recolor|edit|modify|adjust|remove|add|replace)\b/i.test(t)&&(/\b(?:it|its|that|this|the (?:image|picture|photo|dragon|background|color|colour))\b/i.test(t)||/^(?:please\s+)?(?:recolor|edit)\b/i.test(t))?t:null;}
