@@ -1,0 +1,14 @@
+# Klin QA Lab
+
+This is a **local-only, synthetic** smoke test harness, not a production load test or autonomous repair bot. There are exactly 50 assigned QA roles in accounts.json. Each run creates a fresh local auth identity with a random 256-bit password, signs in, navigates to its assigned page on a phone-size browser, records a video/screenshot and checks HTTP response, unexpected login redirects, browser exceptions and horizontal overflow. It deletes the temporary identity afterwards. A smoke pass does not prove that the assigned feature works. The full interaction assertions for each role are still to be implemented.
+
+## Run requirements
+
+- Run a separate local database with the project's reviewed migrations and local app on 127.0.0.1:3000. The app and runner must use the same **local-only** credentials. Do not put real user data, production secrets, payment API keys, mail keys or paid AI keys into this environment. Use provider mocks and sandbox fixtures for payment/voice/media.
+- Install Playwright in the QA environment and its Chromium browser. Run npm ci for Klin's pinned dependencies.
+- Set KLIN_QA_LOCAL_ONLY=YES, KLIN_QA_APP_URL=http://127.0.0.1:3000, NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321, and local publishable/anon and service-role keys in the local process environment. Never commit the keys.
+- Execute node qa/run-local.mjs.
+- Outputs: qa-artifacts/<run-id>/report.json, per-role synthetic screenshots and videos. Do not commit raw recordings, passwords, cookies or private data. Review sanitized reports before sharing.
+- Share the sanitized JSON summary in a GitHub issue titled Klin QA report with the build SHA. An automated ChatGPT review can inspect the summary and CI failures; a human must approve release or sensitive changes. No automatic production changes, account privilege grants, live financial transactions, or unbounded fix/retry loops.
+
+The roles are stable; each run provisions disposable accounts rather than leaving 50 permanent identities active. No accounts are provisioned merely by committing this script. The QA environment, browser runner and artifact upload are not yet configured in CI.
