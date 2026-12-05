@@ -1,5 +1,6 @@
 import {isPreviewOwner} from "@/lib/klin-preview-owner";
 import {relevantOldChats} from "@/lib/klin-old-chat-context";
+import {exactSharedMatch} from "@/lib/shared-art-reuse";
 import {creationIntent,creationLabel,imageEditPrompt,type CreationRequest} from "@/lib/klin-creation-intent";
 import {refreshPlanGems} from "@/lib/klin-plan-gems";
 import { NextResponse } from "next/server";
@@ -116,8 +117,10 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     if(!attached.length&&!messageDraft&&!accountSection&&!creation){
       const edit=imageEditPrompt(cleanContent);
       if(edit){const priorImage=(priorMessages??[]).find(m=>m.role==="assistant"&&m.metadata?.creation_request?.kind==="image");
-        if(priorImage){const {data:original}=await admin.from("klin_media_generations").select("id").eq("user_id",user.id).eq("kind","image").eq("state","ready").eq("id",priorImage.id).maybeSingle();
-          if(original)creation={kind:"image",prompt:edit,sourceImageId:original.id};}}
+        if(priorImage){const sharedId=priorImage.metadata?.creation_request?.sharedArtId;
+          if(typeof sharedId==="string"){const {data:approved}=await admin.from("klin_shared_art").select("id").eq("id",sharedId).is("revoked_at",null).maybeSingle();if(approved)creation={kind:"image",prompt:edit,sharedSourceId:approved.id};}
+          if(!creation){const {data:original}=await admin.from("klin_media_generations").select("id").eq("user_id",user.id).eq("kind","image").eq("state","ready").eq("id",priorImage.id).maybeSingle();
+          if(original)creation={kind:"image",prompt:edit,sourceImageId:original.id};}}}
     }
     const statusQuery=cleanContent.replace(/[’']/g,"").trim();
     const statusWords=/\b(progress|progres|progre[ds]{1,2}|status|statu[ds]|ready|finished|finish|done|complete[ds]?|completed|still (?:making|generating|creating|working)|how (?:much longer|long)|when will|where (?:is|s)|did (?:it|you) (?:make|create|finish|generate)|is it (?:ready|done|finished))\b/i;
@@ -142,11 +145,12 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
       if(error||!saved)throw Error("Unable to save creation status");
       completed=true;return NextResponse.json({message,assistant:{status:"complete",message:saved}},{status:201,headers:{"Cache-Control":"no-store"}});
     }
+    if(creation?.kind==="image"&&creation.prompt&&!creation.sourceImageId&&!creation.sharedSourceId&&!/\b(?:new|unique|original|another|different|custom|private)\b/i.test(cleanContent)){try{const {data,error}=await admin.from("klin_shared_art").select("id,title").is("revoked_at",null).order("reviewed_at",{ascending:false}).limit(100);if(!error){const id=exactSharedMatch(creation.prompt,data??[]);if(id)creation={...creation,sharedArtId:id};}}catch{/* unavailable library never blocks ordinary generation */}}
     if(creation){
       progress?.("answering");
       const label=creationLabel(creation.kind);
       const isMedia=creation.kind==="image"||creation.kind==="video";
-      const response=!creation.prompt?isMedia?"What would you like me to create?":"Describe the "+label+" you want me to build.":isMedia?"Your "+label+" request is ready.":"I can estimate and prepare your "+label+" project here. The automated build runtime is not available yet; a quote does not mean a working project has been built.";
+      const response=creation.sharedArtId?"I found an approved reusable image in Klin’s shared library. No image-provider request or image-generation Gem charge is needed.":!creation.prompt?isMedia?"What would you like me to create?":"Describe the "+label+" you want me to build.":isMedia?"Your "+label+" request is ready.":"I can estimate and prepare your "+label+" project here. The automated build runtime is not available yet; a quote does not mean a working project has been built.";
       const {data:saved,error}=await createSupabaseAdminClient().from("messages").insert({conversation_id:conversationId,user_id:user.id,role:"assistant",content:response,status:"complete",provider:"klin-creation",metadata:{creation_request:creation,account_lookup:true}}).select("id,conversation_id,role,content,status,created_at,metadata").single();
       if(error||!saved)throw Error("Unable to save creation request");
       completed=true;return NextResponse.json({message,assistant:{status:"complete",message:saved}},{status:201,headers:{"Cache-Control":"no-store"}});

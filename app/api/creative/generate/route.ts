@@ -37,14 +37,16 @@ export async function POST(request:Request){
  const kind=b.kind as "image"|"video";const own=b.own;const useTestImage=kind==="image"&&!own&&testImageAccount(user);const key=own?request.headers.get("x-gemini-api-key")?.trim():shared()?process.env.GEMINI_API_KEY?.trim():undefined;
  if(own&&(!key||key.length<20||key.length>256||/\s/.test(key))||(!own&&kind==="video"&&!videoShared())||(!own&&kind==="image"&&!imageShared())){console.warn("Klin media credentials unavailable",{kind,testImage:useTestImage});return reply({error:"Image or video creation is unavailable right now."},503);}
  db=createSupabaseAdminClient();userId=user.id;
- const sourceId=b.source_image_id;let source:{bytes:Buffer;mime:"image/png"|"image/jpeg";canvaUrl?:string}|undefined;
+ let sourceId=b.source_image_id;let sourceUser=user.id;const sharedSource=b.shared_source_id;
+ if(sharedSource!==undefined){if(sourceId!==undefined||kind!=="image"||typeof sharedSource!=="string"||! /^[0-9a-f-]{36}$/i.test(sharedSource))return reply({error:"Invalid shared source."},400);const {data,error}=await db.from("klin_shared_art").select("source_image_id,source_user_id").eq("id",sharedSource).is("revoked_at",null).maybeSingle();if(error||!data)return reply({error:"Approved shared artwork is unavailable."},404);sourceId=data.source_image_id;sourceUser=data.source_user_id;}
+ let source:{bytes:Buffer;mime:"image/png"|"image/jpeg";canvaUrl?:string}|undefined;
  if(sourceId!==undefined){if(kind!=="image"||typeof sourceId!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sourceId)||sourceId===b.id)return reply({error:"Choose a previous image to edit."},400);
- const original=await db.from("klin_media_generations").select("id,mime,size_bytes").eq("user_id",user.id).eq("kind","image").eq("state","ready").eq("id",sourceId).maybeSingle();
+ const original=await db.from("klin_media_generations").select("id,mime,size_bytes").eq("user_id",sourceUser).eq("kind","image").eq("state","ready").eq("id",sourceId).maybeSingle();
  if(original.error||!original.data||!["image/png","image/jpeg"].includes(original.data.mime)||!original.data.size_bytes||original.data.size_bytes>10000000)return reply({error:"Original image unavailable for editing."},404);
- const blob=await db.storage.from(bucket).download(path(user.id,sourceId));if(blob.error||!blob.data||blob.data.size>10000000)return reply({error:"Original image unavailable."},503);
+ const blob=await db.storage.from(bucket).download(path(sourceUser,sourceId));if(blob.error||!blob.data||blob.data.size>10000000)return reply({error:"Original image unavailable."},503);
  const bytes=Buffer.from(await blob.data.arrayBuffer());if(!validImageBytes(bytes))return reply({error:"Original image is invalid."},400);
  source={bytes,mime:original.data.mime as "image/png"|"image/jpeg"};
- if(!own&&imageConfig().canva&&b.allow_canva_source===true){const signed=await db.storage.from(bucket).createSignedUrl(path(user.id,sourceId),180);if(signed.data?.signedUrl)source.canvaUrl=signed.data.signedUrl;}
+ if(!own&&imageConfig().canva&&b.allow_canva_source===true){const signed=await db.storage.from(bucket).createSignedUrl(path(sourceUser,sourceId),180);if(signed.data?.signedUrl)source.canvaUrl=signed.data.signedUrl;}
  }
  let duration=3;
  if(kind==="video"){const {data:plans,error:planError}=await db.from("subscriptions").select("plan_code,status,current_period_end").eq("user_id",user.id);if(planError)return reply({error:"Unable to verify video membership."},503);duration=videoSeconds(plans??[]);}

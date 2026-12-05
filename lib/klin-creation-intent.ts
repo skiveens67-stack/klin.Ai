@@ -1,5 +1,5 @@
 export type CreationKind="image"|"video"|"website"|"mobile_app"|"game"|"business"|"video_app";
-export type CreationRequest={kind:CreationKind;prompt:string;sourceImageId?:string};
+export type CreationRequest={kind:CreationKind;prompt:string;sourceImageId?:string;sharedArtId?:string;sharedSourceId?:string};
 
 // Correct only a small, explicit set of common command typos. Never rewrite the subject,
 // names, code, quoted text or original message stored in history.
