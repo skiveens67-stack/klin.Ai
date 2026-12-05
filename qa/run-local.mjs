@@ -1,6 +1,7 @@
 // Run only against an isolated LOCAL QA app and LOCAL Supabase instance.
 // No production keys, paid provider calls, checkout, real user content, or automatic code changes.
 import {readFile,writeFile,mkdir,stat} from "node:fs/promises";
+import {runSeededChallenge} from "./seeded-challenges.mjs";
 import {recordingLabel} from "./worker-metadata.mjs";
 import {qaRoute} from "./tool-routing.mjs";
 import {generatePlan,proposeRepair} from "./agent-brain.mjs";
@@ -44,6 +45,8 @@ try{
    entry.checkResults={"body-visible":Boolean(visible.trim()),"no-overflow":!overflow,"no-page-errors":errors===0,"not-login-redirect":!redirected,"header-visible":await page.locator("header:visible").count()>0};
    if(!redirected&&plan.checks.some(check=>!entry.checkResults[check]))entry.status="smoke-fail";
    if(entry.status==="smoke-fail"&&overflow&&!redirected)entry.proposal=validateRepair(await proposeRepair(entry));
+   // Separate synthetic fixture recorded in this context; never mutate the real app.
+   try{entry.seededChallenge=await runSeededChallenge(context,role.id,cycle)}catch{entry.seededChallenge={status:"blocked",reason:"Fixture could not be executed"}}
   }catch{entry.status="blocked";entry.reason="Browser or navigation failed; inspect local environment."}
   finally{
    // Closing the entire context finalizes all videos, including opened tabs and failed tests.
