@@ -221,3 +221,19 @@ img[src="/klin-logo.svg"]{filter:none!important;object-fit:contain!important}
  .klin-clean-welcome{min-height:0;gap:8px}
  .klin-clean-welcome-spacer{min-height:20px}
 }
+
+/* Compact wallet strip and mobile creation controls. Keep full values in wallet. */
+.klin-chat-utility{display:grid;grid-template-columns:minmax(0,1fr) auto 36px;align-items:center;gap:8px;min-height:44px;padding:5px 12px;flex:none}
+.klin-chat-utility .klin-chat-balance{display:flex;align-items:center;gap:6px;position:relative;min-width:0;justify-self:start}
+.klin-balance-copy{display:flex;flex-direction:column;min-width:0;line-height:1.25;font-weight:600}
+.klin-balance-copy>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.klin-balance-copy small{white-space:nowrap;font-size:10px;font-weight:400}
+.klin-chat-utility .klin-chat-earn{display:flex;align-items:center;gap:5px;white-space:nowrap}
+.klin-chat-utility>button{min-height:36px;min-width:36px}
+@media(max-width:700px){
+ .klin-chat-utility{gap:6px;padding:3px 10px;min-height:46px}
+ .klin-jump-latest{font-size:11px;padding:6px 10px!important;bottom:calc(100% + 3px);right:10px}
+ .klin-creation-controls{gap:5px!important;padding:6px 8px!important;margin-bottom:4px!important;font-size:12px!important}
+ .klin-creation-controls>span{flex:1 1 100%!important}
+ .klin-creation-controls button{padding:7px 8px!important;min-height:36px}
+}
