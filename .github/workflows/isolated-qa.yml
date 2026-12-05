@@ -1,0 +1,77 @@
+name: Klin isolated authenticated QA
+on:
+  push:
+    branches: [chatgpt/paddle-sandbox-integration]
+    paths:
+      - 'qa/mailbox-roundtrip.mjs'
+      - '.github/workflows/isolated-qa.yml'
+      - 'app/api/qa/mailbox/**'
+      - 'qa/schema/private-mailboxes.sql'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: klin-isolated-qa-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  mailbox:
+    name: 59 real local QA sign-ins and message replies
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Prepare disposable auth database
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/klin-local"
+          cd "$RUNNER_TEMP/klin-local"
+          npx --yes supabase@2.39.2 init
+          mkdir -p supabase/migrations
+          cp "$GITHUB_WORKSPACE/qa/schema/private-mailboxes.sql" supabase/migrations/20261205000000_mailboxes.sql
+          # Raise only local auth request limits; no production settings touched.
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          p=Path("supabase/config.toml")
+          s=p.read_text()
+          s=re.sub(r'(?m)^sign_in_sign_ups\s*=.*$', 'sign_in_sign_ups = 300', s)
+          s=re.sub(r'(?m)^token_refresh\s*=.*$', 'token_refresh = 300', s)
+          p.write_text(s)
+          PY
+          npx --yes supabase@2.39.2 start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor > "$RUNNER_TEMP/klin-local-start.log" 2>&1
+          npx --yes supabase@2.39.2 status -o env > "$RUNNER_TEMP/klin-local.env" 2>/dev/null
+          chmod 600 "$RUNNER_TEMP/klin-local.env"
+      - name: Execute authenticated mailbox round trip
+        shell: bash
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/klin-local.env"
+          test "$API_URL" = "http://127.0.0.1:54321"
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
+          export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
+          export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
+          export KLIN_QA_LOCAL_ONLY=YES KLIN_QA_APP_URL=http://127.0.0.1:3000
+          unset NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+          npm run dev -- --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/klin-local-app.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          for i in $(seq 1 90); do
+            if [ "$(curl --max-time 3 -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/qa/mailbox || true)" = 403 ]; then break; fi
+            sleep 2
+          done
+          test "$(curl --max-time 10 -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/qa/mailbox)" = 403
+          node qa/mailbox-roundtrip.mjs
+      - name: Destroy disposable database
+        if: always()
+        shell: bash
+        run: |
+          cd "$RUNNER_TEMP/klin-local" 2>/dev/null || exit 0
+          npx --yes supabase@2.39.2 stop --no-backup >/dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/klin-local.env" "$RUNNER_TEMP/klin-local-start.log" "$RUNNER_TEMP/klin-local-app.log"
