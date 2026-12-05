@@ -37,7 +37,7 @@ createServer(async(req,res)=>{
    const images=[];
    if(data.followup?.includeImages===true){
     const a=data.artifact;
-    if(!/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/.test(a?.runId??"")||!/^qa-(0[1-9]|[1-4][0-9]|50)$/.test(a?.testerId??""))return send(res,400,{error:"Invalid artifact reference"});
+    if(!/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/.test(a?.runId??"")||!/^qa-(0[1-9]|[1-5][0-9])$/.test(a?.testerId??""))return send(res,400,{error:"Invalid artifact reference"});
     const root=await realpath("qa-artifacts/"+a.runId+"/"+a.testerId+"/repair");
     for(const name of ["before.png","after.png"]){
      const file=await realpath(root+"/"+name),st=await stat(file);

@@ -4,7 +4,7 @@ import {createHash,createPublicKey,verify} from "node:crypto";
 import {readFile,mkdir,writeFile} from "node:fs/promises";
 export const verdictDigest=d=>createHash("sha256").update(JSON.stringify(d)).digest("hex");
 export function revocationPayload({runId,testerId,originalDigest,reason,issuedAt}){
- if(!/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/.test(runId??"")||!/^qa-(0[1-9]|[1-4][0-9]|50)$/.test(testerId??"")||! /^[a-f0-9]{64}$/.test(originalDigest??"")||typeof reason!=="string"||!reason.trim()||reason.length>1000||!Number.isFinite(Date.parse(issuedAt)))throw Error("Invalid owner revocation");
+ if(!/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/.test(runId??"")||!/^qa-(0[1-9]|[1-5][0-9])$/.test(testerId??"")||! /^[a-f0-9]{64}$/.test(originalDigest??"")||typeof reason!=="string"||!reason.trim()||reason.length>1000||!Number.isFinite(Date.parse(issuedAt)))throw Error("Invalid owner revocation");
  return JSON.stringify({version:1,action:"revoke",runId,testerId,originalDigest,reason,issuedAt});
 }
 export function verifyRevocation(record,decision,publicKey,runId){

@@ -16,7 +16,7 @@ export function clipWindow(start,end,duration){
 }
 export async function extractClip(dir,entry,item,range){
  const env=process.env;
- if(env.KLIN_QA_LOCAL_ONLY!=="YES"||env.KLIN_QA_APP_URL!=="http://127.0.0.1:3000"||env.NEXT_PUBLIC_SUPABASE_URL!=="http://127.0.0.1:54321"||!entry.recording?.complete||!/^qa-(0[1-9]|[1-4][0-9]|50)$/.test(entry.id)||!entry.recording.pages.some(p=>p.file===item.file&&p.bytes===item.bytes))throw Error("Synthetic recording required");
+ if(env.KLIN_QA_LOCAL_ONLY!=="YES"||env.KLIN_QA_APP_URL!=="http://127.0.0.1:3000"||env.NEXT_PUBLIC_SUPABASE_URL!=="http://127.0.0.1:54321"||!entry.recording?.complete||!/^qa-(0[1-9]|[1-5][0-9])$/.test(entry.id)||!entry.recording.pages.some(p=>p.file===item.file&&p.bytes===item.bytes))throw Error("Synthetic recording required");
  const root=await realpath(dir+"/"+entry.id);
  if(!item.file.startsWith(entry.id+"/")||!item.file.endsWith(".webm"))throw Error("Invalid recording reference");
  const source=await realpath(resolve(dir,item.file)),info=await stat(source);

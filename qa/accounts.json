@@ -398,5 +398,77 @@
     "scope": "public route/auth boundary smoke; protected feature fixture checks pending",
     "identityType": "code-only",
     "loginEnabled": false
+  },
+  {
+    "id": "qa-51",
+    "feature": "Image provider discovery",
+    "path": "/creative-studio",
+    "scope": "public route/auth boundary smoke; protected feature fixture checks pending",
+    "identityType": "code-only",
+    "loginEnabled": false
+  },
+  {
+    "id": "qa-52",
+    "feature": "Image provider adapter proposals",
+    "path": "/creative-studio",
+    "scope": "public route/auth boundary smoke; protected feature fixture checks pending",
+    "identityType": "code-only",
+    "loginEnabled": false
+  },
+  {
+    "id": "qa-53",
+    "feature": "Image fallback quality",
+    "path": "/creative-studio",
+    "scope": "public route/auth boundary smoke; protected feature fixture checks pending",
+    "identityType": "code-only",
+    "loginEnabled": false
+  },
+  {
+    "id": "qa-54",
+    "feature": "Pet marketplace listing checks",
+    "path": "/marketplace",
+    "scope": "public route/auth boundary smoke; protected feature fixture checks pending",
+    "identityType": "code-only",
+    "loginEnabled": false
+  },
+  {
+    "id": "qa-55",
+    "feature": "Gems and wallet reconciliation",
+    "path": "/wallet",
+    "scope": "public route/auth boundary smoke; protected feature fixture checks pending",
+    "identityType": "code-only",
+    "loginEnabled": false
+  },
+  {
+    "id": "qa-56",
+    "feature": "Email verification regression",
+    "path": "/signup",
+    "scope": "public route/auth boundary smoke; protected feature fixture checks pending",
+    "identityType": "code-only",
+    "loginEnabled": false
+  },
+  {
+    "id": "qa-57",
+    "feature": "Chat composer mobile focus",
+    "path": "/chat",
+    "scope": "public route/auth boundary smoke; protected feature fixture checks pending",
+    "identityType": "code-only",
+    "loginEnabled": false
+  },
+  {
+    "id": "qa-58",
+    "feature": "Family and creator workspace boundaries",
+    "path": "/family",
+    "scope": "public route/auth boundary smoke; protected feature fixture checks pending",
+    "identityType": "code-only",
+    "loginEnabled": false
+  },
+  {
+    "id": "qa-59",
+    "feature": "Deployment health and navigation",
+    "path": "/",
+    "scope": "public route/auth boundary smoke; protected feature fixture checks pending",
+    "identityType": "code-only",
+    "loginEnabled": false
   }
 ]

@@ -25,7 +25,7 @@ const profiles={
 export const QA_PROVIDER_ROTATION=Object.freeze(["openai","gemini","unity","canva","github","vercel","deepgram","stripe","playwright"]);
 export function rotatingProvider(testerId,cycle){
  const index=Number(/^qa-(\d{2})$/.exec(testerId)?.[1])-1;
- if(!Number.isInteger(index)||index<0||index>=50||!Number.isSafeInteger(cycle)||cycle<0)throw Error("Invalid tester or cycle");
+ if(!Number.isInteger(index)||index<0||index>=59||!Number.isSafeInteger(cycle)||cycle<0)throw Error("Invalid tester or cycle");
  return QA_PROVIDER_ROTATION[(index+cycle%QA_PROVIDER_ROTATION.length)%QA_PROVIDER_ROTATION.length];
 }
 export function qaRoute(role,cycle=0){

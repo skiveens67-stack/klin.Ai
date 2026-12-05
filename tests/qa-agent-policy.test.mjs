@@ -5,7 +5,7 @@ import {qaRoute,QA_PROVIDER_ROTATION} from "../qa/tool-routing.mjs";
 import {imageProviderAssignment,imageProviderProposal,IMAGE_PROVIDER_TEAM,IMAGE_PROVIDER_CANDIDATES} from "../qa/image-provider-team.mjs";
 import {validatePlan,QA_ADMIN_COMMANDS} from "../qa/agent-brain.mjs";
 import {validateRepair,proposalDigest} from "../qa/repair-policy.mjs";
-test("all 50 identities rotate across all nine providers",async()=>{
+test("all 59 identities rotate across all nine providers",async()=>{
  const roles=JSON.parse(await readFile(new URL("../qa/accounts.json",import.meta.url),"utf8"));
  for(const role of roles){
   const routes=Array.from({length:QA_PROVIDER_ROTATION.length},(_,i)=>qaRoute(role,i));

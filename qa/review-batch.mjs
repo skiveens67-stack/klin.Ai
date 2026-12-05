@@ -1,4 +1,4 @@
-// Dedicated sequential reviewer: 50 decision slots, each at least five minutes.
+// Dedicated sequential reviewer: 59 decision slots, each at least five minutes.
 // A slot is an elapsed-time gate, not a claim that GPT reasons continuously for five minutes.
 import {readFile,writeFile,mkdir,stat} from "node:fs/promises";
 import {setTimeout as delay} from "node:timers/promises";
@@ -13,7 +13,7 @@ const dir="qa-artifacts/"+id;
 const report=JSON.parse(await readFile(dir+"/report.json","utf8"));
 const roles=JSON.parse(await readFile(new URL("./accounts.json",import.meta.url),"utf8"));
 const roleMap=new Map(roles.map(r=>[r.id,r]));
-if(report.runId!==id||report.synthetic!==true||report.results.length!==50||new Set(report.results.map(e=>e.id)).size!==50||report.results.some(e=>!roleMap.has(e.id)||roleMap.get(e.workflowId)?.path!==e.path))throw Error("Incomplete or mismatched test batch");
+if(report.runId!==id||report.synthetic!==true||report.results.length!==59||new Set(report.results.map(e=>e.id)).size!==59||report.results.some(e=>!roleMap.has(e.id)||roleMap.get(e.workflowId)?.path!==e.path))throw Error("Incomplete or mismatched test batch");
 const {chromium}=await import("playwright"),browser=await chromium.launch({headless:true}),decisions=[];
 try{
  for(const entry of report.results){
@@ -47,7 +47,7 @@ try{
   // Never publish a final decision earlier than five minutes after this slot starts.
   await delay(Math.max(0,Math.ceil(300000-(performance.now()-start))));
   decisions.push({geminiTriage:triage,testerId:entry.id,workflowId:entry.workflowId,startedAt,finishedAt:new Date().toISOString(),elapsedMs:Math.floor(performance.now()-start),...verdict});
-  await writeFile(dir+"/review.json",JSON.stringify({runId:id,synthetic:true,complete:decisions.length===50,decisions},null,2),{mode:0o600});
+  await writeFile(dir+"/review.json",JSON.stringify({runId:id,synthetic:true,complete:decisions.length===59,decisions},null,2),{mode:0o600});
  }
 }finally{await browser.close()}
 console.log(JSON.stringify({runId:id,reviewed:decisions.length,approved:decisions.filter(d=>d.decision==="YES").length,review:dir+"/review.json"}));

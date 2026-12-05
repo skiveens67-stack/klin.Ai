@@ -14,7 +14,7 @@ export async function videoTriage(dir,entry,request=""){
  const range=typeof request==="object"&&request?.range?request.range:null;
  const key=env.KLIN_QA_GEMINI_VIDEO_KEY,model=env.KLIN_QA_GEMINI_VIDEO_MODEL,max=Number(env.KLIN_QA_MAX_VIDEO_CALLS);
  if(env.KLIN_QA_LOCAL_ONLY!=="YES"||env.KLIN_QA_AI_ENABLED!=="YES"||env.KLIN_QA_VIDEO_REVIEW_ENABLED!=="YES"||env.KLIN_QA_APP_URL!=="http://127.0.0.1:3000"||env.NEXT_PUBLIC_SUPABASE_URL!=="http://127.0.0.1:54321"||!key||!/^gemini-[a-z0-9.-]+$/.test(model??"")||!Number.isInteger(max)||max<1||max>150)return {status:"disabled",recommendation:"more_evidence"};
- if(!entry.recording?.complete||!entry.recording.pages?.length||!/^qa-(0[1-9]|[1-4][0-9]|50)$/.test(entry.id))return {status:"missing_recording",recommendation:"more_evidence"};
+ if(!entry.recording?.complete||!entry.recording.pages?.length||!/^qa-(0[1-9]|[1-5][0-9])$/.test(entry.id))return {status:"missing_recording",recommendation:"more_evidence"};
  const root=await realpath(dir+"/"+entry.id),summaries=[];
  for(const [index,item] of entry.recording.pages.entries()){
   if(range&&range.page!==index+1)continue;

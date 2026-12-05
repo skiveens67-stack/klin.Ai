@@ -7,6 +7,7 @@ on:
     branches:
       - main
       - chatgpt/backend-foundation
+      - chatgpt/paddle-sandbox-integration
 
 permissions:
   contents: read

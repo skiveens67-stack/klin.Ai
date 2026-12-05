@@ -20,7 +20,7 @@ const inbox=new Map(),messages=peerMessages(cycle);
 for(const m of messages){const list=inbox.get(m.to)??[];list.push(m);inbox.set(m.to,list)}
 const peers=Array.from(inbox.values()).reduce((n,list)=>n+list.length,0);
 inbox.clear();
-const stages=[50,500,5000,50000,MAX_VIRTUAL_USERS],results=[];
+const stages=[WORKERS,500,5000,50000,MAX_VIRTUAL_USERS],results=[];
 for(const virtualUsers of stages){
  const start=performance.now();let completed=0,failures=0,peakInFlight=0,active=0;
  // Sequential batches of at most 100 fixture operations. Never create an auth account.

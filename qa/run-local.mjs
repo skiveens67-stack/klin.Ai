@@ -8,7 +8,7 @@ import {validateRepair} from "./repair-policy.mjs";
 const local="http://127.0.0.1:54321",app="http://127.0.0.1:3000";
 if(process.env.KLIN_QA_LOCAL_ONLY!=="YES"||process.env.NEXT_PUBLIC_SUPABASE_URL!==local||process.env.KLIN_QA_APP_URL!==app)throw Error("Use an isolated local QA app and database; refusing any remote target.");
 const accounts=JSON.parse(await readFile(new URL("./accounts.json",import.meta.url),"utf8"));
-if(accounts.length!==50||new Set(accounts.map(a=>a.id)).size!==50)throw Error("Expected 50 distinct QA roles.");
+if(accounts.length!==59||new Set(accounts.map(a=>a.id)).size!==59)throw Error("Expected 59 distinct QA roles.");
 const cycle=Number(process.env.KLIN_QA_CYCLE);
 if(!Number.isSafeInteger(cycle)||cycle<0)throw Error("Launch via node qa/run-cycle.mjs to enforce rotation and cooldown.");
 const assigned=accounts.map((tester,i)=>({...accounts[(i+cycle%accounts.length)%accounts.length],id:tester.id,workflowId:accounts[(i+cycle%accounts.length)%accounts.length].id}));
