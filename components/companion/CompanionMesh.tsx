@@ -66,8 +66,8 @@ function makeHuman(t:number,appearance:Appearance,wardrobe:Wardrobe,mode:string,
   const hip=P(s*5,-2,0),legSwing=s*swing*7,knee=P(s*5,-17,mode==="sit"?13:legSwing),ankle=P(s*5,-30,mode==="sit"?15:-legSwing*.7);
   m.limb(hip,knee,5.4,pants,wardrobe.pants);m.limb(knee,ankle,4.4,pants,wardrobe.pants);m.ellipsoid(add(ankle,[0,-2,2.4]),[5.4,3.5,8],"#18283d");
   const shoulder=P(s*11,25,0),wave=(mode==="wave"&&s===1),dance=mode==="dance",pour=action&&s===1;
-  const elbow=service!==undefined&&s===-1?[16,18+4*tilt,7]:P(s*(wave||dance||pour?18:14),wave?38:dance?24+Math.sin(t*7)*8:pour?28:13,s*swing*-5+(pour?8:0));
-  const hand=service!==undefined&&s===-1?grip:P(s*(wave?18:dance?20:pour?23:14),wave?49+Math.sin(t*9)*3:dance?33+Math.sin(t*7)*8:pour?23:3,(wave?5:pour?10:0)-s*swing*7);
+  const elbow:Vec=service!==undefined&&s===-1?[16,18+4*tilt,7]:P(s*(wave||dance||pour?18:14),wave?38:dance?24+Math.sin(t*7)*8:pour?28:13,s*swing*-5+(pour?8:0));
+  const hand:Vec=service!==undefined&&s===-1?grip:P(s*(wave?18:dance?20:pour?23:14),wave?49+Math.sin(t*9)*3:dance?33+Math.sin(t*7)*8:pour?23:3,(wave?5:pour?10:0)-s*swing*7);
   m.ellipsoid(shoulder,[5,5,5],shirt,undefined,wardrobe.shirt);m.limb(shoulder,elbow,4.9,shirt,wardrobe.shirt);m.limb(elbow,hand,3.5,skin);m.ellipsoid(hand,[4,4.8,3],skin);
   for(let i=0;i<4;i++)m.ellipsoid(add(hand,[(i-1.5)*1.55,-3,1]),[.9,2.2,.95],skin,undefined,undefined,6);
  }
