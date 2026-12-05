@@ -34,12 +34,36 @@ jobs:
       - name: Install dependencies
         run: npm ci --no-audit --no-fund
       - name: Dependency security audit
+        id: audit
         run: npm audit --audit-level=low
       - name: Lint
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
         run: npm run lint
       - name: Type check
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
         run: npm run typecheck
       - name: Unit tests
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
         run: npm test
       - name: Build
+        if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
         run: npm run build
+
+      # A failed audit stays failed. Print only changed public dependency metadata
+      # to let the maintainer commit a verified lockfile update. No secrets or
+      # production configuration are needed; do not execute installation hooks.
+      - name: Inspect lockfile remediation
+        if: ${{ !cancelled() && steps.audit.outcome == 'failure' }}
+        shell: bash
+        run: |
+          cp package-lock.json "$RUNNER_TEMP/klin-lock-before.json"
+          npm audit fix --package-lock-only --ignore-scripts --no-fund || true
+          node --input-type=module -e '
+          import {readFileSync} from "node:fs";
+          const old=JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/klin-lock-before.json","utf8"));
+          const fresh=JSON.parse(readFileSync("package-lock.json","utf8"));
+          const keys=[...new Set([...Object.keys(old.packages),...Object.keys(fresh.packages)])];
+          const changes=keys.filter(k=>JSON.stringify(old.packages[k])!==JSON.stringify(fresh.packages[k]));
+          console.log("LOCK_REMEDIATION_CHANGED_PATHS="+JSON.stringify(changes));
+          if(changes.length<=20)for(const k of changes)console.log("LOCK_REMEDIATION_ENTRY="+JSON.stringify([k,fresh.packages[k]??null]));
+          '
