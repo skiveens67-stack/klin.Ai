@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import {voicePlainText} from "@/lib/klin-voice-text";
 import {voiceModel} from "@/lib/chat-preferences";
 import { hasTrustedOrigin, readLimitedJson } from "@/lib/request-security";
 
@@ -38,6 +39,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Deepgram is not configured on this deployment." }, { status: 503 });
     }
 
+    const speech=voicePlainText(input.text);if(!speech)return NextResponse.json({error:"No speakable text."},{status:400});
     const model=voiceModel(input.voice);
     const upstream = await fetch("https://api.deepgram.com/v1/speak?model="+model, {
       method: "POST",
@@ -45,7 +47,7 @@ export async function POST(request: Request) {
         Authorization: `Token ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({ text: input.text.trim() }),
+      body: JSON.stringify({ text: speech }),
       signal: AbortSignal.timeout(25000),
       cache: "no-store",
     });
