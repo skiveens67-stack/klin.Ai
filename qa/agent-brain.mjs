@@ -15,8 +15,8 @@ export function validatePlan(x){
  return {prompt:x.prompt.trim(),checks:[...new Set(x.checks)]};
 }
 export async function generatePlan(role,brain){
- const fallback={prompt:"Open "+role.path+" using a synthetic signed-in account. Check the page response, login redirects, browser errors and layout overflow.",checks:checks.slice(0,4),source:"scripted"};
- const result=await ask("/plan",{feature:role.feature,path:role.path,workflowId:role.workflowId,profile:brain.modelProfile,effort:"high",provider:brain.rotationProvider,allowedChecks:checks,instruction:"Generate a synthetic QA test prompt and choose only allowed checks. No external actions or commands."});
+ const fallback={prompt:"Open "+role.path+" as a code-only worker without a login. Check the page response, login redirects, browser errors and layout overflow.",checks:checks.slice(0,4),source:"scripted"};
+ const result=await ask("/plan",{feature:role.feature,path:role.path,workflowId:role.workflowId,profile:brain.modelProfile,effort:"high",provider:brain.rotationProvider,allowedChecks:checks,instruction:"Generate a synthetic unauthenticated QA prompt and choose only allowed checks. Treat protected login redirects as expected boundaries. No external actions or commands."});
  const plan=validatePlan(result);
  return plan?{...plan,source:"local-ai-broker",model:typeof result.model==="string"?result.model.slice(0,100):"unreported"}:fallback;
 }
