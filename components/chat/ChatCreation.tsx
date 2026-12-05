@@ -1,5 +1,5 @@
 "use client";
-import {companionSoundReady,companionSoundEnabled,setCompanionSound,unlockCompanionSound,playKlinSound} from "@/lib/klin-companion-audio";
+import {companionSoundError,companionSoundReady,companionSoundEnabled,setCompanionSound,unlockCompanionSound,playKlinSound} from "@/lib/klin-companion-audio";
 import HousePromoVideo from "@/components/ads/HousePromoVideo";
 import CompanionMesh from "@/components/companion/CompanionMesh";
 import {HumanAvatar,type Appearance} from "@/components/companion/HumanAvatar";
@@ -373,18 +373,25 @@ function WalkingRobot({paused}:{paused:boolean}){
  return <div ref={ref} style={{position:"absolute",left:"50%",bottom:"12%",width:108,transformStyle:"preserve-3d",transform:"translateX(-50%)"}}><ArtistRobot paused={paused} walking/></div>
 }
 function drawArtistLadder(g:CanvasRenderingContext2D,x:number,top:number,height:number,open:number){
- const half=17*Math.max(.12,open),bottom=top+height;
- g.save();g.lineJoin="round";g.lineCap="round";
- g.strokeStyle="#52617d";g.lineWidth=4;g.beginPath();g.moveTo(x+half,top+10);g.lineTo(x+half+23*open,bottom);g.stroke();
- for(const side of [-1,1]){g.strokeStyle="#24446b";g.lineWidth=8;g.beginPath();g.moveTo(x+side*half,top);g.lineTo(x+side*half,bottom);g.stroke();g.strokeStyle="#91c7e7";g.lineWidth=4;g.stroke();}
- for(let y=top+10;y<bottom-4;y+=18){g.strokeStyle="#43658c";g.lineWidth=6;g.beginPath();g.moveTo(x-half,y);g.lineTo(x+half,y);g.stroke();g.strokeStyle="#c1e8f8";g.lineWidth=2;g.stroke();}
- g.fillStyle="#19314e";g.fillRect(x-half-4,bottom-3,10,6);g.fillRect(x+half-4,bottom-3,10,6);g.restore();
+ const half=17*Math.max(.45,open),depth=22*open,bottom=top+height;
+ type Pt=[number,number];const frontL:Pt=[x-half,top],frontR:Pt=[x+half,top+3],backL:Pt=[x-half+depth*.38,top+7],backR:Pt=[x+half+depth*.38,top+10],footL:Pt=[x-half-3,bottom],footR:Pt=[x+half+3,bottom+3],rearL:Pt=[x-half+depth,bottom-5],rearR:Pt=[x+half+depth+5,bottom-2];
+ const mix=(a:Pt,b:Pt,t:number):Pt=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+ function beam(a:Pt,b:Pt,width:number,shade=false){const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1,nx=-dy/d*width/2,ny=dx/d*width/2;const grad=g.createLinearGradient(a[0]-nx,a[1]-ny,a[0]+nx,a[1]+ny);grad.addColorStop(0,shade?"#294362":"#24496c");grad.addColorStop(.27,shade?"#6689a5":"#cce8f7");grad.addColorStop(.57,shade?"#466784":"#87b8d5");grad.addColorStop(1,"#24415e");g.fillStyle=grad;g.strokeStyle="#203a55";g.lineWidth=.7;g.beginPath();g.moveTo(a[0]+nx,a[1]+ny);g.lineTo(b[0]+nx,b[1]+ny);g.lineTo(b[0]-nx,b[1]-ny);g.lineTo(a[0]-nx,a[1]-ny);g.closePath();g.fill();g.stroke();}
+ g.save();g.lineJoin="round";
+ g.fillStyle="#17365222";g.beginPath();g.ellipse(x+depth*.45,bottom+5,half+depth*.7,7,0,0,Math.PI*2);g.fill();
+ beam(backL,rearL,6,true);beam(backR,rearR,6,true);
+ for(const t of [.35,.72])beam(mix(backL,rearL,t),mix(backR,rearR,t),4,true);
+ beam(mix(frontL,footL,.55),mix(backL,rearL,.55),3,true);beam(mix(frontR,footR,.55),mix(backR,rearR,.55),3,true);
+ for(let t=.12;t<.95;t+=.15){const l=mix(frontL,footL,t),r=mix(frontR,footR,t);beam([l[0]+1,l[1]+2],[r[0]+1,r[1]+2],7,true);beam(l,r,6);g.strokeStyle="#d8f0fc";g.lineWidth=.8;g.beginPath();g.moveTo(l[0],l[1]-1);g.lineTo(r[0],r[1]-1);g.stroke();}
+ beam(frontL,footL,8);beam(frontR,footR,8);beam(frontL,backL,7);beam(frontR,backR,7);
+ for(const pt of [rearL,rearR,footL,footR]){g.fillStyle="#1a3047";g.fillRect(pt[0]-5,pt[1]-3,10,6)}
+ g.restore();
 }
 
 function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:{image?:string;alt?:string;reveal?:boolean;onLoad?:()=>void;onComplete?:()=>void;paused?:boolean}){
  const robotRef=useRef<HTMLDivElement>(null);const [soundEnabled,setSoundEnabled]=useState(false),[soundError,setSoundError]=useState("");
  async function toggleSound(){setSoundError("");if(companionSoundReady()){setCompanionSound(false);return}setCompanionSound(true);try{await unlockCompanionSound();setSoundEnabled(true);playKlinSound("ladder")}catch(e){setCompanionSound(false);setSoundError(e instanceof Error?e.message:"Sound unavailable.")}}
- useEffect(()=>{const sync=()=>setSoundEnabled(companionSoundReady());sync();window.addEventListener("klin:sound-change",sync);return()=>window.removeEventListener("klin:sound-change",sync)},[]);
+ useEffect(()=>{const sync=()=>{setSoundEnabled(companionSoundReady());setSoundError(companionSoundError())};sync();window.addEventListener("klin:sound-change",sync);return()=>window.removeEventListener("klin:sound-change",sync)},[]);
  const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
  const [done,setDone]=useState(false),[failed,setFailed]=useState(false),[phase,setPhase]=useState("Preparing canvas…");const skipped=useRef(false);const pauseRef=useRef(paused),completeRef=useRef(onComplete);
  useEffect(()=>{pauseRef.current=paused;completeRef.current=onComplete},[paused,onComplete]);
@@ -514,7 +521,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   {!done&&<><div style={{position:"relative",aspectRatio:"1",overflow:"hidden"}}><canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/><div ref={robotRef} aria-hidden="true" style={{position:"absolute",visibility:"hidden",left:"50%",top:"50%",width:108,pointerEvents:"none",transformStyle:"preserve-3d",perspective:500}}><ArtistRobot paused={paused}/></div></div><div role="status" aria-live="polite" style={{padding:"10px 12px",minHeight:40,color:"#e2edff",fontSize:13}}>{paused?"Animation paused":phase}</div></>}
   {image&&done&&!failed&&<img ref={imgRef} src={image} alt={alt||"Generated image"} referrerPolicy="no-referrer" onLoad={()=>notify.current?.()} onError={()=>setFailed(true)} style={{display:"block",width:"100%",height:"auto"}}/>}
   {image&&failed&&<p role="status" style={{padding:12}}>Image preview unavailable. Use the original download link below.</p>}
-  {image&&!done&&<button type="button" aria-pressed={soundEnabled} onClick={toggleSound} style={{position:"absolute",top:8,right:9,padding:"6px 10px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>{soundEnabled?"Mute drawing sounds":"Enable drawing sounds"}</button>}{soundError&&<p role="status" style={{fontSize:12,padding:8}}>{soundError}</p>}
+  {image&&!done&&<button type="button" aria-pressed={soundEnabled} onClick={toggleSound} style={{display:"block",margin:"0 10px 8px auto",padding:"7px 10px",borderRadius:10,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>{soundEnabled?"Mute drawing sounds":"Enable drawing sounds"}</button>}{soundError&&<p role="status" style={{fontSize:12,padding:8}}>{soundError}</p>}
   {image&&!done&&<div style={{display:"flex",justifyContent:"flex-end",padding:"0 10px 10px"}}><button type="button" onClick={()=>{skipped.current=true;setDone(true)}} style={{padding:"8px 12px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:13}}>Skip animation</button></div>}
  </div>;
 }
