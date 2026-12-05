@@ -10,14 +10,17 @@ const key=process.env.SUPABASE_SERVICE_ROLE_KEY,anon=process.env.NEXT_PUBLIC_SUP
 if(!key||!anon)throw Error("Local QA keys required.");
 const accounts=JSON.parse(await readFile(new URL("./accounts.json",import.meta.url),"utf8"));
 if(accounts.length!==50||new Set(accounts.map(a=>a.id)).size!==50)throw Error("Expected 50 distinct QA roles.");
+const cycle=Number(process.env.KLIN_QA_CYCLE);
+if(!Number.isSafeInteger(cycle)||cycle<0)throw Error("Launch via node qa/run-cycle.mjs to enforce rotation and cooldown.");
+const assigned=accounts.map((tester,i)=>({...accounts[(i+cycle%accounts.length)%accounts.length],id:tester.id,workflowId:accounts[(i+cycle%accounts.length)%accounts.length].id}));
 const {chromium}=await import("playwright");
 const admin=createClient(local,key,{auth:{persistSession:false,autoRefreshToken:false}});
 const runId=new Date().toISOString().replace(/[:.]/g,"-"),dir="qa-artifacts/"+runId;
 await mkdir(dir,{recursive:true,mode:0o700});
 const browser=await chromium.launch({headless:true});const report=[];
 try{
- for(const role of accounts){
-  const entry={id:role.id,feature:role.feature,status:"blocked",scope:"authenticated page smoke only",durationMs:0};
+ for(const role of assigned){
+  const entry={id:role.id,workflowId:role.workflowId,cycle,feature:role.feature,testPrompt:"Open "+role.path+" using a synthetic signed-in account. Check page response, redirect, browser errors and horizontal overflow; record all pages.",status:"blocked",scope:"authenticated page smoke only",durationMs:0};
   const start=Date.now();let userId,context,page;const captured=[];entry.recording={required:true,complete:false,pages:[]};
   try{
    context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,recordVideo:{dir:dir+"/"+role.id, size:{width:390,height:844}}});
@@ -60,7 +63,7 @@ try{
    }
    entry.recording.complete=closed&&captured.length>0&&entry.recording.pages.length===captured.length;
    if(!entry.recording.complete){entry.status="blocked";entry.recording.reason="Missing or incomplete browser video; test result cannot count as a pass."}
-   if(userId){const removed=await admin.auth.admin.deleteUser(userId);if(removed.error)entry.cleanup="manual cleanup required";}entry.durationMs=Date.now()-start;report.push(entry);await writeFile(dir+"/report.json",JSON.stringify({runId,synthetic:true,results:report},null,2),{mode:0o600});}
+   if(userId){const removed=await admin.auth.admin.deleteUser(userId);if(removed.error)entry.cleanup="manual cleanup required";}entry.durationMs=Date.now()-start;report.push(entry);await writeFile(dir+"/report.json",JSON.stringify({runId,cycle,synthetic:true,results:report},null,2),{mode:0o600});}
  }
 }finally{await browser.close()}
 console.log(JSON.stringify({runId,roles:report.length,smokePass:report.filter(r=>r.status==="smoke-pass").length,smokeFail:report.filter(r=>r.status==="smoke-fail").length,blocked:report.filter(r=>r.status==="blocked").length,report:dir+"/report.json"}));
