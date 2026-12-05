@@ -3,6 +3,7 @@
 import {readFile,writeFile,mkdir,stat} from "node:fs/promises";
 import {setTimeout as delay} from "node:timers/promises";
 import {performance} from "node:perf_hooks";
+import {videoTriage} from "./video-triage.mjs";
 import {attemptPreviewRepair,validateRepair} from "./repair-policy.mjs";
 const app="http://127.0.0.1:3000",local="http://127.0.0.1:54321";
 if(process.env.KLIN_QA_LOCAL_ONLY!=="YES"||process.env.KLIN_QA_APP_URL!==app||process.env.NEXT_PUBLIC_SUPABASE_URL!==local)throw Error("Local QA only");
@@ -18,6 +19,8 @@ try{
  for(const entry of report.results){
   const start=performance.now(),startedAt=new Date().toISOString();
   let verdict={decision:"NO",reason:"No independently testable, recorded repair proposal."},context,page;
+  const triage=await videoTriage(dir,entry).catch(()=>({status:"unavailable",recommendation:"more_evidence"}));
+  entry.videoTriage=triage;
   try{
    if(entry.recording?.complete&&entry.status==="smoke-fail"&&validateRepair(entry.proposal)){
     await mkdir(dir+"/"+entry.id+"/review",{recursive:true,mode:0o700});
@@ -43,7 +46,7 @@ try{
   }
   // Never publish a final decision earlier than five minutes after this slot starts.
   await delay(Math.max(0,Math.ceil(300000-(performance.now()-start))));
-  decisions.push({testerId:entry.id,workflowId:entry.workflowId,startedAt,finishedAt:new Date().toISOString(),elapsedMs:Math.floor(performance.now()-start),...verdict});
+  decisions.push({geminiTriage:triage,testerId:entry.id,workflowId:entry.workflowId,startedAt,finishedAt:new Date().toISOString(),elapsedMs:Math.floor(performance.now()-start),...verdict});
   await writeFile(dir+"/review.json",JSON.stringify({runId:id,synthetic:true,complete:decisions.length===50,decisions},null,2),{mode:0o600});
  }
 }finally{await browser.close()}
