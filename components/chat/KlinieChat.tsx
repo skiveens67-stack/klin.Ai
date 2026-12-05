@@ -319,7 +319,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     scrollFrame.current=requestAnimationFrame(()=>{scrollFrame.current=0;const node=scrollRef.current;if(!node||!stickToBottom.current||touchStartY.current!==null||performance.now()<manualUntil.current)return;const bottom=Math.max(0,node.scrollHeight-node.clientHeight);if(Math.abs(bottom-node.scrollTop)>2){node.scrollTop=bottom;}lastScrollTop.current=node.scrollTop;});
   },[]);
   useEffect(()=>()=>cancelAnimationFrame(scrollFrame.current),[]);
-  function jumpLatest(){touchStartY.current=null;manualUntil.current=0;touchStartY.current=null;manualUntil.current=0;stickToBottom.current=true;setFollowing(true);followReply()}
+  function jumpLatest(){touchStartY.current=null;manualUntil.current=0;stickToBottom.current=true;setFollowing(true);followReply()}
   function releaseScroll(){touchStartY.current=null;manualUntil.current=0;const n=scrollRef.current;if(n&&atLatest(n.scrollHeight,n.scrollTop,n.clientHeight)){stickToBottom.current=true;setFollowing(true);}if(stickToBottom.current)followReply();}
 
   useEffect(()=>{if(messages.length>0||stage)followReply()},[messages,stage,followReply]);
@@ -606,7 +606,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     {avatarLoaded&&(!avatar||avatarEdit)&&<div style={{position:"absolute",inset:0,zIndex:20,background:"#0a172beb",overflow:"auto",padding:14}}>{avatar&&<button type="button" onClick={()=>setAvatarEdit(false)}>Close</button>}<AvatarEditor avatar={avatar} verified={avatarVerified} onSaved={a=>{setAvatar(a);setAvatarEdit(false);void refreshBalance()}}/></div>}
     {avatarError&&<div role="status" style={{padding:8}}>{avatarError} <button type="button" onClick={()=>void loadAvatar()}>Retry</button></div>}
     <div className="klin-clean-composer-area">
-      {messages.length>0&&<button type="button" className="klin-jump-latest" onClick={jumpLatest} aria-label="Jump to latest reply">Latest ↓</button>}
+      {messages.length>0&&<button type="button" className="klin-jump-latest" onClick={jumpLatest} aria-label="Jump to latest reply" title={following?"At the latest message":"Newer messages below"}>Latest ↓</button>}
       {(notice||historyError)&&<p className="klin-clean-chat-notice" role="status">{historyError||notice}</p>}
       {attachments.length>0&&<div className="klin-chat-attachments">{attachments.map(f=><div key={f.id} className="klin-chat-file-chip"><span>{f.name}</span><small>{(f.size_bytes/1048576).toFixed(2)} MB</small><button type="button" disabled={sending||uploading} aria-label={"Remove "+f.name+" from draft"} onClick={()=>setAttachments(list=>list.filter(x=>x.id!==f.id))}><X size={15}/></button></div>)}</div>}
       {uploading&&<p role="status" className="klin-clean-chat-notice">Uploading files…</p>}

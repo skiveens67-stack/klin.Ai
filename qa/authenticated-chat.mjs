@@ -32,7 +32,26 @@ export async function testSyntheticChat(browser,{testerId,email,password,dir},en
   await page.getByRole("button",{name:"Send message",exact:true}).click();
   const reply=await replyPromise;result.httpStatus=reply.status();if(!reply.ok())throw Error("Chat request failed");
   await page.locator("article.klin-clean-message.assistant").filter({hasText:/current UTC time|browser-reported local date and time/i}).last().waitFor({state:"visible",timeout:30000});
-  result.actualAssistantReply=true;result.status="passed";
+  result.actualAssistantReply=true;
+  // Repeat an actual request at a compressed mobile viewport. This is a viewport
+  // regression check, not an emulation of the native iOS keyboard.
+  await page.setViewportSize({width:390,height:420});
+  for(let turn=0;turn<2;turn++){
+   const before=await page.locator("article.klin-clean-message.assistant").count();
+   await composer.fill(turn===0?"What is the current time?":"What is the current date?");
+   const next=page.waitForResponse(r=>r.request().method()==="POST"&&/^\\/api\\/conversations\\/[^/]+\\/messages$/.test(new URL(r.url()).pathname),{timeout:30000});
+   await page.getByRole("button",{name:"Send message",exact:true}).click();
+   if(!(await next).ok())throw Error("Follow-up chat failed");
+   await page.waitForFunction(n=>document.querySelectorAll("article.klin-clean-message.assistant").length>n,before,{timeout:30000});
+   await page.getByRole("button",{name:"Jump to latest reply"}).click();
+   await page.waitForFunction(()=>{const el=document.querySelector(".klin-clean-chat-scroll");return el&&el.clientHeight>0&&el.scrollHeight-el.scrollTop-el.clientHeight<40;},{},{timeout:10000});
+  }
+  result.followupMessagesVisible=true;
+  await composer.fill(":klin_shock:");
+  await page.getByRole("button",{name:"Remove emoji 1"}).waitFor({state:"visible"});
+  if(await composer.inputValue()!=="")throw Error("Raw emoji shortcode visible");
+  await page.getByRole("button",{name:"Remove emoji 1"}).click();
+  result.emojiComposerPassed=true;result.status="passed";
   await page.screenshot({path:folder+"/chat.png"});
  }catch{result.reason="Local UI login, agreement, credit or actual chat reply did not complete.";}
  finally{if(auth)await auth.close().catch(()=>{});if(context){try{await context.close();if(video){await video.saveAs(folder+"/chat.webm");result.recordingComplete=(await stat(folder+"/chat.webm")).size>0;}}catch{}}
