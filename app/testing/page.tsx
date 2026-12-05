@@ -1,3 +1,5 @@
+import Link from "next/link";
+import {qaOwner} from "@/lib/klin-qa-owner";
 import AppShell from "@/components/layout/AppShell";
 import KlinTesting from "@/components/testing/KlinTesting";
 import LocalQARoster from "@/components/testing/LocalQARoster";
@@ -7,5 +9,5 @@ export const dynamic = "force-dynamic";
 
 export default async function TestingPage() {
   const user = await requireAuthenticatedUser();
-  return <AppShell userEmail={user.email ?? ""}><LocalQARoster /><KlinTesting /></AppShell>;
+  return <AppShell userEmail={user.email ?? ""}>{await qaOwner()&&<Link href="/admin/qa">Private QA control room</Link>}<LocalQARoster /><KlinTesting /></AppShell>;
 }
