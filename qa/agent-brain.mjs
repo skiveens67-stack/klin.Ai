@@ -1,0 +1,31 @@
+// Only synthetic role metadata and bounded diagnostics reach a separately configured local AI broker.
+const endpoint="http://127.0.0.1:4317";
+const checks=["body-visible","no-overflow","no-page-errors","not-login-redirect","header-visible"];
+export const QA_ADMIN_COMMANDS=Object.freeze(["generate_prompt","record_test","inspect_result","propose_visual_fix","review_fix","apply_preview_fix","restore_preview"]);
+function enabled(){return process.env.KLIN_QA_LOCAL_ONLY==="YES"&&process.env.KLIN_QA_AI_ENABLED==="YES"&&process.env.KLIN_QA_APP_URL==="http://127.0.0.1:3000"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="http://127.0.0.1:54321"}
+async function ask(path,body){
+ if(!enabled())return null;
+ try{
+  const r=await fetch(endpoint+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(20000),redirect:"error"});
+  if(!r.ok)return null;const s=await r.text();if(s.length>12000)return null;return JSON.parse(s);
+ }catch{return null}
+}
+export function validatePlan(x){
+ if(!x||typeof x.prompt!=="string"||!x.prompt.trim()||x.prompt.length>1000||!Array.isArray(x.checks)||x.checks.length>5||!x.checks.every(c=>checks.includes(c)))return null;
+ return {prompt:x.prompt.trim(),checks:[...new Set(x.checks)]};
+}
+export async function generatePlan(role,brain){
+ const fallback={prompt:"Open "+role.path+" using a synthetic signed-in account. Check the page response, login redirects, browser errors and layout overflow.",checks:checks.slice(0,4),source:"scripted"};
+ const result=await ask("/plan",{feature:role.feature,path:role.path,workflowId:role.workflowId,profile:brain.modelProfile,effort:"high",provider:brain.rotationProvider,allowedChecks:checks,instruction:"Generate a synthetic QA test prompt and choose only allowed checks. No external actions or commands."});
+ const plan=validatePlan(result);
+ return plan?{...plan,source:"local-ai-broker",model:typeof result.model==="string"?result.model.slice(0,100):"unreported"}:fallback;
+}
+export async function proposeRepair(entry){
+ return ask("/propose",{feature:entry.feature,workflowId:entry.workflowId,provider:entry.brain.rotationProvider,httpStatus:entry.httpStatus??null,pageErrors:entry.pageErrors??null,horizontalOverflow:entry.horizontalOverflow===true,allowedCommand:"propose_visual_fix",instruction:"Return a single cosmetic preview proposal or null. Do not submit code, commands, URLs, account changes or production actions."});
+}
+export async function reviewRepair(proposal,digest){
+ // Independent, configured GPT reviewer; never accept a verdict from the proposing agent.
+ const verdict=await ask("/gpt-review",{proposal,digest,instruction:"Independently review this exact constrained preview change. Return decision approve or reject, the supplied digest, a concise reason and model identifier. Reject unrelated, unsafe or unverified changes."});
+ if(verdict?.decision!=="approve"||verdict.digest!==digest||typeof verdict.model!=="string"||!verdict.model.startsWith("gpt-")||typeof verdict.reason!=="string"||!verdict.reason.trim())return {approved:false,reason:"Independent GPT approval unavailable, rejected, or mismatched."};
+ return {approved:true,model:verdict.model.slice(0,100),reason:verdict.reason.slice(0,1000),digest};
+}
