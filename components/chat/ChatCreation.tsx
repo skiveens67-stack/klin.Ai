@@ -1,4 +1,5 @@
 "use client";
+import {companionSoundEnabled,setCompanionSound,unlockCompanionSound,playKlinSound} from "@/lib/klin-companion-audio";
 import HousePromoVideo from "@/components/ads/HousePromoVideo";
 import CompanionMesh from "@/components/companion/CompanionMesh";
 import {HumanAvatar,type Appearance} from "@/components/companion/HumanAvatar";
@@ -291,7 +292,7 @@ export function ChatCompanion({areaRef,mood="idle",reaction=0,command=false}:{ar
    layout();const width=el.clientWidth,height=el.clientHeight;if(width<160||height<105){schedule(10000);return}
    const mode=command?mood:Math.random()<.6?"glide":"walkdog",side=1,from=-100,to=width+100;
    const travel=mode==="glide"||mode==="walk"||mode==="walkdog",length=mode==="exit"?2600:travel?Math.max(4500,Math.min(8500,width*12+1800)):5300;
-   const y=Math.max(80,height*.44),scale=width<480?.48:.58;const started=performance.now();
+   const y=Math.max(80,height*.44),scale=width<480?.48:.58;const started=performance.now();let lastAudio=0;
    scene.dataset.mode=travel?(mode==="glide"?"glide":"walk"):mode;el.style.visibility="visible";
    actor.dataset.action=mode;
    const tick=(now:number)=>{if(!alive)return;if(document.hidden||reduced.matches){stop();return}const f=Math.min(1,(now-started)/length);
@@ -305,6 +306,7 @@ export function ChatCompanion({areaRef,mood="idle",reaction=0,command=false}:{ar
     const performing=f>=.12&&f<=exitStart;
     scene.dataset.mode=exit>0?"glide":travel?(mode==="glide"?"glide":"walk"):performing?(mode.startsWith("dog")&&mode!=="doghuman"?"idle":mode):"walk";
     actor.dataset.action=performing?mode:"walk";
+    if(companionSoundEnabled()&&now-lastAudio>500){lastAudio=now;if(exit>0)playKlinSound("glide");else if(travel||!performing)playKlinSound("step");else if(mode==="dogbark")playKlinSound("bark");else if(mode==="flip")playKlinSound("flip");else if(mode!=="dogsleep"&&mode!=="sit")playKlinSound("beep");}
     actor.style.left=x+"px";actor.style.top=top+"px";actor.style.transform="translate(-50%,-82%) scale("+(scale*(1-eased*.22))+") rotateY("+((travel||!performing)?35:0)+"deg)";actor.style.opacity="1";
     if(f<1)raf=requestAnimationFrame(tick);else{el.style.visibility="hidden";scene.dataset.mode="idle";schedule(110000+Math.random()*100000)}
    };raf=requestAnimationFrame(tick)
@@ -370,17 +372,6 @@ function WalkingRobot({paused}:{paused:boolean}){
  },[]);
  return <div ref={ref} style={{position:"absolute",left:"50%",bottom:"12%",width:108,transformStyle:"preserve-3d",transform:"translateX(-50%)"}}><ArtistRobot paused={paused} walking/></div>
 }
-function artistSound(ctx:AudioContext,kind:"pencil"|"brush"|"step"|"ladder"|"done"){
- if(ctx.state!=="running")return;
- const start=ctx.currentTime,seconds=kind==="brush"?.22:kind==="pencil"?.13:kind==="done"?.42:.1;
- const gain=ctx.createGain();gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(kind==="done"?.035:.018,start+.012);gain.gain.exponentialRampToValueAtTime(.0001,start+seconds);gain.connect(ctx.destination);
- if(kind==="pencil"||kind==="brush"){
-  const buffer=ctx.createBuffer(1,Math.ceil(ctx.sampleRate*seconds),ctx.sampleRate),data=buffer.getChannelData(0);for(let i=0;i<data.length;i++)data[i]=Math.random()*2-1;
-  const noise=ctx.createBufferSource(),filter=ctx.createBiquadFilter();noise.buffer=buffer;filter.type="bandpass";filter.frequency.value=kind==="brush"?720:2100;filter.Q.value=.7;noise.connect(filter);filter.connect(gain);noise.start(start);noise.stop(start+seconds);noise.onended=()=>{noise.disconnect();filter.disconnect();gain.disconnect()};
- }else{
-  const osc=ctx.createOscillator();osc.type=kind==="step"?"triangle":"sine";osc.frequency.setValueAtTime(kind==="done"?523:kind==="ladder"?680:110,start);osc.frequency.exponentialRampToValueAtTime(kind==="done"?784:kind==="ladder"?310:65,start+seconds);osc.connect(gain);osc.start(start);osc.stop(start+seconds);osc.onended=()=>{osc.disconnect();gain.disconnect()};
- }
-}
 function drawArtistLadder(g:CanvasRenderingContext2D,x:number,top:number,height:number,open:number){
  const half=17*Math.max(.12,open),bottom=top+height;
  g.save();g.lineJoin="round";g.lineCap="round";
@@ -391,13 +382,13 @@ function drawArtistLadder(g:CanvasRenderingContext2D,x:number,top:number,height:
 }
 
 function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:{image?:string;alt?:string;reveal?:boolean;onLoad?:()=>void;onComplete?:()=>void;paused?:boolean}){
- const robotRef=useRef<HTMLDivElement>(null);const audio=useRef<AudioContext|null>(null),soundOn=useRef(false);const [soundEnabled,setSoundEnabled]=useState(false);
- function toggleSound(){if(soundOn.current){soundOn.current=false;setSoundEnabled(false);void audio.current?.suspend().catch(()=>{});return}try{const ctx=audio.current||new AudioContext();audio.current=ctx;void ctx.resume().then(()=>{soundOn.current=true;setSoundEnabled(true);artistSound(ctx,"ladder")}).catch(()=>{})}catch{}}
- useEffect(()=>()=>{soundOn.current=false;const ctx=audio.current;audio.current=null;if(ctx)void ctx.close().catch(()=>{})},[]);
+ const robotRef=useRef<HTMLDivElement>(null);const [soundEnabled,setSoundEnabled]=useState(false),[soundError,setSoundError]=useState("");
+ async function toggleSound(){setSoundError("");if(companionSoundEnabled()){setCompanionSound(false);return}setCompanionSound(true);try{await unlockCompanionSound();playKlinSound("ladder")}catch(e){setCompanionSound(false);setSoundError(e instanceof Error?e.message:"Sound unavailable.")}}
+ useEffect(()=>{const sync=()=>setSoundEnabled(companionSoundEnabled());sync();window.addEventListener("klin:sound-change",sync);return()=>window.removeEventListener("klin:sound-change",sync)},[]);
  const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
  const [done,setDone]=useState(false),[failed,setFailed]=useState(false),[phase,setPhase]=useState("Preparing canvas…");const skipped=useRef(false);const pauseRef=useRef(paused),completeRef=useRef(onComplete);
  useEffect(()=>{pauseRef.current=paused;completeRef.current=onComplete},[paused,onComplete]);
- useEffect(()=>{if(done){soundOn.current=false;void audio.current?.suspend().catch(()=>{});completeRef.current?.()}},[done]);
+ useEffect(()=>{if(done){completeRef.current?.()}},[done]);
  useEffect(()=>{notify.current=onLoad},[onLoad]);
  useEffect(()=>{
   skipped.current=false;setDone(false);setFailed(false);
@@ -459,7 +450,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
    let yaw=Math.PI,brush=false,walking=false,rx=point.x+pad,ry=point.y+pad;contact=false;
    if(source&&mg&&rg){
     const elapsed=elapsedActive,progress=Math.min(1,elapsed/duration);
-    if(progress>=1){if(soundOn.current&&audio.current)artistSound(audio.current,"done");finish();return;}
+    if(progress>=1){playKlinSound("done");finish();return;}
     let label="Thinking about your image…";
     const edge=Math.max(0,Math.min(1,(progress-.075)/.355));
     const color=Math.max(0,Math.min(1,(progress-.46)/.49));
@@ -508,7 +499,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
      const carrying=event&&(event.kind==="up"?event.time<1:event.time>2.6);
      if(carrying&&event){const bounds=canvas.getBoundingClientRect(),grips=Array.from(el.querySelectorAll<HTMLElement>(".klin-banner-grip")).map(n=>n.getBoundingClientRect());if(grips.length===2){const gx=(grips[0].left+grips[1].left)/2,gy=(grips[0].top+grips[1].top)/2;const progress=event.kind==="up"?event.time:1-(event.time-2.6);const blend=Math.max(0,Math.min(1,progress));center=(gx-bounds.left)*w/Math.max(1,bounds.width)*(1-blend)+ladderAnchor.x*blend;top=(gy-bounds.top)*h/Math.max(1,bounds.height)*(1-blend)+ladderAnchor.y*blend;open=.13+.87*blend;height=65+52*blend;}}
      drawArtistLadder(g,center,top,height,open);}
-    if(soundOn.current&&audio.current&&now-lastSound>(brush?220:450)&&(brush||walking||ladderEvent)){lastSound=now;artistSound(audio.current,ladderEvent?"ladder":walking?"step":elapsedActive/duration<.43?"pencil":"brush");}
+    if(companionSoundEnabled()&&now-lastSound>(brush?220:450)&&(brush||walking||ladderEvent||artEvent)){lastSound=now;playKlinSound(artEvent?"trip":ladderEvent?"ladder":walking?"step":elapsedActive/duration<.43?"pencil":"brush");}
    }
    raf=requestAnimationFrame(tick);
    }catch{finish()}
@@ -521,7 +512,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   {!done&&<><div style={{position:"relative",aspectRatio:"1",overflow:"hidden"}}><canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/><div ref={robotRef} aria-hidden="true" style={{position:"absolute",visibility:"hidden",left:"50%",top:"50%",width:108,pointerEvents:"none",transformStyle:"preserve-3d",perspective:500}}><ArtistRobot paused={paused}/></div></div><div role="status" aria-live="polite" style={{padding:"10px 12px",minHeight:40,color:"#e2edff",fontSize:13}}>{paused?"Animation paused":phase}</div></>}
   {image&&done&&!failed&&<img ref={imgRef} src={image} alt={alt||"Generated image"} referrerPolicy="no-referrer" onLoad={()=>notify.current?.()} onError={()=>setFailed(true)} style={{display:"block",width:"100%",height:"auto"}}/>}
   {image&&failed&&<p role="status" style={{padding:12}}>Image preview unavailable. Use the original download link below.</p>}
-  {image&&!done&&<button type="button" aria-pressed={soundEnabled} onClick={toggleSound} style={{position:"absolute",top:8,right:9,padding:"6px 10px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>{soundEnabled?"Mute drawing sounds":"Enable drawing sounds"}</button>}
+  {image&&!done&&<button type="button" aria-pressed={soundEnabled} onClick={toggleSound} style={{position:"absolute",top:8,right:9,padding:"6px 10px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>{soundEnabled?"Mute drawing sounds":"Enable drawing sounds"}</button>}{soundError&&<p role="status" style={{fontSize:12,padding:8}}>{soundError}</p>}
   {image&&!done&&<div style={{display:"flex",justifyContent:"flex-end",padding:"0 10px 10px"}}><button type="button" onClick={()=>{skipped.current=true;setDone(true)}} style={{padding:"8px 12px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:13}}>Skip animation</button></div>}
  </div>;
 }
