@@ -1,5 +1,5 @@
 "use client";
-import {companionSoundEnabled,setCompanionSound,unlockCompanionSound,playKlinSound} from "@/lib/klin-companion-audio";
+import {companionSoundReady,companionSoundEnabled,setCompanionSound,unlockCompanionSound,playKlinSound} from "@/lib/klin-companion-audio";
 import HousePromoVideo from "@/components/ads/HousePromoVideo";
 import CompanionMesh from "@/components/companion/CompanionMesh";
 import {HumanAvatar,type Appearance} from "@/components/companion/HumanAvatar";
@@ -383,8 +383,8 @@ function drawArtistLadder(g:CanvasRenderingContext2D,x:number,top:number,height:
 
 function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:{image?:string;alt?:string;reveal?:boolean;onLoad?:()=>void;onComplete?:()=>void;paused?:boolean}){
  const robotRef=useRef<HTMLDivElement>(null);const [soundEnabled,setSoundEnabled]=useState(false),[soundError,setSoundError]=useState("");
- async function toggleSound(){setSoundError("");if(companionSoundEnabled()){setCompanionSound(false);return}setCompanionSound(true);try{await unlockCompanionSound();playKlinSound("ladder")}catch(e){setCompanionSound(false);setSoundError(e instanceof Error?e.message:"Sound unavailable.")}}
- useEffect(()=>{const sync=()=>setSoundEnabled(companionSoundEnabled());sync();window.addEventListener("klin:sound-change",sync);return()=>window.removeEventListener("klin:sound-change",sync)},[]);
+ async function toggleSound(){setSoundError("");if(companionSoundReady()){setCompanionSound(false);return}setCompanionSound(true);try{await unlockCompanionSound();setSoundEnabled(true);playKlinSound("ladder")}catch(e){setCompanionSound(false);setSoundError(e instanceof Error?e.message:"Sound unavailable.")}}
+ useEffect(()=>{const sync=()=>setSoundEnabled(companionSoundReady());sync();window.addEventListener("klin:sound-change",sync);return()=>window.removeEventListener("klin:sound-change",sync)},[]);
  const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
  const [done,setDone]=useState(false),[failed,setFailed]=useState(false),[phase,setPhase]=useState("Preparing canvas…");const skipped=useRef(false);const pauseRef=useRef(paused),completeRef=useRef(onComplete);
  useEffect(()=>{pauseRef.current=paused;completeRef.current=onComplete},[paused,onComplete]);
