@@ -22,12 +22,13 @@ try{
   let code=1;
   const run=script=>new Promise((resolve,reject)=>{const child=spawn(process.execPath,[fileURLToPath(new URL(script,import.meta.url))],{env:{...process.env,KLIN_QA_CYCLE:String(cycle),KLIN_QA_RUN_ID:runId},stdio:"inherit"});child.once("error",reject);child.once("close",c=>resolve(c??1))});
   try{
+   await run("./authenticated-fixtures.mjs");
    code=await run("./run-local.mjs");
    if(code===0){
     let reviewing=true,secondary=null;
     const review=run("./review-batch.mjs").finally(()=>{reviewing=false});
     const timer=setTimeout(()=>{if(reviewing)secondary=run("./waiting-mode.mjs").catch(()=>1)},testerRest);
-    try{code=await review}finally{clearTimeout(timer);if(secondary)await secondary;}
+    try{code=await review}finally{clearTimeout(timer);if(secondary)await secondary;await run("./chatgpt-handoff.mjs");}
    }
   }
   finally{state.lastFinished=Date.now();if(code===0)state.nextCycle=cycle+1;await save(state)}
