@@ -2,6 +2,7 @@
 import {createHash} from "node:crypto";
 import {mkdir,writeFile} from "node:fs/promises";
 import {reviewRepair} from "./agent-brain.mjs";
+import {videoTriage} from "./video-triage.mjs";
 const targets=Object.freeze({
  ".klin-live-call":{"padding-inline":[12,16,20,24],"gap":[8,12,16]},
  ".klin-live-transcript":{"font-size":[14,15,16,17],"padding":[8,12,16],"max-width":[280,320,360]},
@@ -18,7 +19,7 @@ export async function attemptPreviewRepair(page,entry,dir){
  const p=validateRepair(entry.proposal);
  if(!p)return {status:"rejected",reason:"No valid allowlisted repair proposal"};
  const digest=proposalDigest(p);
- if(!await page.locator(p.selector).count())return {status:"rejected",proposal:p,review,reason:"Target not present"};
+ if(!await page.locator(p.selector).count())return {status:"rejected",proposal:p,reason:"Target not present"};
  // Original app source is never modified. Save baseline evidence before inserting a candidate style.
  const folder=dir+"/"+entry.id+"/repair";
  await mkdir(folder,{recursive:true,mode:0o700});
@@ -35,7 +36,7 @@ export async function attemptPreviewRepair(page,entry,dir){
   if(!improved)return {status:"rolled-back",proposal:p,baseline,after,decision:"NO",reason:"Actual preview test did not fix the measured overflow"};
   // Final independent GPT decision happens only AFTER the actual isolated replay.
   const evidence={baseline,after,improved,scope:"isolated browser CSS replay"};
-  const review=await reviewRepair(p,digest,evidence);
+  const review=await reviewRepair(p,digest,evidence,entry.videoTriage,async question=>videoTriage(dir,entry,question),{runId:entry.runId,testerId:entry.id});
   if(!review.approved)return {status:"rolled-back",proposal:p,review,baseline,after,decision:"NO"};
   await writeFile(folder+"/candidate.css",css+"\n",{mode:0o600});
   return {status:"preview-verified",decision:"YES",proposal:p,review,baseline,after,candidate:entry.id+"/repair/candidate.css",scope:"browser preview only; source not changed"};
