@@ -1,6 +1,7 @@
 // Run only against an isolated LOCAL QA app and LOCAL Supabase instance.
 // No production keys, paid provider calls, checkout, real user content, or automatic code changes.
 import {readFile,writeFile,mkdir,stat} from "node:fs/promises";
+import {recordingLabel} from "./worker-metadata.mjs";
 import {qaRoute} from "./tool-routing.mjs";
 import {generatePlan,proposeRepair} from "./agent-brain.mjs";
 import {validateRepair} from "./repair-policy.mjs";
@@ -17,7 +18,7 @@ await mkdir(dir,{recursive:true,mode:0o700});
 const browser=await chromium.launch({headless:true});const report=[];
 try{
  for(const role of assigned){
-  const entry={id:role.id,workflowId:role.workflowId,cycle,feature:role.feature,path:role.path,brain:qaRoute(role,cycle),testPrompt:"Open "+role.path+" using a code-only unauthenticated QA worker. Check page response, redirect, browser errors and horizontal overflow; record all pages.",status:"blocked",scope:"code-only public route and authentication-boundary smoke",durationMs:0};
+  const entry={id:role.id,workflowId:role.workflowId,runId,cycle,feature:role.feature,path:role.path,brain:qaRoute(role,cycle),testPrompt:"Open "+role.path+" using a code-only unauthenticated QA worker. Check page response, redirect, browser errors and horizontal overflow; record all pages.",status:"blocked",scope:"code-only public route and authentication-boundary smoke",durationMs:0};
   const start=Date.now();let context,page;const captured=[];entry.recording={required:true,complete:false,pages:[]};
   try{
    const plan=await generatePlan(role,entry.brain);
@@ -52,8 +53,8 @@ try{
    if(closed){
     for(let i=0;i<captured.length;i++){
      const video=captured[i].video();if(!video)continue;
-     const relative=role.id+"/page-"+String(i+1).padStart(2,"0")+".webm";
-     try{await video.saveAs(dir+"/"+relative);const info=await stat(dir+"/"+relative);if(info.size>0)entry.recording.pages.push({file:relative,bytes:info.size})}catch{}
+     const relative=role.id+"/"+recordingLabel(entry,i+1);
+     try{await video.saveAs(dir+"/"+relative);const info=await stat(dir+"/"+relative);if(info.size>0)entry.recording.pages.push({file:relative,label:relative.split("/").at(-1),testerId:entry.id,feature:entry.feature,cycle,recordedResult:entry.status,bytes:info.size})}catch{}
     }
    }
    entry.recording.complete=closed&&captured.length>0&&entry.recording.pages.length===captured.length;
