@@ -9,3 +9,6 @@ coverage/
 .env.*
 !.env.example
 .DS_Store
+
+# Local synthetic QA video/screenshots and reports
+/qa-artifacts/
