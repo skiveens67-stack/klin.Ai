@@ -6,7 +6,7 @@ export default function VideoShortcuts({compact=false}:{compact?:boolean}){
  <div style={{display:"grid",gridTemplateColumns:compact?"1fr":"repeat(auto-fit,minmax(145px,1fr))",gap:8}}>
  {VIDEO_SHORTCUTS.map(tool=><a key={tool.id} href={tool.url} target="_blank" rel="noopener noreferrer" referrerPolicy="no-referrer" style={{display:"block",border:"1px solid #456588",borderRadius:10,padding:10,color:"inherit",textDecoration:"none",overflowWrap:"anywhere"}}><strong>{tool.name} ↗</strong><span style={{display:"block",fontSize:12,marginTop:3}}>{tool.description}</span></a>)}
  </div>
- <p style={{fontSize:12}}>Save permitted results from the external service, then use Klin's existing upload tools. Check commercial-use rights before using a result in an advertisement.</p>
+ <p style={{fontSize:12}}>Save permitted results from the external service, then use Klin&apos;s existing upload tools. Check commercial-use rights before using a result in an advertisement.</p>
  <p style={{fontSize:12}}>Cantina is restricted to adults 18+ and personal use unless commercial permission is granted; it is not included in the general-access menu. Sora is discontinued.</p>
  </details>;
 }
