@@ -4,9 +4,9 @@ const checks=["body-visible","no-overflow","no-page-errors","not-login-redirect"
 export const QA_ADMIN_COMMANDS=Object.freeze(["generate_prompt","record_test","inspect_result","propose_visual_fix","review_fix","apply_preview_fix","restore_preview"]);
 function enabled(){return process.env.KLIN_QA_LOCAL_ONLY==="YES"&&process.env.KLIN_QA_AI_ENABLED==="YES"&&process.env.KLIN_QA_APP_URL==="http://127.0.0.1:3000"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="http://127.0.0.1:54321"}
 async function ask(path,body){
- if(!enabled())return null;
+ if(!enabled()||!process.env.KLIN_QA_BROKER_TOKEN)return null;
  try{
-  const r=await fetch(endpoint+path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),signal:AbortSignal.timeout(20000),redirect:"error"});
+  const r=await fetch(endpoint+path,{method:"POST",headers:{"content-type":"application/json",authorization:"Bearer "+process.env.KLIN_QA_BROKER_TOKEN},body:JSON.stringify(body),signal:AbortSignal.timeout(20000),redirect:"error"});
   if(!r.ok)return null;const s=await r.text();if(s.length>12000)return null;return JSON.parse(s);
  }catch{return null}
 }
@@ -26,6 +26,6 @@ export async function proposeRepair(entry){
 export async function reviewRepair(proposal,digest){
  // Independent, configured GPT reviewer; never accept a verdict from the proposing agent.
  const verdict=await ask("/gpt-review",{proposal,digest,instruction:"Independently review this exact constrained preview change. Return decision approve or reject, the supplied digest, a concise reason and model identifier. Reject unrelated, unsafe or unverified changes."});
- if(verdict?.decision!=="approve"||verdict.digest!==digest||typeof verdict.model!=="string"||!verdict.model.startsWith("gpt-")||typeof verdict.reason!=="string"||!verdict.reason.trim())return {approved:false,reason:"Independent GPT approval unavailable, rejected, or mismatched."};
+ if(verdict?.decision!=="approve"||verdict.digest!==digest||typeof verdict.model!=="string"||!/^openai\/gpt-|^gpt-/.test(verdict.model)||typeof verdict.reason!=="string"||!verdict.reason.trim())return {approved:false,reason:"Independent GPT approval unavailable, rejected, or mismatched."};
  return {approved:true,model:verdict.model.slice(0,100),reason:verdict.reason.slice(0,1000),digest};
 }
