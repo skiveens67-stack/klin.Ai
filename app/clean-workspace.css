@@ -278,3 +278,16 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 @media(max-width:700px){.klin-agreement-scroll .klin-agreement-page{gap:14px}.klin-agreement-scroll .klin-agreement-page h1{font-size:26px;line-height:1.2}.klin-agreement-scroll .klin-guide-panel h2{font-size:18px}.klin-agreement-scroll .klin-guide-panel p{font-size:15px;line-height:1.6}}
 
 .klin-emoji-draft-preview{max-height:84px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;padding:6px 12px;margin-bottom:5px;border:1px solid #365a80;border-radius:12px;color:#eaf4ff;background:#102542;font-size:15px;line-height:1.5}.klin-emoji-draft-label{display:block;font-size:10px;letter-spacing:.04em;color:#acc7df}.klin-emoji-draft-preview .klin-emoji{vertical-align:middle}
+
+/* Keep the history independently scrollable and the mobile composer compact. */
+.klin-clean-chat-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-x:hidden}
+.klin-composer-entry{flex:1;min-width:0;display:flex;flex-direction:column;max-width:100%;overflow:hidden}
+.klin-clean-composer .klin-composer-entry textarea{box-sizing:border-box;width:100%;flex:none}
+.klin-composer-emoji-chips{display:flex;flex-wrap:wrap;gap:4px;max-height:60px;overflow:auto;padding:2px 0}
+.klin-composer-emoji-chip{display:inline-flex;align-items:center;gap:2px;border-radius:8px;background:#1e3a59;padding:2px 4px}
+.klin-clean-composer .klin-composer-emoji-chip button{width:24px;height:24px;font-size:16px;background:transparent;color:inherit}
+.klin-robot-scene[data-mode="angry"] .klin-robot-eye{background:#ff9b78!important;transform:rotate(-13deg);height:7px!important}
+.klin-robot-scene[data-mode="angry"] .klin-robot-core{background:#ee795d!important;box-shadow:0 0 12px #ff8760!important}
+.klin-robot-scene[data-mode="safe"] .klin-robot-core{background:#6de8b0!important;box-shadow:0 0 12px #66e4a4!important}
+.klin-robot-scene[data-mode="safe"] .klin-robot-eye{background:#94efbe!important}
+@media(max-width:700px){.klin-clean-chat-shell[data-keyboard="open"] .klin-clean-header{min-height:42px;padding:3px 10px}.klin-clean-chat-shell[data-keyboard="open"] .klin-chat-utility{min-height:30px}.klin-clean-chat-shell[data-keyboard="open"] .klin-clean-composer textarea{max-height:76px}.klin-clean-chat-shell[data-keyboard="open"] .klin-clean-composer-area{max-height:55%;overflow-y:auto}}
