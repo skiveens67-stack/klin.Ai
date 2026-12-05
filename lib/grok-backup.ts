@@ -9,11 +9,11 @@ export function grokConfig(kind:"video"|"builder",env:NodeJS.ProcessEnv=process.
 }
 export function grokFallbackEligible(status:number){return status===429;}
 type Config=NonNullable<ReturnType<typeof grokConfig>>;
-export async function grokVideo(prompt:string,config:Config,deadline:number,fetcher:typeof fetch=fetch,pause:(ms:number)=>Promise<unknown>=ms=>new Promise(resolve=>setTimeout(resolve,ms))){
+export async function grokVideo(prompt:string,config:Config,deadline:number,fetcher:typeof fetch=fetch,pause:(ms:number)=>Promise<unknown>=ms=>new Promise(resolve=>setTimeout(resolve,ms)),duration=6){
  const base="https://api.x.ai/v1/videos",headers={Authorization:"Bearer "+config.key,"Content-Type":"application/json"};
  const signal=(max:number)=>AbortSignal.timeout(Math.max(1,Math.min(max,deadline-Date.now())));
- if(config.model!=="grok-imagine-video-1.5-lite"||Date.now()+10000>=deadline||!prompt.trim()||prompt.length>10000)return null;
- const start=await fetcher(base+"/generations",{method:"POST",headers,body:JSON.stringify({model:config.model,prompt,duration:6,aspect_ratio:"16:9",resolution:"480p"}),signal:signal(10000),redirect:"error",cache:"no-store"});
+ if(!Number.isInteger(duration)||duration<3||duration>15||duration*2>50||config.model!=="grok-imagine-video-1.5-lite"||Date.now()+10000>=deadline||!prompt.trim()||prompt.length>10000)return null;
+ const start=await fetcher(base+"/generations",{method:"POST",headers,body:JSON.stringify({model:config.model,prompt,duration,aspect_ratio:"16:9",resolution:"480p"}),signal:signal(10000),redirect:"error",cache:"no-store"});
  if(!start.ok)return null;
  const job=await start.json() as {request_id?:string};
  if(typeof job.request_id!=="string"||! /^[a-z0-9-]{1,120}$/i.test(job.request_id))return null;
@@ -23,7 +23,7 @@ export async function grokVideo(prompt:string,config:Config,deadline:number,fetc
   if(!poll.ok)return null;
   const result=await poll.json() as {status?:string;video?:{url?:string;duration?:number;respect_moderation?:boolean}};
   if(result.status==="pending")continue;
-  if(result.status!=="done"||result.video?.respect_moderation!==true||typeof result.video.url!=="string"||typeof result.video.duration!=="number"||Math.abs(result.video.duration-6)>.5)return null;
+  if(result.status!=="done"||result.video?.respect_moderation!==true||typeof result.video.url!=="string"||typeof result.video.duration!=="number"||Math.abs(result.video.duration-duration)>.5)return null;
   const u=new URL(result.video.url);if(u.protocol!=="https:"||u.hostname!=="vidgen.x.ai"||u.port||u.username||u.password)return null;
   const response=await fetcher(u,{signal:signal(10000),redirect:"error",cache:"no-store"});if(!response.ok||!response.body)return null;
   const reader=response.body.getReader(),chunks:Uint8Array[]=[];let size=0;
