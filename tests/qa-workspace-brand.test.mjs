@@ -1,0 +1,5 @@
+import test from "node:test";import assert from "node:assert/strict";import {readFileSync} from "node:fs";
+const read=path=>readFileSync(new URL("../"+path,import.meta.url),"utf8");
+test("Klin brand appears in main workspace header and same color is used in browser theme",()=>{assert.match(read("components/layout/AppShell.tsx"),/className="klin-header-logo"/);assert.match(read("app/layout.tsx"),/themeColor: "#071429"/);assert.match(read("app/globals.css"),/--klin-bg: #071429;/);assert.match(read("app/clean-workspace.css"),/\.klin-clean-shell.*\.klin-clean-content.*background:var\(--klin-bg\)/);});
+test("companion header is collapsible and not forced across work pages",()=>{const s=read("components/layout/AppShell.tsx");assert.match(s,/showCompanion&&\(chat\|\|guide\)/);assert.match(s,/setCompanionExpanded\(v=>!v\)/);});
+test("unpaid promotional banners do not crowd the workspace",()=>{assert.match(read("components/ads/SectionAdBanner.tsx"),/if\(!feature\|\|dismissed\|\|!sponsor\)return null/);});
