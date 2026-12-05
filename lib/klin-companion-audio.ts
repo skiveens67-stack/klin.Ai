@@ -25,7 +25,7 @@ export function readCompanionSoundPreference(){try{return localStorage.getItem(K
 export function setCompanionSound(enabledNext:boolean){enabled=enabledNext;if(!enabled){media?.pause();mediaReady=false;}try{localStorage.setItem(KEY,enabled?"on":"off")}catch{}if(master&&context)master.gain.setValueAtTime(enabled ? .8 : 0,context.currentTime);window.dispatchEvent(new Event("klin:sound-change"))}
 export async function unlockCompanionSound(){
  mediaError="";
- if(isAppleMobile()||!window.AudioContext){mediaMode=true;media??=new Audio();media.volume=.8;media.preload="auto";media.muted=false;media.src=clip("beep");try{await media.play();mediaReady=true;lastMedia=performance.now();window.dispatchEvent(new Event("klin:sound-change"));return}catch{mediaBlocked();throw Error(mediaError)}}
+ if(isAppleMobile()||!window.AudioContext){mediaMode=true;media??=document.createElement("audio");media.volume=.8;media.preload="auto";media.muted=false;media.src=clip("beep");try{await media.play();mediaReady=true;lastMedia=performance.now();window.dispatchEvent(new Event("klin:sound-change"));return}catch{mediaBlocked();throw Error(mediaError)}}
  const Audio=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
  if(!Audio)throw Error("Sound is not supported in this browser.");
  if(!context||context.state==="closed"){context=new Audio();master=context.createGain();master.gain.value=enabled ? .8 : 0;master.connect(context.destination)}
