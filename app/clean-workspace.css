@@ -276,3 +276,5 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 .klin-agreement-scroll .klin-guide-primary,.klin-agreement-scroll .klin-guide-secondary{min-height:44px;max-width:100%;white-space:normal;text-align:center}
 .klin-agreement-standalone{height:100dvh;min-height:0;overflow:hidden;background:#071429;color:#e8f1ff}
 @media(max-width:700px){.klin-agreement-scroll .klin-agreement-page{gap:14px}.klin-agreement-scroll .klin-agreement-page h1{font-size:26px;line-height:1.2}.klin-agreement-scroll .klin-guide-panel h2{font-size:18px}.klin-agreement-scroll .klin-guide-panel p{font-size:15px;line-height:1.6}}
+
+.klin-emoji-draft-preview{max-height:84px;overflow:auto;overflow-wrap:anywhere;white-space:pre-wrap;padding:6px 12px;margin-bottom:5px;border:1px solid #365a80;border-radius:12px;color:#eaf4ff;background:#102542;font-size:15px;line-height:1.5}.klin-emoji-draft-label{display:block;font-size:10px;letter-spacing:.04em;color:#acc7df}.klin-emoji-draft-preview .klin-emoji{vertical-align:middle}
