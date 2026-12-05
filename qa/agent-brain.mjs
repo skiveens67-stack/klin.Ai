@@ -23,10 +23,20 @@ export async function generatePlan(role,brain){
 export async function proposeRepair(entry){
  return ask("/propose",{feature:entry.feature,workflowId:entry.workflowId,provider:entry.brain.rotationProvider,httpStatus:entry.httpStatus??null,pageErrors:entry.pageErrors??null,horizontalOverflow:entry.horizontalOverflow===true,allowedCommand:"propose_visual_fix",instruction:"Return a single cosmetic preview proposal or null. Do not submit code, commands, URLs, account changes or production actions."});
 }
-export async function reviewRepair(proposal,digest,evidence){
+export async function reviewRepair(proposal,digest,evidence,triage,requestMore,artifact){
  if(!evidence?.improved||!Number.isFinite(evidence.baseline?.width)||!Number.isFinite(evidence.after?.width)||evidence.after.width>=evidence.baseline.width||evidence.after.width>evidence.after.viewport+4)return {approved:false,reason:"No independently measured successful replay."};
  // Independent, configured GPT reviewer; never accept a verdict from the proposing agent.
- const verdict=await ask("/gpt-review",{proposal,digest,evidence,instruction:"Independently review this exact constrained preview change and the actual before/after test measurements. Return decision approve or reject, the supplied digest, a concise reason and model identifier. Reject unrelated, unsafe or unverified changes."});
+ const compact=t=>({status:t?.status??"unavailable",difficulty:t?.difficulty??"uncertain",recommendation:t?.recommendation??"more_evidence",summaries:(t?.summaries??[]).slice(0,4).map(s=>({summary:String(s.summary??"").slice(0,700),timestamps:(s.timestamps??[]).slice(0,3),limitations:String(s.limitations??"").slice(0,200)}))});
+ const packet={proposal,digest,evidence,gemini:compact(triage),artifact};
+ let verdict=await ask("/gpt-review",packet);
+ let followup=null;
+ if(verdict?.decision==="request_evidence"&&verdict.digest===digest){
+  const question=String(verdict.question??"Inspect the original recording for contradictory evidence.").slice(0,500);
+  const detail=typeof requestMore==="function"?await requestMore(question).catch(()=>null):null;
+  followup={question,gemini:compact(detail),includeImages:true};
+  verdict=await ask("/gpt-review",{...packet,followup});
+ }
+
  if(verdict?.decision!=="approve"||verdict.digest!==digest||typeof verdict.model!=="string"||!/^openai\/gpt-|^gpt-/.test(verdict.model)||typeof verdict.reason!=="string"||!verdict.reason.trim())return {approved:false,reason:"Independent GPT approval unavailable, rejected, or mismatched."};
- return {approved:true,model:verdict.model.slice(0,100),reason:verdict.reason.slice(0,1000),digest};
+ return {approved:true,model:verdict.model.slice(0,100),reason:verdict.reason.slice(0,1000),digest,evidenceRequested:followup!==null};
 }
