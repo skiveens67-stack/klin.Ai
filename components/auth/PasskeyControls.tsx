@@ -10,7 +10,7 @@ function nativeAPI(){return typeof window!=="undefined"&&window.isSecureContext&
 async function call(path:string,method:string,body?:unknown,token?:string){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL, key=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY||process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
  if(!url||!key)throw Error("Passkey service is not configured.");
- const r=await fetch(url.replace(/\/$/,"")+"/auth/v1/passkeys/"+path,{method,headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:"no-store"});
+ const r=await fetch(url.replace(/\/$/,"")+"/auth/v1/passkeys"+(path?"/"+path:""),{method,headers:{apikey:key,"Content-Type":"application/json",...(token?{Authorization:"Bearer "+token}:{})},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:"no-store"});
  const d=await r.json().catch(()=>null);
  if(!r.ok){if(r.status===404||d?.error_code==="passkey_disabled"||d?.error_code==="feature_disabled")throw Error("Passkeys have not been enabled for this site yet. Use your password.");if(r.status===429)throw Error("Too many requests. Try again later.");throw Error("Passkey request was not verified. Use your password or retry on the registered site.");}
  return d;
