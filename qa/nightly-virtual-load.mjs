@@ -1,36 +1,36 @@
-// Offline virtual workload model. No HTTP, real account creation, or hosted services.
-// This is a model of hypothetical queue policies, NOT a benchmark of Klin.
+// Offline hypothetical workload only: no network, real logins or provider calls.
 import {performance} from "node:perf_hooks";
 import {writeFileSync} from "node:fs";
 import {tmpdir} from "node:os";
 import {join} from "node:path";
-export const WORKERS=59,PER_WORKER=51000,TOTAL=WORKERS*PER_WORKER;
-export function simulate(){
- const model={queueLimit:2000,servicePerTick:1200};
- const phases=[["warmup",50000,500],["ramp",250000,1500],["surge",2659000,10000],["recovery",50000,500]];
- const counts=new Uint32Array(WORKERS),results=[];
- let serial=0,queue=0,peak=0,accepted=0,rejected=0,served=0;
+import {setTimeout as sleep} from "node:timers/promises";
+export const WORKERS=59,PER_WORKER=51000,TOTAL=WORKERS*PER_WORKER,STEP=50000,SECONDS=300,INTERVAL=4;
+export async function simulate({paced=false}={}){
+ const model={queueLimit:2000,servicePerSecond:1200,assumedRequestsPerUserPerSecond:0.01};
+ const counts=new Uint32Array(WORKERS),samples=[];
+ let active=0,created=0,expired=0,queue=0,peak=0,accepted=0,rejected=0,served=0,firstRejection=null;
  const begin=performance.now();
- for(const [name,volume,perTick] of phases){
-  let a=0,r=0,s=0,p=queue;
-  for(let offset=0;offset<volume;offset+=perTick){
-   const arrivals=Math.min(perTick,volume-offset);
-   for(let i=0;i<arrivals;i++){
-    counts[serial++%WORKERS]++;
-    if(queue<model.queueLimit){queue++;a++;p=Math.max(p,queue);}
-    else r++;
-   }
-   const done=Math.min(queue,model.servicePerTick);queue-=done;s+=done;
+ for(let second=0;second<=SECONDS;second++){
+  if(paced&&second>0)await sleep(Math.max(0,begin+second*1000-performance.now()));
+  let added=0;
+  if(second>0&&second<SECONDS&&second%INTERVAL===0&&created<TOTAL){
+   added=Math.min(STEP,TOTAL-created);
+   for(let i=0;i<added;i++)counts[(created+i)%WORKERS]++;
+   created+=added;active+=added;
   }
-  accepted+=a;rejected+=r;served+=s;peak=Math.max(peak,p);
-  results.push({name,virtualArrivals:volume,modelAdmitted:a,modelRejected:r,modelServed:s,modelPeakQueue:p,modelEndQueue:queue});
+  if(second===SECONDS){expired=active;active=0;}
+  const requests=Math.floor(active*model.assumedRequestsPerUserPerSecond);
+  const admitted=Math.min(requests,model.queueLimit-queue),denied=requests-admitted;
+  queue+=admitted;peak=Math.max(peak,queue);accepted+=admitted;rejected+=denied;
+  if(denied>0&&firstRejection===null)firstRejection={second,activeVirtualUsers:active};
+  const completed=Math.min(queue,model.servicePerSecond);queue-=completed;served+=completed;
+  samples.push({second,added,activeVirtualUsers:active,created,expired,modelRequests:requests,modelAdmitted:admitted,modelRejected:denied,modelServed:completed,modelQueue:queue});
  }
- const drainTicks=Math.ceil(queue/model.servicePerTick);served+=queue;queue=0;
- const valid=serial===TOTAL&&counts.every(n=>n===PER_WORKER)&&accepted+rejected===TOTAL&&served===accepted&&peak<=model.queueLimit&&queue===0;
- return {scope:"offline hypothetical queue model; not actual Klin capacity",virtualUsers:serial,workers:WORKERS,perWorker:PER_WORKER,networkRequests:0,authAccountsCreated:0,paidProviderCalls:0,model,phases:results,modelAdmitted:accepted,modelRejected:rejected,modelServed:served,modelPeakQueue:peak,modelDrainTicks:drainTicks,modelRecovered:queue===0,invariantsPassed:valid,simulationElapsedMs:Math.round(performance.now()-begin),actualKlinProtocolsVerified:false,actualKlinCapacity:"unknown"};
+ const valid=created===TOTAL&&counts.every(n=>n===PER_WORKER)&&expired===TOTAL&&active===0&&served===accepted&&peak<=model.queueLimit&&queue===0&&samples.every(s=>s.added<=STEP);
+ return {scope:"offline hypothetical queue model; not actual Klin capacity",virtualUsers:created,workers:WORKERS,perWorker:PER_WORKER,step:STEP,intervalSeconds:INTERVAL,scenarioSeconds:SECONDS,paced,networkRequests:0,authAccountsCreated:0,paidProviderCalls:0,model,firstRejection,modelAdmitted:accepted,modelRejected:rejected,modelServed:served,modelPeakQueue:peak,modelRecovered:queue===0,expiredVirtualUsers:expired,remainingVirtualUsers:active,invariantsPassed:valid,simulationElapsedMs:Math.round(performance.now()-begin),actualKlinProtocolsVerified:false,actualKlinCapacity:"unknown",samples};
 }
-const report=simulate();
-const path=join(tmpdir(),"klin-nightly-virtual-load.json");
-writeFileSync(path,JSON.stringify(report,null,2),{mode:0o600});
-console.log("KLIN_VIRTUAL_LOAD_SUMMARY="+JSON.stringify(report));
+const report=await simulate({paced:process.argv.includes("--paced")});
+writeFileSync(join(tmpdir(),"klin-nightly-virtual-load.json"),JSON.stringify(report,null,2),{mode:0o600});
+const {samples,...summary}=report;
+console.log("KLIN_VIRTUAL_LOAD_SUMMARY="+JSON.stringify(summary));
 if(!report.invariantsPassed)process.exitCode=1;

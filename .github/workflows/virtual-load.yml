@@ -14,7 +14,7 @@ concurrency:
 jobs:
   simulate:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -23,4 +23,4 @@ jobs:
         with:
           node-version: 22
       - name: Execute isolated offline model of 3,009,000 virtual arrivals
-        run: node qa/nightly-virtual-load.mjs
+        run: node qa/nightly-virtual-load.mjs --paced
