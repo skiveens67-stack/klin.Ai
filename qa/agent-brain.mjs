@@ -26,14 +26,17 @@ export async function proposeRepair(entry){
 export async function reviewRepair(proposal,digest,evidence,triage,requestMore,artifact){
  if(!evidence?.improved||!Number.isFinite(evidence.baseline?.width)||!Number.isFinite(evidence.after?.width)||evidence.after.width>=evidence.baseline.width||evidence.after.width>evidence.after.viewport+4)return {approved:false,reason:"No independently measured successful replay."};
  // Independent, configured GPT reviewer; never accept a verdict from the proposing agent.
- const compact=t=>({status:t?.status??"unavailable",difficulty:t?.difficulty??"uncertain",recommendation:t?.recommendation??"more_evidence",summaries:(t?.summaries??[]).slice(0,4).map(s=>({summary:String(s.summary??"").slice(0,700),timestamps:(s.timestamps??[]).slice(0,3),limitations:String(s.limitations??"").slice(0,200)}))});
+ const compact=t=>({status:t?.status??"unavailable",difficulty:t?.difficulty??"uncertain",recommendation:t?.recommendation??"more_evidence",summaries:(t?.summaries??[]).slice(0,4).map(s=>({page:s.page??null,clip:s.clip?{startSeconds:s.clip.startSeconds,endSeconds:s.clip.endSeconds,file:s.clip.file}:null,summary:String(s.summary??"").slice(0,700),timestamps:(s.timestamps??[]).slice(0,3),limitations:String(s.limitations??"").slice(0,200)}))});
  const packet={proposal,digest,evidence,gemini:compact(triage),artifact};
  let verdict=await ask("/gpt-review",packet);
  let followup=null;
  if(verdict?.decision==="request_evidence"&&verdict.digest===digest){
   const question=String(verdict.question??"Inspect the original recording for contradictory evidence.").slice(0,500);
-  const detail=typeof requestMore==="function"?await requestMore(question).catch(()=>null):null;
-  followup={question,gemini:compact(detail),includeImages:true};
+  const r=verdict.range;
+  const seconds=v=>typeof v==="string"&&/^\d{1,3}:[0-5]\d$/.test(v)?v.split(":").reduce((m,n)=>m*60+Number(n),0):NaN;
+  const range=r&&Number.isInteger(r.page)&&r.page>=1&&r.page<=50&&seconds(r.end)>seconds(r.start)&&seconds(r.end)-seconds(r.start)<=30?{page:r.page,start:r.start,end:r.end}:null;
+  const detail=typeof requestMore==="function"?await requestMore({question,...(range?{range}:{})}).catch(()=>null):null;
+  followup={question,range,gemini:compact(detail),includeImages:true};
   verdict=await ask("/gpt-review",{...packet,followup});
  }
 
