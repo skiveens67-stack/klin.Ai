@@ -1,3 +1,4 @@
+import {videoPack} from "@/lib/video-checkout";
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripeClient } from "@/lib/stripe";
@@ -106,6 +107,14 @@ export async function POST(request: Request) {
           p_metadata: { stripe_event_id: event.id, pack_code: metadata.pack_code ?? null },
         });
         if (walletError) throw walletError;
+      }
+
+      if (mode === "payment" && purchaseType === "video_gems" && paymentStatus === "paid") {
+        const pack=videoPack(metadata.pack_code);
+        if(!event.livemode||!userId||!sessionId||!paymentIntent||!pack||metadata.price_id!==pack.price||gemsAmount!==pack.gems||object.client_reference_id!==userId||object.currency!=="usd"||!Number.isSafeInteger(object.amount_total)||Number(object.amount_total)!==Number(metadata.expected_cents)||Number(object.amount_total)<50)throw Error("Video Gems receipt verification failed.");
+        const stripe=getStripeClient();const lines=await stripe.checkout.sessions.listLineItems(sessionId,{limit:2});
+        if(lines.has_more||lines.data.length!==1||lines.data[0].price?.id!==pack.price||lines.data[0].quantity!==1||lines.data[0].amount_total!==Number(object.amount_total))throw Error("Video Gems line item mismatch.");
+        const {error}=await admin.rpc("post_wallet_transaction",{p_user_id:userId,p_delta_gems:pack.gems,p_transaction_type:"purchase",p_idempotency_key:"stripe_checkout_"+sessionId,p_description:"Video Gems purchase",p_provider_reference:paymentIntent,p_metadata:{stripe_event_id:event.id,pack_code:pack.code,verified_live_video_checkout:true,wallet_bucket:"purchased"}});if(error)throw error;
       }
 
       if (mode === "payment" && purchaseType === "builder_deposit" && paymentStatus === "paid") {

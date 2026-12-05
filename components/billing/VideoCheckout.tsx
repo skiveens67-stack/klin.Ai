@@ -1,0 +1,9 @@
+"use client";
+import {useState} from "react";
+type Pack={code:string;gems:number;cents:number};
+export default function VideoCheckout({balance,required}:{balance:number;required:number}){
+ const [packs,setPacks]=useState<Pack[]>([]),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+ async function load(){setBusy(true);try{const r=await fetch("/api/billing/video-checkout",{cache:"no-store"});const d=await r.json();setPacks(d.packs??[]);setNotice(d.enabled?(d.packs?.length?"Choose a pack. Payment must be verified before Gems are available.":"No approved packs configured."):"Video checkout is not open yet. No payment will be taken.");}catch{setNotice("Checkout unavailable.");}finally{setBusy(false);}}
+ async function buy(p:Pack){setBusy(true);try{const r=await fetch("/api/billing/video-checkout",{method:"POST",headers:{"Content-Type":"application/json","Idempotency-Key":crypto.randomUUID()},body:JSON.stringify({pack_code:p.code,expected_cents:p.cents})});const d=await r.json();if(!r.ok)throw Error(d.error);const url=new URL(d.checkout_url);if(url.protocol!=="https:"||url.hostname!=="checkout.stripe.com")throw Error("Invalid checkout destination.");window.location.assign(url.href);}catch(e){setNotice(e instanceof Error?e.message:"Checkout unavailable.");}finally{setBusy(false);}}
+ return <section><p>Free-plan shared video: {required} Purchased Gems required. Purchased balance: {balance}. Free promotional Gems cannot pay for this video.</p><button disabled={busy} type="button" onClick={()=>void load()}>Buy video Gems</button>{packs.map(p=><button key={p.code} type="button" disabled={busy} onClick={()=>void buy(p)}>{p.gems.toLocaleString()} Gems · ${(p.cents/100).toFixed(2)}</button>)}<p role="status">{notice}</p><a href="/wallet">Open wallet</a><p>Payment goes to Klin; Klin pays its video provider. Checkout does not automatically start generation.</p></section>;
+}

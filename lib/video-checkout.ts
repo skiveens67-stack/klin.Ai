@@ -1,0 +1,4 @@
+import "server-only";
+export const VIDEO_GEM_PACKS={gems_1000:{priceEnv:"STRIPE_PRICE_GEMS_1000",amountEnv:"KLIN_GEMS_AMOUNT_1000"},gems_5000:{priceEnv:"STRIPE_PRICE_GEMS_5000",amountEnv:"KLIN_GEMS_AMOUNT_5000"},gems_10000:{priceEnv:"STRIPE_PRICE_GEMS_10000",amountEnv:"KLIN_GEMS_AMOUNT_10000"}} as const;
+export function videoCheckoutEnabled(){return process.env.KLIN_VIDEO_CHECKOUT_ENABLED==="true"&&!!process.env.STRIPE_WEBHOOK_SECRET&&/^(?:sk_live_|rk_live_)/.test(process.env.STRIPE_SECRET_KEY??"");}
+export function videoPack(code:unknown){if(typeof code!=="string"||!Object.hasOwn(VIDEO_GEM_PACKS,code))return null;const entry=VIDEO_GEM_PACKS[code as keyof typeof VIDEO_GEM_PACKS],price=process.env[entry.priceEnv],gems=Number(process.env[entry.amountEnv]);return price&&Number.isSafeInteger(gems)&&gems>0?{code,price,gems}:null;}
