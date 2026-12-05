@@ -51,7 +51,7 @@ export default function AppShell({userEmail,children}:{userEmail:string;children
  <div className="klin-clean-brand"><Link href="/chat" aria-label="Klin home"><img src="/klin-logo.svg" alt="Klin"/></Link><button className="klin-clean-icon" onClick={()=>setOpen(false)} aria-label="Close menu"><X size={20}/></button></div>
  <nav className="klin-clean-nav">{items.map(({label,href,icon:Icon})=><Link data-klin-nav key={href} href={href} onClick={()=>setOpen(false)} aria-current={pathname===href?"page":undefined}><Icon size={19}/><span>{label}</span></Link>)}
  {chat&&<button onClick={()=>chatAction("history")}><History size={19}/><span>Chat history</span></button>}
- <a href="mailto:support@klin.help"><HelpCircle size={19}/><span>Help &amp; feedback</span></a></nav>
+ <Link href="/legal" onClick={()=>setOpen(false)}><HelpCircle size={19}/><span>Terms &amp; verification</span></Link><a href="mailto:support@klin.help"><HelpCircle size={19}/><span>Help &amp; feedback</span></a></nav>
  <div className="klin-clean-account"><Link href="/settings" onClick={()=>setOpen(false)}><span className="klin-clean-avatar"><AccountAvatar fallback={name||userEmail||"K"}/></span><span className="klin-clean-account-name">{name?"@"+name:userEmail||"Your account"}<small>Manage profile</small></span></Link><button className="klin-clean-icon" disabled={signingOut} onClick={()=>void signOut()} aria-label="Sign out"><LogOut size={18}/></button></div>{error&&<p role="alert">{error}</p>}
  </aside>}
  <div className="klin-clean-column">
