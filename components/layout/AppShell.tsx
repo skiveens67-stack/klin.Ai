@@ -20,12 +20,32 @@ export default function AppShell({userEmail,children}:{userEmail:string;children
  useEffect(()=>{const clear=()=>{guideTimers.current.forEach(window.clearTimeout);guideTimers.current=[]};const help=(event:Event)=>{const requested=(event as CustomEvent<{target?:string}>).detail?.target;const target=requested==="/promote"?"/ads":requested;const item=items.find(i=>i.href===target);if(!item&&target!=="sidebar"&&target!=="/rewards"&&target!=="/promote")return;clear();const label=item?.label||(target==="sidebar"?"Navigation":target==="/rewards"?"Earn Gems":"Promotions");setGuide({label,phase:1});guideTimers.current.push(window.setTimeout(()=>{setOpen(true);setGuide({label,phase:2})},1100),window.setTimeout(()=>{setGuide({label,phase:3});if(target!=="sidebar"){const link=Array.from(document.querySelectorAll<HTMLAnchorElement>("a[data-klin-nav]")).find(a=>a.getAttribute("href")===target);link?.scrollIntoView({block:"nearest"});link?.focus({preventScroll:true});if(link)link.click();}},2300),window.setTimeout(()=>setGuide(null),4800));};window.addEventListener("klin:guide",help);return()=>{clear();window.removeEventListener("klin:guide",help)}},[]);
  const [open,setOpen]=useState(false),[signingOut,setSigningOut]=useState(false),[error,setError]=useState(""),[name,setName]=useState("");
  const chat=pathname==="/chat"||pathname.startsWith("/chat/");
+ const shellRef=useRef<HTMLDivElement>(null);
+ useEffect(()=>{
+  if(!chat)return;
+  const el=shellRef.current;if(!el)return;
+  const vv=window.visualViewport;let frame=0;
+  const update=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{
+   const height=vv?.height??window.innerHeight,scale=vv?.scale??1;
+   // Preserve user pinch zoom; track the actual viewport only at normal scale.
+   if(Math.abs(scale-1)>.03)return;
+   const keyboard=window.innerHeight-height>100;
+   el.style.setProperty("--klin-visible-height",Math.round(height)+"px");
+   el.style.setProperty("--klin-visible-top",Math.round(vv?.offsetTop??0)+"px");
+   el.dataset.keyboard=keyboard?"open":"closed";
+  })};
+  const root=document.documentElement,body=document.body;
+  root.classList.add("klin-chat-viewport");body.classList.add("klin-chat-viewport");
+  update();vv?.addEventListener("resize",update);vv?.addEventListener("scroll",update);window.addEventListener("resize",update);window.addEventListener("orientationchange",update);document.addEventListener("focusin",update);document.addEventListener("focusout",update);
+  return()=>{cancelAnimationFrame(frame);vv?.removeEventListener("resize",update);vv?.removeEventListener("scroll",update);window.removeEventListener("resize",update);window.removeEventListener("orientationchange",update);document.removeEventListener("focusin",update);document.removeEventListener("focusout",update);root.classList.remove("klin-chat-viewport");body.classList.remove("klin-chat-viewport");el.style.removeProperty("--klin-visible-height");el.style.removeProperty("--klin-visible-top");delete el.dataset.keyboard};
+ },[chat]);
+
  useEffect(()=>{setOpen(false)},[pathname]);
  useEffect(()=>{let active=true;fetch("/api/account/profile",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(active&&d?.profile?.username)setName(d.profile.username)}).catch(()=>{});return()=>{active=false}},[]);
  useEffect(()=>{if(!open)return;const key=(e:KeyboardEvent)=>{if(e.key==="Escape")setOpen(false)};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[open]);
  async function signOut(){setSigningOut(true);setError("");try{const r=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});if(!r.ok)throw new Error("Sign out failed.");window.location.assign("/login")}catch(e){setError(e instanceof Error?e.message:"Sign out failed.");setSigningOut(false)}}
  function chatAction(action:string){setOpen(false);window.dispatchEvent(new Event("klin:chat:"+action))}
- return <div className={"klin-clean-shell"+(chat?" klin-clean-chat-shell":"")}>
+ return <div ref={shellRef} className={"klin-clean-shell"+(chat?" klin-clean-chat-shell":"")}>
  {open&&<button className="klin-clean-scrim" aria-label="Close navigation" onClick={()=>setOpen(false)}/>}
  {open&&<aside className="klin-clean-drawer" aria-label="Klin navigation">
  <div className="klin-clean-brand"><Link href="/chat" aria-label="Klin home"><img src="/klin-logo.svg" alt="Klin"/></Link><button className="klin-clean-icon" onClick={()=>setOpen(false)} aria-label="Close menu"><X size={20}/></button></div>
@@ -40,7 +60,7 @@ export default function AppShell({userEmail,children}:{userEmail:string;children
  <nav className="klin-clean-switch" aria-label="Workspace mode"><Link href="/chat" className={chat?"active":""} aria-current={chat?"page":undefined}>Chat</Link><Link href="/work" className={!chat?"active":""} aria-current={!chat?"page":undefined}>Work</Link></nav>
  {chat?<button className="klin-clean-icon" onClick={()=>chatAction("new")} aria-label="New chat"><SquarePen size={20}/></button>:<Link className="klin-clean-icon" href="/settings" aria-label="Profile settings"><span className="klin-clean-avatar"><AccountAvatar fallback={name||userEmail||"K"}/></span></Link>}
  </header>
- {showCompanion&&<div style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 12px",minHeight:70,background:"linear-gradient(100deg,#102641,#163957)",borderBottom:"1px solid #48729c66",color:"#dcefff",flexShrink:0}}><div style={{fontSize:12}}><strong>Klinie &amp; companion</strong><div style={{color:"#a7c5dd"}}>{guide?guide.phase===1?"Heading to the menu…":guide.phase===2?"Opening "+guide.label+"…":"Here it is!":"Your AI helper"}</div></div><div style={{transform:guide?.phase===1?"translateX(-35px)":"none",transition:"transform 1.1s linear"}}><CompanionDock guide={guide}/></div></div>}
+ {showCompanion&&<div className="klin-companion-header" style={{display:"flex",alignItems:"center",justifyContent:"space-between",padding:"0 12px",minHeight:70,background:"linear-gradient(100deg,#102641,#163957)",borderBottom:"1px solid #48729c66",color:"#dcefff",flexShrink:0}}><div style={{fontSize:12}}><strong>Klinie &amp; companion</strong><div style={{color:"#a7c5dd"}}>{guide?guide.phase===1?"Heading to the menu…":guide.phase===2?"Opening "+guide.label+"…":"Here it is!":"Your AI helper"}</div></div><div style={{transform:guide?.phase===1?"translateX(-35px)":"none",transition:"transform 1.1s linear"}}><CompanionDock guide={guide}/></div></div>}
  <OfflineSupport/>
  <SectionAdBanner pathname={pathname}/>
  <div className="klin-clean-content"><PreviewTermsGate>{children}</PreviewTermsGate></div>
