@@ -45,10 +45,11 @@ class Mesh {
   for(const face of this.faces){const c=face.color;g.fillStyle="rgb("+c.join(",")+")";g.strokeStyle=g.fillStyle;g.lineWidth=.55;g.beginPath();face.pts.forEach((p,i)=>{const x=cx+p[0]*scale,y=cy-p[1]*scale;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.fill();g.stroke()}
  }
 }
-function makeHuman(t:number,appearance:Appearance,wardrobe:Wardrobe,mode:string,action:boolean){
+function makeHuman(t:number,appearance:Appearance,wardrobe:Wardrobe,mode:string,action:boolean,service?:number){
  const {hair,style}=appearance,skin=wardrobe.skin?.color||appearance.skin,shirt=wardrobe.shirt?.color||appearance.outfit,pants=wardrobe.pants?.color||"#293b53";
- const stride=mode==="walk"||mode==="run",speed=mode==="run"?13:7,swing=stride?Math.sin(t*speed):0,jump=mode==="jump"?Math.max(0,Math.sin(t*6))*13:0,base=jump+(mode==="sit"?-10:Math.sin(t*2)*.6),m=new Mesh(-.27+Math.sin(t*.7)*.11,.10);
- const P=(x:number,y:number,z=0):Vec=>[x,y+base,z];
+ const stride=mode==="walk"||mode==="run",speed=mode==="run"?13:7,swing=stride?Math.sin(t*speed):0,jump=mode==="jump"?Math.max(0,Math.sin(t*6))*13:0,base=jump+(mode==="sit"?-10:Math.sin(t*2)*.6),m=new Mesh(service===undefined?-.27+Math.sin(t*.7)*.11:-.12,.10);
+ const P=(x:number,y:number,z=0):Vec=>[x+(service===undefined?0:30),y+base,z];
+ const phase=service===undefined?0:(service/100*3)%1,tilt=service===undefined?0:Math.min(1,phase*6,(1-phase)*7),grip:Vec=[7+3*(1-tilt),18+9*tilt,8];
  m.ellipsoid(P(0,0),[10,6,6],pants,undefined,wardrobe.pants);
  m.ellipsoid(P(0,15),[12,17,7],shirt,undefined,wardrobe.shirt,16);
  m.ellipsoid(P(0,30),[6,5,5],skin);
@@ -65,13 +66,41 @@ function makeHuman(t:number,appearance:Appearance,wardrobe:Wardrobe,mode:string,
   const hip=P(s*5,-2,0),legSwing=s*swing*7,knee=P(s*5,-17,mode==="sit"?13:legSwing),ankle=P(s*5,-30,mode==="sit"?15:-legSwing*.7);
   m.limb(hip,knee,5.4,pants,wardrobe.pants);m.limb(knee,ankle,4.4,pants,wardrobe.pants);m.ellipsoid(add(ankle,[0,-2,2.4]),[5.4,3.5,8],"#18283d");
   const shoulder=P(s*11,25,0),wave=(mode==="wave"&&s===1),dance=mode==="dance",pour=action&&s===1;
-  const elbow=P(s*(wave||dance||pour?18:14),wave?38:dance?24+Math.sin(t*7)*8:pour?28:13,s*swing*-5+(pour?8:0));
-  const hand=P(s*(wave?18:dance?20:pour?23:14),wave?49+Math.sin(t*9)*3:dance?33+Math.sin(t*7)*8:pour?23:3,(wave?5:pour?10:0)-s*swing*7);
+  const elbow=service!==undefined&&s===-1?[16,18+4*tilt,7]:P(s*(wave||dance||pour?18:14),wave?38:dance?24+Math.sin(t*7)*8:pour?28:13,s*swing*-5+(pour?8:0));
+  const hand=service!==undefined&&s===-1?grip:P(s*(wave?18:dance?20:pour?23:14),wave?49+Math.sin(t*9)*3:dance?33+Math.sin(t*7)*8:pour?23:3,(wave?5:pour?10:0)-s*swing*7);
   m.ellipsoid(shoulder,[5,5,5],shirt,undefined,wardrobe.shirt);m.limb(shoulder,elbow,4.9,shirt,wardrobe.shirt);m.limb(elbow,hand,3.5,skin);m.ellipsoid(hand,[4,4.8,3],skin);
   for(let i=0;i<4;i++)m.ellipsoid(add(hand,[(i-1.5)*1.55,-3,1]),[.9,2.2,.95],skin,undefined,undefined,6);
  }
- m.ellipsoid(P(0,41.2,10.1),[2.1,2.8,2],skin);m.ellipsoid(P(0,36.7,9.2),[4.3,.75,.65],"#653a3a");return m;
+ m.ellipsoid(P(0,41.2,10.1),[2.1,2.8,2],skin);m.ellipsoid(P(0,36.7,9.2),[4.3,.75,.65],"#653a3a");
+ if(service!==undefined)addServiceRobot(m,t,service,grip,tilt,phase);return m;
 }
+function addServiceRobot(m:Mesh,t:number,progress:number,grip:Vec,tilt:number,phase:number){
+ const P=(x:number,y:number,z=0):Vec=>[x-31,y,z],silver="#b9d7eb",blue="#4779a5",dark="#18344f",cyan="#83edff";
+ // The robot faces away, exposing the recessed service port. All parts share one world and depth sort.
+ m.ellipsoid(P(0,43),[15,12,10],silver,undefined,undefined,24,.55);
+ m.ellipsoid(P(0,43,9),[11,8,2],blue,undefined,undefined,16,.55);
+ for(const side of [-1,1]){
+ const a=P(side*9,53),b=P(side*13,65+Math.sin(t*2+side)*1.4);m.limb(a,b,1.7,silver);m.ellipsoid(b,[2.7,2.7,2.7],cyan);
+ const shoulder=P(side*14,27),elbow=P(side*18,15,0),hand=P(side*17,6,1);m.ellipsoid(shoulder,[5,5,5],dark);m.limb(shoulder,elbow,4.3,silver);m.ellipsoid(elbow,[3.5,3.5,3.5],blue);m.limb(elbow,hand,3.6,blue);m.ellipsoid(hand,[4,4.5,3.4],silver);
+ const hip=P(side*6,-2),knee=P(side*6,-17),foot=P(side*6,-29);m.ellipsoid(hip,[4,4,4],dark);m.limb(hip,knee,4.6,silver);m.ellipsoid(knee,[3.7,3.7,3.7],dark);m.limb(knee,foot,4.4,blue);m.ellipsoid(add(foot,[0,-2,-2]),[5.5,3.5,7],silver);
+ }
+ m.ellipsoid(P(0,16),[13,17,8],silver,undefined,undefined,20,.58);
+ m.ellipsoid(P(0,-1),[10,5,6],blue,undefined,undefined,12,.65);
+ m.ellipsoid(P(0,16,8.5),[9,10,2],dark,undefined,undefined,20,.55);
+ m.ellipsoid(P(0,11+progress*.09,10.5),[4,Math.max(1,progress*.075),1.2],"#e2bb65",undefined,undefined,14,.6);
+ const open=Math.min(1,progress/5,(100-progress)/5),hatch=P(-9-6*open,16,9+4*open);
+ m.ellipsoid(hatch,[Math.max(2,7-5*open),10,1.7],blue,undefined,undefined,18,.48);
+ const axis=unit([-tilt,.85*(1-tilt)-.2*tilt,0.10]),body=add(grip,mul(axis,2)),tip=add(body,mul(axis,11));
+ m.ellipsoid(body,[4.8,7.6,4.8],"#bd8c3c",axis,undefined,20,.6);
+ m.ellipsoid(add(body,mul(axis,-1)),[4.85,3.8,4.85],"#e8c97f",axis,undefined,16,.55);
+ m.ellipsoid(add(body,mul(axis,8)),[2.6,2.2,2.6],silver,axis);
+ m.limb(add(body,mul(axis,8)),tip,1.6,dark);
+ if(tilt>.75&&progress<99){
+ const inlet=P(8,24,10);const control=add(mul(add(tip,inlet),.5),[0,-3,0]);
+ m.limb(tip,control,.7,"#ffce75");m.limb(control,inlet,.7,"#e7ae47");
+ }
+}
+
 function makeDog(t:number,walk:boolean){
  const bob=walk?Math.abs(Math.sin(t*8))*1.1:Math.sin(t*2)*.8;
  const yaw=walk?-.95:-.54+Math.sin(t*.5)*.09;
@@ -115,11 +144,11 @@ function makeDog(t:number,walk:boolean){
  m.ellipsoid(P(0,14,-10),[6.5,2.2,6.2],joint,undefined,undefined,16,.6);
  m.ellipsoid(P(0,15.7,-10),[3.5,1.3,3.5],cyan);return m;
 }
-export default function CompanionMesh({kind,appearance,wardrobe={},motion="idle",action=false}:{kind:"human"|"dog";appearance?:Appearance;wardrobe?:Wardrobe;motion?:string;action?:boolean}){
- const ref=useRef<HTMLCanvasElement>(null),dog=kind==="dog";
+export default function CompanionMesh({kind,appearance,wardrobe={},motion="idle",action=false,progress=0}:{kind:"human"|"dog"|"service";appearance?:Appearance;wardrobe?:Wardrobe;motion?:string;action?:boolean;progress?:number}){
+ const ref=useRef<HTMLCanvasElement>(null),dog=kind==="dog",service=kind==="service",progressRef=useRef(progress);progressRef.current=progress;
  useEffect(()=>{const canvas=ref.current,g=canvas?.getContext("2d");if(!canvas||!g)return;const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");let active=true,visible=true,frame=0,last=0;const origin=performance.now();
- const draw=(time:number)=>{if(!active)return;const t=reduce.matches?0:(time-origin)/1000;if(visible&&!document.hidden&&(time-last>60||last===0)){last=time;const parent=canvas.closest<HTMLElement>("[data-action]");const mode=parent?.dataset.action||motion;const mesh=dog?makeDog(t,mode==="walkdog"||mode==="walk"):appearance?makeHuman(t,appearance,wardrobe,motion,action):null;mesh?.draw(g,canvas.width,canvas.height,dog?2.05:2.45,canvas.width/2,dog?canvas.height*.69:canvas.height*.69)}if(!reduce.matches)frame=requestAnimationFrame(draw)};
+ const draw=(time:number)=>{if(!active)return;const t=reduce.matches?0:(time-origin)/1000;if(visible&&!document.hidden&&(time-last>60||last===0)){last=time;const parent=canvas.closest<HTMLElement>("[data-action]");const mode=parent?.dataset.action||motion;const mesh=dog?makeDog(t,mode==="walkdog"||mode==="walk"):appearance?makeHuman(t,appearance,wardrobe,motion,action,service?progressRef.current:undefined):null;mesh?.draw(g,canvas.width,canvas.height,service?3.1:dog?2.05:2.45,canvas.width/2,service?canvas.height*.69:canvas.height*.69)}if(!reduce.matches)frame=requestAnimationFrame(draw)};
  const observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true});observer.observe(canvas);draw(performance.now());const change=()=>{cancelAnimationFrame(frame);last=0;draw(performance.now())};reduce.addEventListener("change",change);return()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();reduce.removeEventListener("change",change)};
- },[kind,appearance,wardrobe,motion,action,dog]);
- return <canvas ref={ref} width={dog?180:180} height={dog?150:280} aria-hidden="true" style={{width:dog?72:74,height:dog?60:116,display:"block",maxWidth:"100%",pointerEvents:"none"}}/>
+ },[kind,appearance,wardrobe,motion,action,dog,service]);
+ return <canvas ref={ref} width={service?440:180} height={service?360:dog?150:280} aria-hidden="true" style={{width:service?"100%":dog?72:74,height:service?"auto":dog?60:116,display:"block",maxWidth:"100%",pointerEvents:"none"}}/>
 }
