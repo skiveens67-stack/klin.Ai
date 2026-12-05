@@ -145,14 +145,14 @@ export function calculateCreationQuote(input: {
     if (input.depositBps === 0 || input.depositBps === 10000) throw new RangeError("Deposit must be between zero and 100 percent.");
   }
   const count = policy.downPaymentRequired ? 2 : 1;
-  const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
+  const ceilDiv = (a: bigint, b: bigint) => (a + b - BigInt(1)) / b;
   // Small explicit rounding reserve covers separate whole-cent processing fees and margin.
-  const gross = ceilDiv((BigInt(input.projectCostCents) + BigInt(input.processingFixedCents) * BigInt(count) + BigInt(count + 1)) * 10000n, BigInt(10000 - input.processingFeeBps - input.profitMarginBps));
+  const gross = ceilDiv((BigInt(input.projectCostCents) + BigInt(input.processingFixedCents) * BigInt(count) + BigInt(count + 1)) * BigInt(10000), BigInt(10000 - input.processingFeeBps - input.profitMarginBps));
   const totalCents = Number(gross);
   assertCents(totalCents);
   const depositCents = policy.downPaymentRequired ? Math.min(totalCents - 1, Math.max(1, calculateBasisPointAmount(totalCents, input.depositBps!))) : 0;
   const payments = policy.downPaymentRequired ? [depositCents, totalCents - depositCents] : [totalCents];
-  const estimatedProcessingCents = payments.reduce((sum, cents) => safeAdd(sum, safeAdd(Number(ceilDiv(BigInt(cents) * BigInt(input.processingFeeBps), 10000n)), input.processingFixedCents)), 0);
+  const estimatedProcessingCents = payments.reduce((sum, cents) => safeAdd(sum, safeAdd(Number(ceilDiv(BigInt(cents) * BigInt(input.processingFeeBps), BigInt(10000))), input.processingFixedCents)), 0);
   const estimatedProfitCents = totalCents - estimatedProcessingCents - input.projectCostCents;
   return { ...policy, currency: "usd" as const, totalCents, depositCents, remainingCents: totalCents - depositCents, payments, estimatedProcessingCents, estimatedProfitCents, taxCents: null, advisoryOnly: true as const };
 }
