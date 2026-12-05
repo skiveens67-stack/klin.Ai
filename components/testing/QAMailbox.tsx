@@ -1,0 +1,11 @@
+"use client";
+import {useEffect,useState} from "react";
+type Worker={worker_id:string;authenticatedIdentityBound:boolean};
+type Message={id:string;worker_id:string;body:string;sent_at:string;received_at:string|null;reply:string|null;replied_at:string|null};
+export default function QAMailbox(){
+ const [workers,setWorkers]=useState<Worker[]>([]),[messages,setMessages]=useState<Message[]>([]),[target,setTarget]=useState("all"),[body,setBody]=useState("QA connectivity test: acknowledge this message and reply with your worker ID."),[notice,setNotice]=useState(""),[busy,setBusy]=useState(false);
+ async function load(){try{const r=await fetch("/api/admin/qa/mailbox",{cache:"no-store"});const d=await r.json();if(!r.ok)throw Error(d.error);setWorkers(d.workers??[]);setMessages(d.messages??[]);}catch(e){setNotice(e instanceof Error?e.message:"Mailbox unavailable.");}}
+ useEffect(()=>{void load()},[]);
+ async function send(){setBusy(true);try{const r=await fetch("/api/admin/qa/mailbox",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({worker:target,body})});const d=await r.json();setNotice(d.message??d.error);if(r.ok)await load();}catch{setNotice("Message could not be queued.");}finally{setBusy(false);}}
+ return <section className="module-card"><h2>QA messages</h2><p>{workers.length} registered mailboxes · {workers.filter(w=>w.authenticatedIdentityBound).length} bound to authenticated identities. Queued messages are not proof of receipt or active workers.</p><label>Recipient<select value={target} onChange={e=>setTarget(e.target.value)}><option value="all">All 59 workers</option>{workers.map(w=><option key={w.worker_id} value={w.worker_id}>{w.worker_id}</option>)}</select></label><label>Message<textarea value={body} maxLength={1000} onChange={e=>setBody(e.target.value)}/></label><button disabled={busy||!body.trim()} onClick={()=>void send()}>Send (MFA required)</button><button disabled={busy} onClick={()=>void load()}>Refresh messages</button><p role="status">{notice}</p><details open><summary>Recent messages ({messages.length})</summary>{messages.map(m=><div key={m.id}><strong>{m.worker_id} · {m.replied_at?"Replied":m.received_at?"Received":"Queued"}</strong><p>{m.body}</p>{m.reply&&<p>Reply: {m.reply}</p>}</div>)}</details></section>;
+}

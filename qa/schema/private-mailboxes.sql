@@ -1,0 +1,12 @@
+begin;
+create table public.klin_qa_mailboxes(worker_id text primary key check(worker_id ~ '^qa-(0[1-9]|[1-5][0-9])$'),auth_user_id uuid unique references auth.users(id) on delete set null);
+insert into public.klin_qa_mailboxes(worker_id) select 'qa-'||lpad(n::text,2,'0') from generate_series(1,59) n;
+create table public.klin_qa_messages(id uuid primary key default gen_random_uuid(),batch_id uuid not null,worker_id text not null references public.klin_qa_mailboxes(worker_id),sender_id uuid not null references auth.users(id),body text not null check(char_length(body) between 1 and 1000),sent_at timestamptz not null default now(),received_at timestamptz,reply text check(reply is null or char_length(reply) between 1 and 2000),replied_at timestamptz,unique(batch_id,worker_id),check((reply is null and replied_at is null) or (reply is not null and replied_at is not null and received_at is not null)));
+alter table public.klin_qa_mailboxes enable row level security;
+alter table public.klin_qa_messages enable row level security;
+revoke all on public.klin_qa_mailboxes,public.klin_qa_messages from public,anon,authenticated,service_role;
+grant select on public.klin_qa_mailboxes to service_role;
+grant select,insert on public.klin_qa_messages to service_role;
+grant update(received_at,reply,replied_at) on public.klin_qa_messages to service_role;
+create index klin_qa_messages_worker_sent on public.klin_qa_messages(worker_id,sent_at desc);
+commit;
