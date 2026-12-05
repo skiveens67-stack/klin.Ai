@@ -4,6 +4,9 @@ on:
     branches: [chatgpt/paddle-sandbox-integration]
     paths:
       - 'qa/mailbox-roundtrip.mjs'
+      - 'qa/record-mailbox.mjs'
+      - 'app/qa/mailbox/**'
+      - 'components/testing/WorkerMailbox.tsx'
       - '.github/workflows/isolated-qa.yml'
       - 'app/api/qa/mailbox/**'
       - 'qa/schema/private-mailboxes.sql'
@@ -17,7 +20,7 @@ jobs:
   mailbox:
     name: 59 real local QA sign-ins and message replies
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -26,6 +29,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --no-audit --no-fund
+      - name: Install pinned browser recorder
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.65.2
+          npx playwright install --with-deps chromium
       - name: Prepare disposable auth database
         shell: bash
         run: |
@@ -57,7 +64,7 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_URL="$API_URL"
           export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
           export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
-          export KLIN_QA_LOCAL_ONLY=YES KLIN_QA_APP_URL=http://127.0.0.1:3000
+          export KLIN_QA_LOCAL_ONLY=YES KLIN_QA_APP_URL=http://127.0.0.1:3000 KLIN_QA_RECORD_MAILBOX=YES
           unset NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
           npm run dev -- --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/klin-local-app.log" 2>&1 &
           pid=$!

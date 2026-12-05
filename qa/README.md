@@ -110,3 +110,7 @@ The shared-video media reservation now spends Purchased Gems only for free-plan 
 ## External video shortcuts
 
 One shared seven-link catalog for Grok, Google Flow/Veo, Kling, Hailuo, Luma, Wan and LTX Studio appears in chat video cards, chat tools, the media library and Ads Studio. These are external navigation links, not integrated providers, free-generation guarantees or automated transfers. No credentials, user prompts or billing changes are made by the menu. Cantina is excluded from the general-access menu because it is 18+ and has personal-use terms; an eligible adult-only offering requires age assurance and commercial permission where appropriate. The discontinued Sora is not linked. Added static catalog tests; no live generation tests.
+
+## Recorded authenticated mailbox tests
+
+The isolated CI workflow additionally sends a second synthetic batch to all 59 accounts, records each worker opening its real mailbox UI, acknowledging the message and submitting a deterministic browser reply. The existing authenticated HTTP tests remain separate. Both message batches are verified against persisted rows. Playwright captures WebM and PNG evidence locally, without a screen-recording API. Credentials and login are not recorded; external browser requests are blocked. Evidence is temporary runner-local and is not uploaded as public GitHub artifacts. Only synthetic status/counts appear in logs. Private owner video delivery, live Gemini intelligence and autonomous feature testing are not established by these checks.
