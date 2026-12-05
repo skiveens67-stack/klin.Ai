@@ -1,7 +1,7 @@
 // Preview-only admin commands: no arbitrary shell, JS, filesystem paths, or production privileges.
 import {createHash} from "node:crypto";
 import {mkdir,writeFile} from "node:fs/promises";
-import {proposeRepair,reviewRepair} from "./agent-brain.mjs";
+import {reviewRepair} from "./agent-brain.mjs";
 const targets=Object.freeze({
  ".klin-live-call":{"padding-inline":[12,16,20,24],"gap":[8,12,16]},
  ".klin-live-transcript":{"font-size":[14,15,16,17],"padding":[8,12,16],"max-width":[280,320,360]},
@@ -15,7 +15,7 @@ export function proposalDigest(p){return createHash("sha256").update(JSON.string
 export async function attemptPreviewRepair(page,entry,dir){
  if(process.env.KLIN_QA_LOCAL_ONLY!=="YES"||process.env.KLIN_QA_REPAIR_ENABLED!=="YES"||process.env.KLIN_QA_AI_ENABLED!=="YES")return {status:"disabled"};
  if(!entry.horizontalOverflow||!page.url().startsWith("http://127.0.0.1:3000/"))return {status:"not-eligible"};
- const p=validateRepair(await proposeRepair(entry));
+ const p=validateRepair(entry.proposal);
  if(!p)return {status:"rejected",reason:"No valid allowlisted repair proposal"};
  const digest=proposalDigest(p);
  if(!await page.locator(p.selector).count())return {status:"rejected",proposal:p,review,reason:"Target not present"};
