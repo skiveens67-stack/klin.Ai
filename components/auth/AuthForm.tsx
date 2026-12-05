@@ -10,7 +10,7 @@ import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { passwordProblem } from "@/lib/password-policy";
 import KlinLoading from "@/components/brand/KlinLoading";
 
-type Props = { mode: "login" | "signup"; initialError?: string; returnTo?: "/admin/qa" };
+type Props = { mode: "login" | "signup"; initialError?: string; returnTo?: "/admin/qa" | "/agreement" };
 
 export default function AuthForm({ mode, initialError , returnTo}: Props) {
   const router = useRouter();
@@ -96,7 +96,7 @@ export default function AuthForm({ mode, initialError , returnTo}: Props) {
       if (remainingMinimum > 0) await new Promise(resolve => setTimeout(resolve, remainingMinimum));
       if (!redirectAfterLoading) setBusy(false);
     }
-    if (redirectAfterLoading) { router.replace(returnTo === "/admin/qa" ? returnTo : "/"); router.refresh(); }
+    if (redirectAfterLoading) { router.replace(returnTo === "/admin/qa" || returnTo === "/agreement" ? returnTo : "/"); router.refresh(); }
   };
 
   const title = mode === "login" ? "Welcome back." : verificationPending ? "Check your email." : "Create your Klin account.";

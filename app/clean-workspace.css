@@ -265,3 +265,14 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 .klin-live-control{flex:1;min-width:0;max-width:106px;min-height:62px;border-radius:18px!important;background:#1a3451!important}
 .klin-live-note{flex:none;font-size:11px;line-height:1.4}
 @media(max-height:560px){.klin-live-call{gap:6px;padding-top:10px;padding-bottom:10px}.klin-live-center{gap:6px;padding:0}.klin-live-orb{width:min(32vw,20dvh,110px)}.klin-live-control{min-height:48px;padding:7px!important}.klin-live-call header{margin:0}.klin-live-transcript{max-height:22dvh;padding:7px 10px}}
+
+/* The chat message list owns its scroll; a terms gate must own a separate scroll region. */
+.klin-agreement-scroll{box-sizing:border-box;display:block;width:100%;height:100%;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom;overscroll-behavior-y:contain;scroll-padding-block:16px;padding-bottom:max(24px,env(safe-area-inset-bottom));background:#071429;color:#e8f1ff}
+.klin-agreement-scroll .klin-agreement-page{width:100%;box-sizing:border-box;overflow-wrap:anywhere;gap:16px}
+.klin-agreement-scroll .klin-guide-panel{min-width:0;max-width:100%;box-sizing:border-box}
+.klin-agreement-scroll .klin-agreement-signature{scroll-margin-top:16px}
+.klin-agreement-scroll .klin-agreement-signature input:not([type=checkbox]){box-sizing:border-box;min-height:44px;padding:10px 12px;background:#14233a;color:#f3f7ff;border:1px solid #6381ac;border-radius:8px}
+.klin-agreement-scroll input[type=checkbox]{flex:none;width:22px;height:22px;accent-color:#3978d6}
+.klin-agreement-scroll .klin-guide-primary,.klin-agreement-scroll .klin-guide-secondary{min-height:44px;max-width:100%;white-space:normal;text-align:center}
+.klin-agreement-standalone{height:100dvh;min-height:0;overflow:hidden;background:#071429;color:#e8f1ff}
+@media(max-width:700px){.klin-agreement-scroll .klin-agreement-page{gap:14px}.klin-agreement-scroll .klin-agreement-page h1{font-size:26px;line-height:1.2}.klin-agreement-scroll .klin-guide-panel h2{font-size:18px}.klin-agreement-scroll .klin-guide-panel p{font-size:15px;line-height:1.6}}
