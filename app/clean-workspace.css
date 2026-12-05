@@ -237,3 +237,17 @@ img[src="/klin-logo.svg"]{filter:none!important;object-fit:contain!important}
  .klin-creation-controls>span{flex:1 1 100%!important}
  .klin-creation-controls button{padding:7px 8px!important;min-height:36px}
 }
+
+/* Chat uses the visible viewport rather than the full pre-keyboard layout viewport. */
+html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscroll-behavior:none;background:#071429!important}
+.klin-clean-chat-shell{height:var(--klin-visible-height,100dvh);max-height:var(--klin-visible-height,100dvh);min-height:0}
+@media(max-width:850px){
+ .klin-clean-chat-shell{position:fixed;inset:auto 0 auto 0;top:var(--klin-visible-top,0px);width:100%;height:var(--klin-visible-height,100dvh);max-height:var(--klin-visible-height,100dvh)}
+ .klin-clean-chat-shell[data-keyboard="open"] .klin-companion-header{display:none!important}
+ .klin-clean-chat-shell[data-keyboard="open"] .klin-clean-composer-area{padding-bottom:5px}
+ .klin-clean-chat-shell[data-keyboard="open"] .klin-clean-disclaimer{display:none}
+ .klin-clean-chat-shell[data-keyboard="open"] .klin-chat-utility{min-height:36px}
+ .klin-clean-chat-shell[data-keyboard="open"] .klin-clean-composer textarea{font-size:16px!important}
+ .klin-clean-chat-shell .klin-clean-chat-scroll{min-height:0;flex:1 1 0;overflow-y:auto}
+ .klin-clean-chat-shell .klin-service-notice{max-height:110px;overflow-y:auto;overscroll-behavior:contain}
+}
