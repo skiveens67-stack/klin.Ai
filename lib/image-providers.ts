@@ -1,5 +1,5 @@
 // One reservation, bounded provider attempts. Never bypass safety rejection or redraw an edit from text alone.
-import {cloudflareImageConfig,generateCloudflareImage} from "./cloudflare-image";
+import {cloudflareImageConfig,generateCloudflareImage} from "./cloudflare-image.ts";
 type Source={bytes:Buffer;mime:"image/png"|"image/jpeg";canvaUrl?:string};
 type Output={provider:string;data:string};
 type Attempt={status:"ready";output:Output}|{status:"capacity"|"blocked"|"unavailable"};
