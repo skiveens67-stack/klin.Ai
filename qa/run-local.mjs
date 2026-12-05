@@ -2,8 +2,8 @@
 // No production keys, paid provider calls, checkout, real user content, or automatic code changes.
 import {readFile,writeFile,mkdir,stat} from "node:fs/promises";
 import {qaRoute} from "./tool-routing.mjs";
-import {generatePlan} from "./agent-brain.mjs";
-import {attemptPreviewRepair} from "./repair-policy.mjs";
+import {generatePlan,proposeRepair} from "./agent-brain.mjs";
+import {validateRepair} from "./repair-policy.mjs";
 const local="http://127.0.0.1:54321",app="http://127.0.0.1:3000";
 if(process.env.KLIN_QA_LOCAL_ONLY!=="YES"||process.env.NEXT_PUBLIC_SUPABASE_URL!==local||process.env.KLIN_QA_APP_URL!==app)throw Error("Use an isolated local QA app and database; refusing any remote target.");
 const accounts=JSON.parse(await readFile(new URL("./accounts.json",import.meta.url),"utf8"));
@@ -12,12 +12,12 @@ const cycle=Number(process.env.KLIN_QA_CYCLE);
 if(!Number.isSafeInteger(cycle)||cycle<0)throw Error("Launch via node qa/run-cycle.mjs to enforce rotation and cooldown.");
 const assigned=accounts.map((tester,i)=>({...accounts[(i+cycle%accounts.length)%accounts.length],id:tester.id,workflowId:accounts[(i+cycle%accounts.length)%accounts.length].id}));
 const {chromium}=await import("playwright");
-const runId=new Date().toISOString().replace(/[:.]/g,"-"),dir="qa-artifacts/"+runId;
+const runId=process.env.KLIN_QA_RUN_ID;if(!/^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}-\d{3}Z$/.test(runId??""))throw Error("Missing guarded run ID");const dir="qa-artifacts/"+runId;
 await mkdir(dir,{recursive:true,mode:0o700});
 const browser=await chromium.launch({headless:true});const report=[];
 try{
  for(const role of assigned){
-  const entry={id:role.id,workflowId:role.workflowId,cycle,feature:role.feature,brain:qaRoute(role,cycle),testPrompt:"Open "+role.path+" using a code-only unauthenticated QA worker. Check page response, redirect, browser errors and horizontal overflow; record all pages.",status:"blocked",scope:"code-only public route and authentication-boundary smoke",durationMs:0};
+  const entry={id:role.id,workflowId:role.workflowId,cycle,feature:role.feature,path:role.path,brain:qaRoute(role,cycle),testPrompt:"Open "+role.path+" using a code-only unauthenticated QA worker. Check page response, redirect, browser errors and horizontal overflow; record all pages.",status:"blocked",scope:"code-only public route and authentication-boundary smoke",durationMs:0};
   const start=Date.now();let context,page;const captured=[];entry.recording={required:true,complete:false,pages:[]};
   try{
    const plan=await generatePlan(role,entry.brain);
@@ -42,7 +42,7 @@ try{
    if(overflow)entry.status="smoke-fail";
    entry.checkResults={"body-visible":Boolean(visible.trim()),"no-overflow":!overflow,"no-page-errors":errors===0,"not-login-redirect":!redirected,"header-visible":await page.locator("header:visible").count()>0};
    if(!redirected&&plan.checks.some(check=>!entry.checkResults[check]))entry.status="smoke-fail";
-   if(entry.status==="smoke-fail")entry.repair=await attemptPreviewRepair(page,entry,dir).catch(()=>({status:"failed",reason:"Preview repair could not complete; no source change applied."}));
+   if(entry.status==="smoke-fail"&&overflow&&!redirected)entry.proposal=validateRepair(await proposeRepair(entry));
   }catch{entry.status="blocked";entry.reason="Browser or navigation failed; inspect local environment."}
   finally{
    // Closing the entire context finalizes all videos, including opened tabs and failed tests.
