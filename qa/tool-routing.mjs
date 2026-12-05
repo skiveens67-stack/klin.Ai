@@ -1,3 +1,4 @@
+import {imageProviderProposal} from "./image-provider-team.mjs";
 // Synthetic QA policy. These are desired model profiles, not claims of live providers.
 export const QA_BRAIN_LABEL="Klin V6 Ultra Smart";
 export const QA_TOOLS=Object.freeze({
@@ -37,5 +38,5 @@ export function qaRoute(role,cycle=0){
  /image|drawing|animation|avatar|emoji|dog|robot|ads studio/.test(feature)?"visual":
  /builder|workspace|attachments|keyboard|scrolling|performance|navigation|accessibility|retry/.test(feature)?"engineering":"general";
  const p=profiles[job];
- return {brainLabel:QA_BRAIN_LABEL,job,rotationProvider:role.id?rotatingProvider(role.id,cycle):null,rotationScope:"separate provider contract scenario; live execution not verified",modelProfile:p.modelProfile,reasoningEffort:p.effort,plannedTools:[...p.tools],executionMode:"local-smoke-only",aiAgentActive:false,actualEngine:"playwright",providerCallsEnabled:false};
+ return {imageProviderSpecialist:imageProviderProposal(role.id),brainLabel:QA_BRAIN_LABEL,job,rotationProvider:role.id?rotatingProvider(role.id,cycle):null,rotationScope:"separate provider contract scenario; live execution not verified",modelProfile:p.modelProfile,reasoningEffort:p.effort,plannedTools:[...p.tools],executionMode:"local-smoke-only",aiAgentActive:false,actualEngine:"playwright",providerCallsEnabled:false};
 }
