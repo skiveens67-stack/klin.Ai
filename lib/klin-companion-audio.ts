@@ -3,12 +3,13 @@ export type KlinSound="pencil"|"brush"|"step"|"ladder"|"done"|"bark"|"flip"|"bee
 const KEY="klin-companion-sounds-v2";
 let context:AudioContext|null=null,master:GainNode|null=null,enabled=false;
 export function companionSoundEnabled(){return enabled}
+export function companionSoundReady(){return enabled&&context?.state==="running"}
 export function readCompanionSoundPreference(){try{return localStorage.getItem(KEY)==="on"}catch{return false}}
-export function setCompanionSound(enabledNext:boolean){enabled=enabledNext;try{localStorage.setItem(KEY,enabled?"on":"off")}catch{}if(master&&context)master.gain.setValueAtTime(enabled?.55:0,context.currentTime);window.dispatchEvent(new Event("klin:sound-change"))}
+export function setCompanionSound(enabledNext:boolean){enabled=enabledNext;try{localStorage.setItem(KEY,enabled?"on":"off")}catch{}if(master&&context)master.gain.setValueAtTime(enabled ? .55 : 0,context.currentTime);window.dispatchEvent(new Event("klin:sound-change"))}
 export async function unlockCompanionSound(){
  const Audio=window.AudioContext||(window as Window & {webkitAudioContext?:typeof AudioContext}).webkitAudioContext;
  if(!Audio)throw Error("Sound is not supported in this browser.");
- if(!context||context.state==="closed"){context=new Audio();master=context.createGain();master.gain.value=enabled?.55:0;master.connect(context.destination)}
+ if(!context||context.state==="closed"){context=new Audio();master=context.createGain();master.gain.value=enabled ? .55 : 0;master.connect(context.destination)}
  // Call resume directly in the tap handler, before any asynchronous work.
  const resumed=context.resume();
  const source=context.createBufferSource();source.buffer=context.createBuffer(1,1,context.sampleRate);source.connect(master!);source.start();source.onended=()=>source.disconnect();
