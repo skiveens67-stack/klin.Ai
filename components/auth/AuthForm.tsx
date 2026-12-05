@@ -1,4 +1,5 @@
 "use client";
+import PasskeyControls from "@/components/auth/PasskeyControls";
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
@@ -118,7 +119,7 @@ export default function AuthForm({ mode, initialError }: Props) {
           </> : <>
             <label htmlFor="password">Password</label>
             <div className="auth-input-wrap"><LockKeyhole size={17} /><input id="password" type={showPassword ? "text" : "password"} autoComplete={mode === "login" ? "current-password" : "new-password"} required minLength={mode === "signup" ? 15 : 1} maxLength={128} value={password} onChange={e => setPassword(e.target.value)} placeholder={mode === "signup" ? "At least 15 characters" : "Enter your password"} /><button className="auth-show-password" type="button" onClick={() => setShowPassword(value => !value)} aria-label={showPassword ? "Hide password" : "Show password"}>{showPassword ? <EyeOff size={17} /> : <Eye size={17} />}</button></div>
-            {mode === "signup" && <p className="auth-email-help">Use at least 15 characters, preferably a unique passphrase. Avoid common passwords, your username and email. Password managers are welcome.</p>}
+            {mode === "signup" && <p className="auth-email-help">Use at least 15 characters, preferably a unique passphrase. Avoid common passwords, keyboard sequences, repeated digits, and your username or email followed by predictable numbers. Password managers are welcome.</p>}
           </>}
           {error && <p className="auth-alert auth-error" role="alert">{error}</p>}
           {message && <p className="auth-alert auth-message" role="status">{message}</p>}
@@ -129,6 +130,7 @@ export default function AuthForm({ mode, initialError }: Props) {
           {mode === "signup" && verificationPending && <button className="auth-secondary" type="button" onClick={() => { setVerificationPending(false); setVerificationCode(""); setMessage(""); setError(""); try { window.localStorage.removeItem("klin.pendingSignupEmail"); } catch { /* Ignore storage cleanup errors. */ } }}>I forgot this email / I no longer use it — change email</button>}
         </form>
         {mode === "signup" && verificationPending && <p className="auth-email-help">Can’t access this inbox? <Link href="/support">Contact Klin Support</Link> if you need help recovering access.</p>}
+        {mode === "login" && <PasskeyControls mode="login"/>}
         {mode === "login" && <p className="auth-forgot"><Link href="/forgot-password">Forgot password?</Link></p>}
         <p className="auth-switch">{mode === "login" ? "New to Klin?" : "Already have an account?"} <Link href={mode === "login" ? "/signup" : "/login"}>{mode === "login" ? "Sign up for Klin" : "Sign in instead"}</Link></p>
         <div className="auth-support-link auth-contact-options">
