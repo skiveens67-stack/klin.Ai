@@ -1,4 +1,5 @@
 "use client";
+import PasskeyControls from "@/components/auth/PasskeyControls";
 import ProfileMediaEditor from "@/components/settings/ProfileMediaEditor";
 import { passwordProblem } from "@/lib/password-policy";
 
@@ -281,6 +282,7 @@ export default function SettingsPanel({ email }: { email: string }) {
           </form>
         )}
       </section>
+      <section className="settings-card" id="passkeys"><PasskeyControls mode="settings"/></section>
       <section className="settings-card" id="security">
         <div className="settings-card-heading"><KeyRound size={18} /><div><h2>Change password</h2><p>Verify your current password and choose a unique passphrase of at least 15 characters.</p></div></div>
         {!passwordChallengeId ? (
