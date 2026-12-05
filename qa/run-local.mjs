@@ -3,6 +3,8 @@
 import {readFile,writeFile,mkdir,stat} from "node:fs/promises";
 import {randomBytes} from "node:crypto";
 import {qaRoute} from "./tool-routing.mjs";
+import {generatePlan} from "./agent-brain.mjs";
+import {attemptPreviewRepair} from "./repair-policy.mjs";
 import {createClient} from "@supabase/supabase-js";
 import {createServerClient} from "@supabase/ssr";
 const local="http://127.0.0.1:54321",app="http://127.0.0.1:3000";
@@ -21,9 +23,11 @@ await mkdir(dir,{recursive:true,mode:0o700});
 const browser=await chromium.launch({headless:true});const report=[];
 try{
  for(const role of assigned){
-  const entry={id:role.id,workflowId:role.workflowId,cycle,feature:role.feature,brain:qaRoute(role),testPrompt:"Open "+role.path+" using a synthetic signed-in account. Check page response, redirect, browser errors and horizontal overflow; record all pages.",status:"blocked",scope:"authenticated page smoke only",durationMs:0};
+  const entry={id:role.id,workflowId:role.workflowId,cycle,feature:role.feature,brain:qaRoute(role,cycle),testPrompt:"Open "+role.path+" using a synthetic signed-in account. Check page response, redirect, browser errors and horizontal overflow; record all pages.",status:"blocked",scope:"authenticated page smoke only",durationMs:0};
   const start=Date.now();let userId,context,page;const captured=[];entry.recording={required:true,complete:false,pages:[]};
   try{
+   const plan=await generatePlan(role,entry.brain);
+   entry.testPrompt=plan.prompt;entry.planSource=plan.source;entry.planModel=plan.model??null;entry.brain.aiAgentActive=plan.source==="local-ai-broker";entry.requestedChecks=plan.checks;
    context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,recordVideo:{dir:dir+"/"+role.id, size:{width:390,height:844}}});
    // Block everything except the isolated app/database and local blob/data URLs.
    await context.route("**/*",route=>{const url=route.request().url();return url.startsWith(app+"/")||url.startsWith(local+"/")||/^(blob|data):/.test(url)?route.continue():route.abort()});
@@ -49,6 +53,9 @@ try{
    entry.status=response?.ok()&&!redirected&&!errors&&visible.trim()?"smoke-pass":"smoke-fail";
    entry.httpStatus=response?.status()??null;entry.pageErrors=errors;entry.horizontalOverflow=overflow;entry.redirectedToLogin=redirected;
    if(overflow)entry.status="smoke-fail";
+   entry.checkResults={"body-visible":Boolean(visible.trim()),"no-overflow":!overflow,"no-page-errors":errors===0,"not-login-redirect":!redirected,"header-visible":await page.locator("header:visible").count()>0};
+   if(plan.checks.some(check=>!entry.checkResults[check]))entry.status="smoke-fail";
+   if(entry.status==="smoke-fail")entry.repair=await attemptPreviewRepair(page,entry,dir).catch(()=>({status:"failed",reason:"Preview repair could not complete; no source change applied."}));
   }catch{entry.status="blocked";entry.reason="Provisioning, authentication, browser, or navigation failed; inspect local environment."}
   finally{
    // Closing the entire context finalizes all videos, including opened tabs and failed tests.
