@@ -2196,3 +2196,22 @@ body {
 @media(min-width:701px){.klin-topbar-actions{overflow-x:auto;overflow-y:hidden;justify-content:flex-start;scrollbar-width:thin;flex:1 1 auto;}.klin-topbar-actions .klin-history-link{flex:none;}.klin-topbar-actions .klin-create-menu{position:static;}.klin-topbar{position:relative;}.klin-topbar-actions .klin-create-menu-panel{left:auto;right:16px;top:calc(100% + 5px);}}
 
 .klin-avatar-media{width:100%;height:100%;object-fit:cover;border-radius:inherit;display:block}.klin-account-avatar{overflow:hidden;flex-shrink:0}.klin-profile-preview{width:min(100%,260px);aspect-ratio:1;object-fit:contain;background:#08121f;border:1px solid #38516f;border-radius:14px;display:block}.klin-guide-panel input[type=file]{max-width:100%;padding:10px;border:1px solid #38516f;border-radius:8px;color:inherit}
+
+/* Auth pages use normal document scrolling, including when the iOS keyboard opens. */
+@media(max-width:850px){
+ .auth-page{display:block;min-height:100svh;height:auto;overflow:visible;padding:max(12px,env(safe-area-inset-top)) 12px max(28px,env(safe-area-inset-bottom));touch-action:pan-y pinch-zoom}
+ .auth-page .auth-panel{width:100%!important;max-width:500px!important;margin:0 auto!important;padding:22px 18px 26px!important;min-height:0;height:auto}
+ .auth-page .auth-kicker{margin-top:20px!important}
+ .auth-page .auth-panel h1{font-size:30px!important;margin:10px 0 0}
+ .auth-page .auth-intro{margin:10px 0 16px!important;line-height:1.5!important}
+ .auth-page .auth-form{gap:8px!important}
+ .auth-page .auth-form label{margin-top:5px}
+ .auth-page .auth-input-wrap input{font-size:16px!important}
+ .auth-page .auth-input-wrap input::placeholder{color:#8da1ba}
+ .auth-page .auth-submit{margin-top:8px;min-height:46px!important}
+ .auth-page .auth-switch,.auth-page .auth-forgot{margin:14px 0}
+ .auth-page .auth-footnote{margin-top:18px;color:#a0b5cd}
+ .auth-page .auth-contact-options{display:flex;flex-wrap:wrap;column-gap:12px;row-gap:8px}
+ .auth-page .auth-contact-options>span{display:none}
+ .auth-page .auth-side{display:none}
+}
