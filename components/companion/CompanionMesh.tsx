@@ -107,14 +107,14 @@ function makeDog(t:number,mode:string){
  const bob=mode==="dogjump"?Math.max(0,Math.sin(t*4))*13:walk?Math.abs(Math.sin(t*8))*1.1:sleep?-8:Math.sin(t*2)*.8;
  const yaw=mode==="dogspin"?t*2.5:walk?-.95:mode==="doglook"?-.04:-.35+Math.sin(t*.5)*.12;
  const m=new Mesh(yaw,.10),P=(x:number,y:number,z=0):Vec=>[x,y*Math.cos(pitch)+(z+15)*Math.sin(pitch)+bob-6*Math.abs(pitch),-y*Math.sin(pitch)+(z+15)*Math.cos(pitch)-15];
- const H=(x:number,y:number,z=0):Vec=>{const a=walk?0:yaw*.95,tilt=walk?0:Math.sin(t*.9)*.055;return P(x*Math.cos(a)+z*Math.sin(a),y+x*tilt,z*Math.cos(a)-x*Math.sin(a)+12)};
+ const H=(x:number,y:number,z=0):Vec=>{const a=walk?0:-yaw*.95,tilt=walk?0:Math.sin(t*.9)*.055;return P(x*Math.cos(a)+z*Math.sin(a),y+x*tilt,z*Math.cos(a)-x*Math.sin(a)+12)};
  const steel="#9abbd6",blue="#557ca5",edge="#ceddeb",dark="#102942",cyan="#79ecff",joint="#385575";
  // Compact quadruped chassis, layered armor and a separate neck joint.
  m.ellipsoid(P(0,3,-9),[11,10,20],blue,undefined,undefined,20,.67);
  m.ellipsoid(P(0,8,-10),[10.9,6,18.4],steel,undefined,undefined,20,.6);
  m.ellipsoid(P(0,3,9),[10,10,8],edge,undefined,undefined,16,.7);
  m.ellipsoid(P(0,12,10),[6,7,6],joint,undefined,undefined,12,.72);
- m.ellipsoid(P(0,15,12),[6.6,3.3,6.7],steel);
+ m.ellipsoid(P(0,13,12),[7.7,2.8,7.9],"#24496c",undefined,undefined,24,.72);m.ellipsoid(P(0,13.2,12),[7.9,1.1,8.1],"#4e9dcc",undefined,undefined,24,.75);m.ellipsoid(P(0,11.2,20),[2.6,3.4,1.2],"#c2e9fa",undefined,undefined,16,.6);m.ellipsoid(P(0,11.2,21.2),[1.2,1.3,.5],cyan);
  // Rounded rectangular visor and short canine muzzle use the same palette as Klinie.
  m.ellipsoid(H(0,24,0),[14.5,12.5,12],steel,undefined,undefined,24,.57);
  m.ellipsoid(H(0,25,8),[12.6,8.5,5.8],dark,undefined,undefined,24,.55);
@@ -127,8 +127,8 @@ function makeDog(t:number,mode:string){
 
   m.ellipsoid(H(side*13,27,-1),[4.8,8.6,3.7],blue,[side*.8,-.6,.14],undefined,20,.72);
   m.ellipsoid(H(side*16,25,1),[2.7,5.2,2],steel,[side*.8,-.6,.14],undefined,14,.72);
-  m.ellipsoid(H(side*6,25,13.5),[2.4,3.8*blink,.9],cyan,undefined,undefined,16,.68);
-  m.ellipsoid(H(side*6,26.1,14.2),[1.1,1.1*blink,.35],"#e8ffff");
+  m.ellipsoid(H(side*6,25,16),[2.4,3.8*blink,1.1],cyan,undefined,undefined,16,.68);
+  m.ellipsoid(H(side*6,26.1,17.1),[1.1,1.1*blink,.35],"#e8ffff");
   m.ellipsoid(H(side*13.7,22,-2),[1.7,4,4],joint,undefined,undefined,12,.6);
   for(const z of [-21,7]){
    const phase=Math.sin(t*7.8)*(z<0?-side:side),stride=walk?phase*4:0,lift=walk?Math.max(0,phase)*3:0;
@@ -146,7 +146,7 @@ function makeDog(t:number,mode:string){
  m.ellipsoid(P(0,14,-10),[6.5,2.2,6.2],joint,undefined,undefined,16,.6);
  m.ellipsoid(P(0,15.7,-10),[3.5,1.3,3.5],cyan);
  m.ellipsoid(P(0,5,17),[6,5,1.7],dark,undefined,undefined,16,.55);
- for(const side of [-1,1])for(let i=0;i<10;i++){const a=i*Math.PI/5,b=(i+1)*Math.PI/5; m.limb(P(side*1.8+Math.cos(a)*2.8,5+Math.sin(a)*1.8,18.8),P(side*1.8+Math.cos(b)*2.8,5+Math.sin(b)*1.8,18.8),.42,cyan);}
+ for(const [a,b] of [[[ -2,2,19],[-2,8,19]],[[-2,5,19],[2,8,19]],[[-2,5,19],[2,2,19]]])m.limb(P(a[0],a[1],a[2]),P(b[0],b[1],b[2]),.65,"#8db7ff");
  return m;
 }
 export default function CompanionMesh({kind,appearance,wardrobe={},motion="idle",action=false,progress=0}:{kind:"human"|"dog"|"service";appearance?:Appearance;wardrobe?:Wardrobe;motion?:string;action?:boolean;progress?:number}){
