@@ -12,3 +12,7 @@ This is a **local-only, synthetic** smoke test harness, not a production load te
 - Share the sanitized JSON summary in a GitHub issue titled Klin QA report with the build SHA. An automated ChatGPT review can inspect the summary and CI failures; a human must approve release or sensitive changes. No automatic production changes, account privilege grants, live financial transactions, or unbounded fix/retry loops.
 
 The roles are stable; each run provisions disposable accounts rather than leaving 50 permanent identities active. No accounts are provisioned merely by committing this script. The QA environment, browser runner and artifact upload are not yet configured in CI.
+
+## Mandatory recording evidence
+
+Recording begins when each QA browser page opens, before account setup and feature navigation. All tabs opened within the test browser context are captured at 390 × 844. The runner closes the context and verifies a nonempty video file for each page, with relative filenames and byte counts in report.json. Missing/incomplete recording marks the test blocked, never passed. Final screenshots are attempted even after failure. These are browser recordings, not microphone/system-audio or OS-wide recordings; backend-only operations are not visible on screen. Only synthetic local sessions are recorded. No credentials or real customer sessions should be included. CI and secure artifact delivery remain to be configured.
