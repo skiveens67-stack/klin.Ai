@@ -1,4 +1,5 @@
 // Dedicated QA-only gateway process. Never expose this server outside loopback.
+import {qaGptConfig,qaGptJson} from "./gpt-brain.mjs";
 import {createServer} from "node:http";
 import {readFile,realpath,stat} from "node:fs/promises";
 import {sep} from "node:path";
@@ -14,6 +15,8 @@ if(!Object.values(models).every(m=>catalog.has(m))||!models.review.startsWith("o
 const max=Number(env.KLIN_QA_MAX_MODEL_CALLS);
 if(!Number.isInteger(max)||max<1||max>150)throw Error("Explicit 1–150 model request cap required per broker process.");
 let calls=0,busy=false;
+const direct=qaGptConfig(env);
+async function invokeWorker(model,system,data){if(!direct)return invoke(model,key,system,data);if(calls>=max)throw Error("QA model cap reached");calls++;return qaGptJson(direct,system,data);}
 const send=(res,status,value)=>{res.writeHead(status,{"content-type":"application/json","cache-control":"no-store"});res.end(JSON.stringify(value))};
 function authorized(req){const a=Buffer.from(req.headers.authorization||""),b=Buffer.from("Bearer "+token);return a.length===b.length&&timingSafeEqual(a,b)}
 async function invoke(model,credentials,system,data,images=[]){
@@ -51,7 +54,7 @@ createServer(async(req,res)=>{
   const profile=Object.hasOwn(models,data.profile)&&!["review","gemini"].includes(data.profile)?data.profile:"complex";
   const model=data.provider==="gemini"?models.gemini:models[profile];
   const safe={feature:String(data.feature||"").slice(0,100),workflowId:String(data.workflowId||"").slice(0,10),provider:String(data.provider||"").slice(0,30)};
-  if(req.url==="/plan")return send(res,200,await invoke(model,key,"Create one synthetic QA prompt and a checks array using only body-visible, no-overflow, no-page-errors, not-login-redirect, header-visible. No live provider actions.",{...safe,path:String(data.path||"").slice(0,100)}));
-  return send(res,200,await invoke(model,key,"Propose one cosmetic CSS preview fix as JSON {command:propose_visual_fix, selector, property, value}. Only .klin-live-call, .klin-live-transcript or .klin-live-control, numeric px values, no raw CSS. Return null if no appropriate change.",{...safe,horizontalOverflow:data.horizontalOverflow===true,httpStatus:Number(data.httpStatus)||null,pageErrors:Number(data.pageErrors)||0}));
+  if(req.url==="/plan")return send(res,200,await invokeWorker(model,"Create one synthetic QA prompt and a checks array using only body-visible, no-overflow, no-page-errors, not-login-redirect, header-visible. No live provider actions.",{...safe,path:String(data.path||"").slice(0,100)}));
+  return send(res,200,await invokeWorker(model,"Propose one cosmetic CSS preview fix as JSON {command:propose_visual_fix, selector, property, value}. Only .klin-live-call, .klin-live-transcript or .klin-live-control, numeric px values, no raw CSS. Return null if no appropriate change.",{...safe,horizontalOverflow:data.horizontalOverflow===true,httpStatus:Number(data.httpStatus)||null,pageErrors:Number(data.pageErrors)||0}));
  }catch{return send(res,503,{error:"QA model call unavailable or rejected"})}finally{busy=false}
 }).listen(4317,"127.0.0.1",()=>console.log("QA broker listening on loopback; model call cap "+max));

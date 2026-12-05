@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";import {qaGptConfig} from "../qa/gpt-brain.mjs";import {guardedLocal,testSyntheticChat} from "../qa/authenticated-chat.mjs";
+const local={KLIN_QA_LOCAL_ONLY:"YES",KLIN_QA_APP_URL:"http://127.0.0.1:3000",NEXT_PUBLIC_SUPABASE_URL:"http://127.0.0.1:54321",KLIN_QA_AI_ENABLED:"YES",KLIN_QA_GPT_BUDGET_APPROVED:"YES",OPENAI_API_KEY:"fixture-only",KLIN_QA_OPENAI_MODEL:"gpt-5.4-mini"};
+test("QA GPT refuses external targets and unapproved spend",()=>{assert.equal(qaGptConfig({...local,KLIN_QA_GPT_BUDGET_APPROVED:"NO"}),null);assert.equal(qaGptConfig({...local,KLIN_QA_APP_URL:"https://example.com"}),null);assert.equal(qaGptConfig(local).model,"gpt-5.4-mini");assert.equal(guardedLocal(local),true);});
+test("chat runner refuses non-synthetic identities",async()=>{await assert.rejects(testSyntheticChat(null,{testerId:"qa-01",email:"real@example.com",password:"unused",dir:"unused"},local));});

@@ -1,4 +1,5 @@
 // Authenticated local fixtures only. Never run against a hosted database or use production keys.
+import {testSyntheticChat} from "./authenticated-chat.mjs";
 import {randomUUID,randomBytes} from "node:crypto";
 import {readFile,writeFile,mkdir} from "node:fs/promises";
 export function localFixtureAllowed(env=process.env){
@@ -16,6 +17,7 @@ export async function runAuthenticatedFixtures(env=process.env){
  const {createClient}=await import("@supabase/supabase-js");
  const opts={auth:{autoRefreshToken:false,persistSession:false,detectSessionInUrl:false}};
  const url="http://127.0.0.1:54321",admin=createClient(url,env.SUPABASE_SERVICE_ROLE_KEY,opts),created=[];
+ let browser=null;if(env.KLIN_QA_BROWSER_CHAT_ENABLED==="YES"){try{const {chromium}=await import("playwright");browser=await chromium.launch({headless:true});}catch{report.browserChat="Playwright unavailable";}}
  try{
   for(const role of roles){
    const email=role.id+"-"+randomUUID()+"@example.invalid",password=randomBytes(32).toString("base64url")+"!Aa1";
@@ -28,6 +30,7 @@ export async function runAuthenticatedFixtures(env=process.env){
    if(s.error||s.data.user?.id!==uid){entry.reason="Local sign-in failed";continue;}
    const u=await client.auth.getUser();entry.status=!u.error&&u.data.user?.id===uid?"authenticated":"blocked";
    await client.auth.signOut({scope:"local"});
+   if(browser&&entry.status==="authenticated")entry.chat=await testSyntheticChat(browser,{testerId:role.id,email,password,dir},env);
   }
   const a=created.find(x=>x.role==="qa-23"),b=created.find(x=>x.role==="qa-24");
   if(a&&b){
@@ -49,6 +52,7 @@ export async function runAuthenticatedFixtures(env=process.env){
    }
   }
  }finally{
+  if(browser)await browser.close().catch(()=>{});
   let removed=0;for(const x of created){const result=await admin.auth.admin.deleteUser(x.uid);if(!result.error)removed++;}
   report.cleanup={status:removed===created.length?"complete":"incomplete",created:created.length,removed};await persist();
  }

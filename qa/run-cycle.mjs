@@ -23,6 +23,7 @@ try{
   const run=script=>new Promise((resolve,reject)=>{const child=spawn(process.execPath,[fileURLToPath(new URL(script,import.meta.url))],{env:{...process.env,KLIN_QA_CYCLE:String(cycle),KLIN_QA_RUN_ID:runId},stdio:"inherit"});child.once("error",reject);child.once("close",c=>resolve(c??1))});
   try{
    await run("./authenticated-fixtures.mjs");
+   await run("./public-research.mjs");
    code=await run("./run-local.mjs");
    if(code===0){
     let reviewing=true,secondary=null;
