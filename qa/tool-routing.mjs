@@ -21,7 +21,13 @@ const profiles={
  voice:{modelProfile:"analysis",effort:"high",tools:["playwright","openai","deepgram"]},
  payment:{modelProfile:"complex",effort:"high",tools:["playwright","openai","stripe"]},
 };
-export function qaRoute(role){
+export const QA_PROVIDER_ROTATION=Object.freeze(["openai","gemini","unity","canva","github","vercel","deepgram","stripe","playwright"]);
+export function rotatingProvider(testerId,cycle){
+ const index=Number(/^qa-(\d{2})$/.exec(testerId)?.[1])-1;
+ if(!Number.isInteger(index)||index<0||index>=50||!Number.isSafeInteger(cycle)||cycle<0)throw Error("Invalid tester or cycle");
+ return QA_PROVIDER_ROTATION[(index+cycle%QA_PROVIDER_ROTATION.length)%QA_PROVIDER_ROTATION.length];
+}
+export function qaRoute(role,cycle=0){
  const feature=role.feature.toLowerCase();
  const job=/payment|checkout|escrow|gems|wallet|pricing|rewards|marketplace/.test(feature)?"payment":
  /signup|sign in|verification|password|passkey|session|security|privacy|terms/.test(feature)?"security":
@@ -31,5 +37,5 @@ export function qaRoute(role){
  /image|drawing|animation|avatar|emoji|dog|robot|ads studio/.test(feature)?"visual":
  /builder|workspace|attachments|keyboard|scrolling|performance|navigation|accessibility|retry/.test(feature)?"engineering":"general";
  const p=profiles[job];
- return {brainLabel:QA_BRAIN_LABEL,job,modelProfile:p.modelProfile,reasoningEffort:p.effort,plannedTools:[...p.tools],executionMode:"local-smoke-only",aiAgentActive:false,actualEngine:"playwright",providerCallsEnabled:false};
+ return {brainLabel:QA_BRAIN_LABEL,job,rotationProvider:role.id?rotatingProvider(role.id,cycle):null,rotationScope:"separate provider contract scenario; live execution not verified",modelProfile:p.modelProfile,reasoningEffort:p.effort,plannedTools:[...p.tools],executionMode:"local-smoke-only",aiAgentActive:false,actualEngine:"playwright",providerCallsEnabled:false};
 }
