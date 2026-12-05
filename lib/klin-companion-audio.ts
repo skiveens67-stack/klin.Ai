@@ -52,6 +52,7 @@ export async function unlockCompanionSound(test?:KlinSound){
  }).catch(e=>{failed("Audio is blocked or interrupted. Try the native audio player in Chat settings.");throw e}).finally(()=>{window.clearTimeout(timer);pending=null});
  await pending;
 }
+export async function useNativeCompanionSound(){setCompanionSound(true);mode="native";audioSession("playback");if(master&&context)master.gain.setValueAtTime(0,context.currentTime);await nativePlay("beep")}
 export function playKlinSound(kind:KlinSound){
  if(!enabled||document.hidden)return;
  if(!companionSoundReady())return;
