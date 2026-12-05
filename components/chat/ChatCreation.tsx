@@ -397,7 +397,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
  const canvasRef=useRef<HTMLCanvasElement>(null),imgRef=useRef<HTMLImageElement>(null),notify=useRef(onLoad);
  const [done,setDone]=useState(false),[failed,setFailed]=useState(false),[phase,setPhase]=useState("Preparing canvas…");const skipped=useRef(false);const pauseRef=useRef(paused),completeRef=useRef(onComplete);
  useEffect(()=>{pauseRef.current=paused;completeRef.current=onComplete},[paused,onComplete]);
- useEffect(()=>{if(done)completeRef.current?.()},[done]);
+ useEffect(()=>{if(done){soundOn.current=false;void audio.current?.suspend().catch(()=>{});completeRef.current?.()}},[done]);
  useEffect(()=>{notify.current=onLoad},[onLoad]);
  useEffect(()=>{
   skipped.current=false;setDone(false);setFailed(false);
@@ -522,7 +522,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   {image&&done&&!failed&&<img ref={imgRef} src={image} alt={alt||"Generated image"} referrerPolicy="no-referrer" onLoad={()=>notify.current?.()} onError={()=>setFailed(true)} style={{display:"block",width:"100%",height:"auto"}}/>}
   {image&&failed&&<p role="status" style={{padding:12}}>Image preview unavailable. Use the original download link below.</p>}
   {image&&!done&&<button type="button" aria-pressed={soundEnabled} onClick={toggleSound} style={{position:"absolute",top:8,right:9,padding:"6px 10px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>{soundEnabled?"Mute drawing sounds":"Enable drawing sounds"}</button>}
-  {image&&!done&&<button type="button" onClick={()=>{skipped.current=true;setDone(true)}} style={{position:"absolute",bottom:7,right:9,padding:"6px 10px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>Skip animation</button>}
+  {image&&!done&&<div style={{display:"flex",justifyContent:"flex-end",padding:"0 10px 10px"}}><button type="button" onClick={()=>{skipped.current=true;setDone(true)}} style={{padding:"8px 12px",borderRadius:12,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:13}}>Skip animation</button></div>}
  </div>;
 }
 
