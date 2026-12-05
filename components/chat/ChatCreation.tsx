@@ -441,6 +441,8 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   const tick=(now:number)=>{
    if(!alive||skipped.current)return;
    try{
+   // Painting is a decorative reveal: cap expensive layout and compositing work at ~30 FPS.
+   if(lastFrame&&now-lastFrame<32){raf=requestAnimationFrame(tick);return;}
    const frameDelta=lastFrame?Math.min(100,Math.max(0,now-lastFrame)):0;lastFrame=now;
    if(pauseRef.current||document.hidden){raf=requestAnimationFrame(tick);return;}
    if(source){if(artEvent){artEvent.time+=frameDelta/1000;const length=artEvent.kind==="tear"?4.2:artEvent.kind==="mistake"?2.3:1.25;if(artEvent.time>=length){if(artEvent.kind==="tear"){sg.clearRect(0,0,aw,ah);mg.clearRect(0,0,aw,ah);edgeIndex=sweepIndex=edgeUsed=sweepUsed=lastEdge=lastSweep=0;elapsedActive=duration*.075;}artEvent=null;}}else if(ladderEvent){ladderEvent.time+=frameDelta/1000;if(ladderEvent.time>=3.6){ladderOn=ladderEvent.kind==="up";if(!ladderOn)ladderAnchor=null;ladderEvent=null;}}else elapsedActive+=frameDelta/1000;}
