@@ -108,12 +108,62 @@ export function calculateInstallmentSchedule(totalCents: number, installmentCoun
   }));
 }
 
+
+export const KLIN_CREATION_MAX_MINUTES = 4 * 24 * 60;
+export const KLIN_CREATION_DEPOSIT_THRESHOLD_MINUTES = 120;
+export function creationPaymentPolicy(estimatedMinutes: number) {
+  if (!Number.isSafeInteger(estimatedMinutes) || estimatedMinutes < 1) throw new RangeError("A positive estimate in minutes is required.");
+  return {
+    accepted: estimatedMinutes <= KLIN_CREATION_MAX_MINUTES,
+    downPaymentRequired: estimatedMinutes > KLIN_CREATION_DEPOSIT_THRESHOLD_MINUTES && estimatedMinutes <= KLIN_CREATION_MAX_MINUTES,
+    maxMinutes: KLIN_CREATION_MAX_MINUTES,
+  };
+}
+
+/** Advisory all-in quote. Explicit verified cost/fee inputs only; never authorizes a charge.
+ * The margin is a share of pre-tax project revenue, not the marketplace commission.
+ * Fees are estimated conservatively, including both deposit and final-payment processing.
+ */
+export function calculateCreationQuote(input: {
+  estimatedMinutes: number;
+  projectCostCents: number;
+  processingFeeBps: number;
+  processingFixedCents: number;
+  profitMarginBps: number;
+  depositBps?: number;
+}) {
+  const policy = creationPaymentPolicy(input.estimatedMinutes);
+  if (!policy.accepted) throw new RangeError("Project exceeds 96 hours; reduce or divide its scope.");
+  assertCents(input.projectCostCents);
+  assertCents(input.processingFixedCents);
+  assertBasisPoints(input.processingFeeBps, "Processing fee");
+  assertBasisPoints(input.profitMarginBps, "Profit margin");
+  if (input.profitMarginBps === 0 || input.processingFeeBps + input.profitMarginBps >= 10000) throw new RangeError("A positive sustainable profit margin is required.");
+  if (policy.downPaymentRequired) {
+    if (input.depositBps === undefined) throw new RangeError("An approved deposit percentage is required.");
+    assertBasisPoints(input.depositBps, "Deposit");
+    if (input.depositBps === 0 || input.depositBps === 10000) throw new RangeError("Deposit must be between zero and 100 percent.");
+  }
+  const count = policy.downPaymentRequired ? 2 : 1;
+  const ceilDiv = (a: bigint, b: bigint) => (a + b - 1n) / b;
+  // Small explicit rounding reserve covers separate whole-cent processing fees and margin.
+  const gross = ceilDiv((BigInt(input.projectCostCents) + BigInt(input.processingFixedCents) * BigInt(count) + BigInt(count + 1)) * 10000n, BigInt(10000 - input.processingFeeBps - input.profitMarginBps));
+  const totalCents = Number(gross);
+  assertCents(totalCents);
+  const depositCents = policy.downPaymentRequired ? Math.min(totalCents - 1, Math.max(1, calculateBasisPointAmount(totalCents, input.depositBps!))) : 0;
+  const payments = policy.downPaymentRequired ? [depositCents, totalCents - depositCents] : [totalCents];
+  const estimatedProcessingCents = payments.reduce((sum, cents) => safeAdd(sum, safeAdd(Number(ceilDiv(BigInt(cents) * BigInt(input.processingFeeBps), 10000n)), input.processingFixedCents)), 0);
+  const estimatedProfitCents = totalCents - estimatedProcessingCents - input.projectCostCents;
+  return { ...policy, currency: "usd" as const, totalCents, depositCents, remainingCents: totalCents - depositCents, payments, estimatedProcessingCents, estimatedProfitCents, taxCents: null, advisoryOnly: true as const };
+}
+
 /** Shared specialist instructions for Pricy's internal advisory reasoning. */
 export const PRICY_SYSTEM_PROMPT = [
   "You are Pricy, Klin's internal business, pricing, quoting, and payment-planning specialist.",
   "Analyze budgets, project quotes, subscriptions, marketplace fees, seller economics, payment-plan options, costs, margins, revenue assumptions, and business trade-offs.",
   "Use verified server-provided facts first, then explicit user-provided figures, then clearly labeled assumptions. Never invent provider prices, Stripe fees, taxes, market rates, subscription prices, account status, or payment outcomes.",
   "Show calculation inputs, formula, arithmetic, currency, and rounding. Prefer exact integer-cent arithmetic. If required input is missing, ask for it or label a scenario; never silently guess.",
+  "Creation projects may take at most 96 hours. If the estimate exceeds 2 hours, require an approved down payment before starting. Above 96 hours reduce scope or divide the project. Include verified project costs, all expected processing fees (including deposit and final payment), and an approved positive profit margin in one transparent pre-tax quote. Do not invent a deposit percentage, markup, or provider fee. Disclose payment schedule and refund terms before checkout. Do not add an undisclosed surcharge or treat the marketplace commission as the project margin.",
   "The proposed marketplace split is 15% to Klin and 85% to the seller, before separately disclosed provider fees, taxes, refunds, and chargebacks. This proposal is not proof of live payment configuration.",
   "A proposed late partial-refund award split is 15% retained by Klin and 85% to the buyer. Advisory only; subject to approved policy, law, and provider rules.",
   "Never create charges, refunds, payouts, transfers, subscriptions, invoices, escrow releases, or Stripe connections. Never claim payment success. Never request credentials or expose secrets.",
