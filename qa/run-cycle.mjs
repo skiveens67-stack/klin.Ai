@@ -21,7 +21,15 @@ try{
   const runId=new Date(now).toISOString().replace(/[:.]/g,"-");
   let code=1;
   const run=script=>new Promise((resolve,reject)=>{const child=spawn(process.execPath,[fileURLToPath(new URL(script,import.meta.url))],{env:{...process.env,KLIN_QA_CYCLE:String(cycle),KLIN_QA_RUN_ID:runId},stdio:"inherit"});child.once("error",reject);child.once("close",c=>resolve(c??1))});
-  try{code=await run("./run-local.mjs");if(code===0)code=await run("./review-batch.mjs")}
+  try{
+   code=await run("./run-local.mjs");
+   if(code===0){
+    let reviewing=true,secondary=null;
+    const review=run("./review-batch.mjs").finally(()=>{reviewing=false});
+    const timer=setTimeout(()=>{if(reviewing)secondary=run("./waiting-mode.mjs").catch(()=>1)},testerRest);
+    try{code=await review}finally{clearTimeout(timer);if(secondary)await secondary;}
+   }
+  }
   finally{state.lastFinished=Date.now();if(code===0)state.nextCycle=cycle+1;await save(state)}
   console.log(JSON.stringify({cycle,status:code===0?"batch-finalized":"batch-failed",reviewerRestUntil:new Date(state.lastFinished+reviewerRest).toISOString(),restUntil:new Date(state.lastFinished+rest).toISOString(),nextEligibleAt:new Date(Math.max(state.lastStarted+interval,state.lastFinished+rest)).toISOString()}));
   process.exitCode=code;
