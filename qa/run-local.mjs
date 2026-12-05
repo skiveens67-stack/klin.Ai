@@ -2,6 +2,7 @@
 // No production keys, paid provider calls, checkout, real user content, or automatic code changes.
 import {readFile,writeFile,mkdir,stat} from "node:fs/promises";
 import {randomBytes} from "node:crypto";
+import {qaRoute} from "./tool-routing.mjs";
 import {createClient} from "@supabase/supabase-js";
 import {createServerClient} from "@supabase/ssr";
 const local="http://127.0.0.1:54321",app="http://127.0.0.1:3000";
@@ -20,7 +21,7 @@ await mkdir(dir,{recursive:true,mode:0o700});
 const browser=await chromium.launch({headless:true});const report=[];
 try{
  for(const role of assigned){
-  const entry={id:role.id,workflowId:role.workflowId,cycle,feature:role.feature,testPrompt:"Open "+role.path+" using a synthetic signed-in account. Check page response, redirect, browser errors and horizontal overflow; record all pages.",status:"blocked",scope:"authenticated page smoke only",durationMs:0};
+  const entry={id:role.id,workflowId:role.workflowId,cycle,feature:role.feature,brain:qaRoute(role),testPrompt:"Open "+role.path+" using a synthetic signed-in account. Check page response, redirect, browser errors and horizontal overflow; record all pages.",status:"blocked",scope:"authenticated page smoke only",durationMs:0};
   const start=Date.now();let userId,context,page;const captured=[];entry.recording={required:true,complete:false,pages:[]};
   try{
    context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,recordVideo:{dir:dir+"/"+role.id, size:{width:390,height:844}}});
