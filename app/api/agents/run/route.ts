@@ -1,3 +1,4 @@
+import {grokConfig,grokFallbackEligible,grokBuilderAdvice} from "@/lib/grok-backup";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { hasTrustedOrigin, readLimitedJson } from "@/lib/request-security";
@@ -7,7 +8,7 @@ import { calculateAgentCapacity } from "@/lib/agent-capacity";
 import { KLIN_V7_SAFETY_POLICY } from "@/lib/klin-v7-safety";
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 60;
+export const maxDuration = 90;
 
 type GatewayResponse = { model?: string; usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }; choices?: Array<{ message?: { content?: unknown } }> };
 
@@ -108,6 +109,9 @@ export async function POST(request: Request) {
 
     if (!response.ok) {
       const status = response.status;
+      const backup=role.id==="builder"&&grokFallbackEligible(status)?grokConfig("builder"):null;
+      if(backup&&!request.signal.aborted){const result=await grokBuilderAdvice(system,input.task.trim(),typeof input.context==="string"?input.context.trim():"",backup,request.signal).catch(()=>null);if(result)return NextResponse.json({result:result.output,module:{role_id:role.id,role_name:role.name,level:input.level},model:result.model,usage:null,execution:"backup_advice_only",note:"Grok backup produced coding advice, not a working build. Unity and Klin remain primary; no files or deployments changed."},{headers:{"Cache-Control":"no-store"}});}
+
       return NextResponse.json({
         error: status === 401 || status === 403 ? "AI Gateway credentials are not authorized."
           : status === 402 ? "AI Gateway credits or spending limit are exhausted."

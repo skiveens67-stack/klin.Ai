@@ -27,6 +27,7 @@ const plans = [
 
 const deliverables = [
   "Websites and full-stack web applications",
+  "Games and mobile applications",
   "Video applications and media workflows",
   "Software products and internal business tools",
   "Digital business kits: website, checkout, CRM/email flows, brand assets and launch checklist",
@@ -36,7 +37,7 @@ export default function AutonomousBuilder() {
   const [projectType, setProjectType] = useState("website");
   useEffect(() => {
     const requestedType = new URLSearchParams(window.location.search).get("type");
-    if (requestedType && ["website", "mobile_app", "business"].includes(requestedType)) setProjectType(requestedType);
+    if (requestedType && ["website", "mobile_app", "video_app", "game", "business", "other"].includes(requestedType)) setProjectType(requestedType);
   }, []);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -289,7 +290,7 @@ export default function AutonomousBuilder() {
           <li>At the selected 5%–10% checkpoints, Klin saves a version, reports progress and waits for user review.</li>
           <li>At 100%, the reviewed product is packaged in a watermarked sandbox. Publishing and source export remain locked until payment clears.</li>
         </ol>
-        <p className="offline-privacy-note">Automatic heartbeat monitoring, two-minute offline pause, durable cloud snapshots, real multi-agent execution, generated-project QA, watermark enforcement and pay-to-publish are planned but not operational. Do not treat this page as proof that these controls are running.</p>
+        <p className="offline-privacy-note">Primary build strategy: Klin&apos;s own builder and Unity for game execution. Grok coding assistance is a gated backup, not an execution engine. <a href="https://grok.com/" target="_blank" rel="noopener noreferrer">Open Grok separately</a>. Automatic heartbeat monitoring, two-minute offline pause, durable cloud snapshots, real multi-agent execution, generated-project QA, watermark enforcement and pay-to-publish are planned but not operational. Do not treat this page as proof that these controls are running.</p>
       </section>
     </main>
   );

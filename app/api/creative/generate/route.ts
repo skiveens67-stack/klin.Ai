@@ -1,3 +1,4 @@
+import {grokConfig,grokFallbackEligible,grokVideo} from "@/lib/grok-backup";
 import {imageConfig,routeImage,validImageBytes} from "@/lib/image-providers";
 import {isPreviewOwner} from "@/lib/klin-preview-owner";
 import {acceptedPreviewTerms} from "@/lib/klin-preview-acceptance";
@@ -13,6 +14,7 @@ const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"
 const bucket="klin-generated-media";
 const path=(user:string,id:string)=>user+"/"+id;
 const shared=()=>process.env.KLIN_SHARED_MEDIA_ENABLED==="true"&&!!process.env.GEMINI_API_KEY;
+const videoShared=()=>shared()||!!grokConfig("video");
 const imageShared=()=>{const c=imageConfig();return !!(c.openai||c.gemini||c.canva||c.cloudflare)};
 
 // Temporary preview-only test route. Authorization uses the verified auth user ID,
@@ -20,10 +22,11 @@ const imageShared=()=>{const c=imageConfig();return !!(c.openai||c.gemini||c.can
 const testImageAccount=isPreviewOwner;
 // Preview owner retains the existing bounded allowance; fallback is opt-in and uses the same reservation.
 
-export async function GET(request:Request){try{const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();if(!user)return reply({error:"Sign in required."},401);const db=createSupabaseAdminClient();const id=new URL(request.url).searchParams.get("id");if(id&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return reply({error:"Invalid media id."},400);let query=db.from("klin_media_generations").select("id,kind,state,cost,mime,created_at").eq("user_id",user.id);if(id)query=query.eq("id",id);const {data,error}=await query.order("created_at",{ascending:false}).limit(id?1:30);if(error)throw Error();const {data:subs,error:se}=await db.from("subscriptions").select("plan_code,status,current_period_end").eq("user_id",user.id);if(se)throw Error();const paid=(subs??[]).some(s=>s.plan_code!=="free"&&["active","trialing"].includes(s.status)&&(!s.current_period_end||Date.parse(s.current_period_end)>Date.now()));const jobs=await Promise.all((data??[]).map(async j=>{if(j.state!=="ready")return j;const {data:signed}=await db.storage.from(bucket).createSignedUrl(path(user.id,j.id),900);return {...j,url:signed?.signedUrl??null}}));const {data:allowance,error:limitError}=await db.rpc("klin_media_user_allowance",{p_user:user.id});if(limitError||!allowance||!Number.isInteger(allowance.images)||!Number.isInteger(allowance.videos))throw Error("Media allowance unavailable");return reply({jobs,shared:shared()||imageShared(),imageShared:imageShared(),videoShared:shared(),imageProvider:[imageConfig().openai?"openai":null,imageConfig().gemini?"gemini":null,imageConfig().canva?"canva":null,imageConfig().cloudflare?"cloudflare":null].filter(Boolean).join(" + "),paid,imageCost:paid?8:10,videoCost:paid?25:30,imageLimit:allowance.images,videoLimit:allowance.videos,sharedImageLimit:testImageAccount(user)?25:20,sharedVideoLimit:5});}catch{return reply({error:"Media service unavailable."},503)}}
+export async function GET(request:Request){try{const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();if(!user)return reply({error:"Sign in required."},401);const db=createSupabaseAdminClient();const id=new URL(request.url).searchParams.get("id");if(id&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))return reply({error:"Invalid media id."},400);let query=db.from("klin_media_generations").select("id,kind,state,cost,mime,created_at").eq("user_id",user.id);if(id)query=query.eq("id",id);const {data,error}=await query.order("created_at",{ascending:false}).limit(id?1:30);if(error)throw Error();const {data:subs,error:se}=await db.from("subscriptions").select("plan_code,status,current_period_end").eq("user_id",user.id);if(se)throw Error();const paid=(subs??[]).some(s=>s.plan_code!=="free"&&["active","trialing"].includes(s.status)&&(!s.current_period_end||Date.parse(s.current_period_end)>Date.now()));const jobs=await Promise.all((data??[]).map(async j=>{if(j.state!=="ready")return j;const {data:signed}=await db.storage.from(bucket).createSignedUrl(path(user.id,j.id),900);return {...j,url:signed?.signedUrl??null}}));const {data:allowance,error:limitError}=await db.rpc("klin_media_user_allowance",{p_user:user.id});if(limitError||!allowance||!Number.isInteger(allowance.images)||!Number.isInteger(allowance.videos))throw Error("Media allowance unavailable");return reply({jobs,shared:videoShared()||imageShared(),imageShared:imageShared(),videoShared:videoShared(),grokVideoBackup:!!grokConfig("video"),imageProvider:[imageConfig().openai?"openai":null,imageConfig().gemini?"gemini":null,imageConfig().canva?"canva":null,imageConfig().cloudflare?"cloudflare":null].filter(Boolean).join(" + "),paid,imageCost:paid?8:10,videoCost:paid?25:30,imageLimit:allowance.images,videoLimit:allowance.videos,sharedImageLimit:testImageAccount(user)?25:20,sharedVideoLimit:5});}catch{return reply({error:"Media service unavailable."},503)}}
 type Part={type?:string;data?:string;mime_type?:string;uri?:string};
 export async function POST(request:Request){
  if(!hasTrustedOrigin(request))return reply({error:"Untrusted origin."},403);
+ const deadline=Date.now()+270000;
  let db:ReturnType<typeof createSupabaseAdminClient>|null=null,userId:string|null=null,id:string|null=null,finished=false,uploaded=false;
  try{
  const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();if(!user)return reply({error:"Sign in required."},401);if(!user.email_confirmed_at)return reply({error:"Verify your email before creating media."},403);
@@ -31,7 +34,7 @@ export async function POST(request:Request){
  const p=await readLimitedJson(request,16000);if(!p.ok)return reply({error:p.error},p.status);const b=p.value as Record<string,unknown>|null;
  if(!b||typeof b.prompt!=="string"||b.prompt.trim().length<1||b.prompt.length>3000||!["image","video"].includes(String(b.kind))||typeof b.id!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(b.id)||typeof b.own!=="boolean"||b.confirmed!==true)return reply({error:"Describe your media and confirm its Gem cost."},400);
  const kind=b.kind as "image"|"video";const own=b.own;const useTestImage=kind==="image"&&!own&&testImageAccount(user);const key=own?request.headers.get("x-gemini-api-key")?.trim():shared()?process.env.GEMINI_API_KEY?.trim():undefined;
- if((own||kind==="video")&&(!key||key.length<20||key.length>256||/\s/.test(key))||(!own&&kind==="image"&&!imageShared())){console.warn("Klin media credentials unavailable",{kind,testImage:useTestImage});return reply({error:"Image or video creation is unavailable right now."},503);}
+ if(own&&(!key||key.length<20||key.length>256||/\s/.test(key))||(!own&&kind==="video"&&!videoShared())||(!own&&kind==="image"&&!imageShared())){console.warn("Klin media credentials unavailable",{kind,testImage:useTestImage});return reply({error:"Image or video creation is unavailable right now."},503);}
  db=createSupabaseAdminClient();userId=user.id;
  const sourceId=b.source_image_id;let source:{bytes:Buffer;mime:"image/png"|"image/jpeg";canvaUrl?:string}|undefined;
  if(sourceId!==undefined){if(kind!=="image"||typeof sourceId!=="string"||! /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sourceId)||sourceId===b.id)return reply({error:"Choose a previous image to edit."},400);
@@ -61,10 +64,16 @@ export async function POST(request:Request){
  provider=outcome.output.provider;part={data:outcome.output.data};
  }else{
  const safePrompt=KLIN_V7_SAFETY_POLICY+"\nGenerate only lawful, non-abusive original media. Do not create sexual imagery of minors, non-consensual intimate imagery, deceptive impersonation, or targeted harassment.\nUser request:\n"+artworkPrompt;
- const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key!,"Api-Revision":"2026-05-20"},body:JSON.stringify({model:"gemini-omni-1.2-flash",input:[{type:"text",text:safePrompt}],response_format:{type:"video",duration:"3s",resolution:"360p",aspect_ratio:"16:9"},store:false}),signal:AbortSignal.timeout(240000),cache:"no-store"});
- if(!response.ok)return reply({reason:response.status===429?"capacity":"provider",error:"Video provider is temporarily unavailable. Reserved Gems will be refunded."},response.status===429?429:502);
- const result=await response.json() as {output_video?:Part;steps?:{type?:string;content?:Part[]}[]};
- part=result.output_video??result.steps?.filter(s=>s.type==="model_output").flatMap(s=>s.content??[]).find(s=>s.type==="video"&&s.data);
+ const backup=own?null:grokConfig("video");
+ let fallback=!key;
+ if(key){
+ const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key,"Api-Revision":"2026-05-20"},body:JSON.stringify({model:"gemini-omni-1.2-flash",input:[{type:"text",text:safePrompt}],response_format:{type:"video",duration:"3s",resolution:"360p",aspect_ratio:"16:9"},store:false}),signal:AbortSignal.timeout(240000),cache:"no-store"});
+ if(!response.ok){fallback=!!backup&&grokFallbackEligible(response.status);if(!fallback)return reply({reason:response.status===429?"capacity":"provider",error:"Video provider is temporarily unavailable. Reserved Gems will be refunded."},response.status===429?429:502);}
+ else{const result=await response.json() as {output_video?:Part;steps?:{type?:string;content?:Part[]}[]};part=result.output_video??result.steps?.filter(s=>s.type==="model_output").flatMap(s=>s.content??[]).find(s=>s.type==="video"&&s.data);}
+ }
+ if(fallback&&backup&&Date.now()+15000<deadline){const video=await grokVideo(safePrompt,backup,deadline);if(video){part=video;provider="grok";}}
+ if(fallback&&!part?.data)return reply({reason:"capacity",error:"Video backups have no finished result available. Reserved Gems will be refunded."},429);
+
  }
  if(!part?.data||part.data.length>34000000){console.warn("Klin media response missing usable output",{kind});return reply({error:"Creation did not return a usable result. Please try again."},502);}
  const bytes=Buffer.from(part.data,"base64");if(bytes.length>25000000||bytes.length<12)return reply({error:"Media size unsupported."},502);
