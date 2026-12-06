@@ -8,6 +8,7 @@ on:
       - 'qa/assigned-worker.mjs'
       - 'qa/worker-cycle-request.json'
       - 'qa/gemini-worker.mjs'
+      - 'qa/transfer-evidence.mjs'
       - 'app/qa/mailbox/**'
       - 'components/testing/WorkerMailbox.tsx'
       - '.github/workflows/isolated-qa.yml'
@@ -15,6 +16,10 @@ on:
       - 'qa/schema/private-mailboxes.sql'
   workflow_dispatch:
     inputs:
+      private_evidence:
+        description: 'Transfer synthetic files using an owner-authorized run token'
+        type: boolean
+        default: false
       gemini:
         description: 'Use dedicated Gemini QA key and approved call budget'
         type: boolean
@@ -82,6 +87,7 @@ jobs:
           export NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY"
           export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
           export KLIN_QA_LOCAL_ONLY=YES KLIN_QA_APP_URL=http://127.0.0.1:3000 KLIN_QA_RECORD_MAILBOX=YES
+          export KLIN_QA_EVIDENCE_DIR="$RUNNER_TEMP/klin-worker-evidence"
           unset NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
           if [ "$KLIN_QA_AI_ENABLED" = YES ]; then
             test -n "$KLIN_QA_GEMINI_KEY"
@@ -97,6 +103,13 @@ jobs:
           done
           test "$(curl --max-time 10 -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/qa/mailbox)" = 403
           node qa/mailbox-roundtrip.mjs
+      - name: Transfer private evidence after test
+        if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.private_evidence }}
+        env:
+          KLIN_QA_EVIDENCE_DIR: ${{ runner.temp }}/klin-worker-evidence
+          KLIN_QA_EVIDENCE_ENDPOINT: ${{ vars.KLIN_QA_EVIDENCE_ENDPOINT }}
+          KLIN_QA_EVIDENCE_TOKEN: ${{ secrets.KLIN_QA_EVIDENCE_TOKEN }}
+        run: node qa/transfer-evidence.mjs
       - name: Destroy disposable database
         if: always()
         shell: bash

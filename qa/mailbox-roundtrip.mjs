@@ -3,7 +3,7 @@ import {createClient} from "@supabase/supabase-js";
 import {createServerClient} from "@supabase/ssr";
 import {randomUUID,randomBytes} from "node:crypto";
 import {execFileSync} from "node:child_process";
-import {mkdtemp,writeFile} from "node:fs/promises";
+import {mkdir,mkdtemp,writeFile} from "node:fs/promises";
 import {assignedJob,TASK,resultText} from "./assigned-worker.mjs";
 import {readFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -53,7 +53,7 @@ const assignedResults=[],assignmentBatch=randomUUID(),browserResults=[],uiBatch=
 let browser=null,recordRoot=null;
 if(capture){
  const {chromium}=await import("playwright");browser=await chromium.launch({headless:true});
- recordRoot=await mkdtemp(join(tmpdir(),"klin-qa-private-"));
+ recordRoot=env.KLIN_QA_EVIDENCE_DIR||await mkdtemp(join(tmpdir(),"klin-qa-private-"));await mkdir(recordRoot,{recursive:true,mode:0o700});
  const seeded=await admin.from("klin_qa_messages").insert(workers.map(w=>({batch_id:uiBatch,worker_id:w.label,sender_id:owner.id,body:uiPing})));
  if(seeded.error){await browser.close();throw Error("Could not queue browser test batch");}
  const jobs=await admin.from("klin_qa_messages").insert(workers.map(w=>({batch_id:assignmentBatch,worker_id:w.label,sender_id:owner.id,body:TASK})));
