@@ -1,6 +1,6 @@
 // Real browser recording of the synthetic model dashboard, not actual worker or customer sessions.
 import {chromium} from "playwright";
-import {mkdtemp,chmod,writeFile,stat} from "node:fs/promises";
+import {mkdtemp,chmod,writeFile,stat,copyFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
 import {join,resolve} from "node:path";
 import {spawnSync} from "node:child_process";
@@ -28,9 +28,15 @@ try{
  if(!report.invariantsPassed||report.simulationElapsedMs<300000)throw Error("Incomplete five-minute model");
  await sleep(1000);
  }
-}catch(e){failed=e;}finally{try{await context?.close();}catch(e){failed??=e;}try{await browser?.close();}catch(e){failed??=e;}}
+}catch(e){failed=e;}
 const path=join(folder,"capacity-console.webm");
-if(video){try{await video.saveAs(path);await chmod(path,0o600);}catch(e){failed??=e;}}
+// Local Playwright video is finalized when context closes. Resolve its path before
+// closing the transport, then copy the finished file instead of calling saveAs on a closed browser.
+let original;
+if(video){try{original=await video.path();}catch(e){failed??=e;}}
+try{await context?.close();}catch(e){failed??=e;}
+if(original){try{await copyFile(original,path);await chmod(path,0o600);}catch(e){failed??=e;}}
+try{await browser?.close();}catch(e){failed??=e;}
 if(failed)throw failed;
 const bytes=(await stat(path)).size;
 const probe=spawnSync("ffprobe",["-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",path],{encoding:"utf8",timeout:15000});
