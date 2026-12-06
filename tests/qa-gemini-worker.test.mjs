@@ -9,7 +9,7 @@ test("hosted bridge sends signed identity and only role and bounded evidence, ne
  const seen=[];const config={endpoint:"https://fixture.vercel.app/api/qa/gemini-bridge",max:2,oidcUrl:"https://fixture.actions.example/token",oidcToken:"fixture-oidc-token",bypass:"fixture-protection-token"};
  const w=makeGeminiWorker(config,async(url,req)=>{seen.push({url,req});
   if(url.startsWith(config.oidcUrl))return new Response(JSON.stringify({value:"fixture-signed-identity"}));
-  assert.equal(req.headers.authorization,"Bearer fixture-signed-identity");assert.equal(req.headers["x-vercel-protection-bypass"],"fixture-protection-token");
+  assert.equal(req.headers.authorization,"Bearer fixture-signed-identity");assert.equal(req.headers["x-vercel-trusted-oidc-idp-token"],"fixture-signed-identity");assert.equal(req.headers["x-vercel-protection-bypass"],"fixture-protection-token");
   assert.equal(req.headers["x-goog-api-key"],undefined);
   if(req.method==="GET")return new Response(JSON.stringify({ready:true,remaining:118}));
   const b=JSON.parse(req.body);assert.equal(b.workerId,role.id);assert.equal(b.prompt,undefined);

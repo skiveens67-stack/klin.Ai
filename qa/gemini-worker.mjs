@@ -22,7 +22,7 @@ export function makeGeminiWorker(config,fetcher=fetch){
    const r=await fetcher(url.href,{headers:{authorization:"Bearer "+config.oidcToken},redirect:"error",signal:AbortSignal.timeout(5000)});if(!r.ok)return null;
    const token=(await r.json()).value;if(typeof token!=="string"||token.length>12000)return null;identity=token;identityExpires=Date.now()+120000;
   }
-  return {authorization:"Bearer "+identity,"content-type":"application/json",...(config.bypass?{"x-vercel-protection-bypass":config.bypass}:{})};
+  return {authorization:"Bearer "+identity,"x-vercel-trusted-oidc-idp-token":identity,"content-type":"application/json",...(config.bypass?{"x-vercel-protection-bypass":config.bypass}:{})};
  }
  async function ask(system,data,stage){
   if(!config||used>=config.max)return null;used++;

@@ -8,6 +8,7 @@ on:
       - 'qa/assigned-worker.mjs'
       - 'qa/worker-cycle-request.json'
       - 'qa/gemini-worker.mjs'
+      - 'qa/gemini-bridge-preflight.mjs'
       - 'qa/transfer-evidence.mjs'
       - 'app/qa/mailbox/**'
       - 'components/testing/WorkerMailbox.tsx'
@@ -41,9 +42,33 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+          fetch-depth: 2
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
+      - name: Select explicitly requested QA mode
+        id: mode
+        env:
+          MANUAL_GEMINI: ${{ github.event_name == 'workflow_dispatch' && inputs.gemini && 'YES' || 'NO' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mode="$MANUAL_GEMINI"
+          if [ "$GITHUB_EVENT_NAME" = push ] && [ "$(git diff-tree --no-commit-id --name-only -r HEAD)" = qa/worker-cycle-request.json ]; then
+            if node -e 'const x=require("./qa/worker-cycle-request.json"); process.exit(x.mode==="gemini"&&typeof x.requestedAt==="string"?0:1)'; then mode=YES; fi
+          fi
+          echo "gemini=$mode" >> "$GITHUB_OUTPUT"
+      - name: Authenticate to Gemini bridge without spending
+        if: steps.mode.outputs.gemini == 'YES'
+        env:
+          KLIN_QA_LOCAL_ONLY: 'YES'
+          KLIN_QA_APP_URL: 'http://127.0.0.1:3000'
+          NEXT_PUBLIC_SUPABASE_URL: 'http://127.0.0.1:54321'
+          KLIN_QA_GEMINI_BRIDGE: 'YES'
+          KLIN_QA_AI_ENABLED: 'YES'
+          KLIN_QA_GEMINI_BUDGET_APPROVED: 'YES'
+          KLIN_QA_MAX_MODEL_CALLS: '118'
+        run: node qa/gemini-bridge-preflight.mjs
       - run: npm ci --no-audit --no-fund
       - name: Install pinned browser recorder
         run: |
@@ -77,10 +102,9 @@ jobs:
       - name: Execute authenticated mailbox round trip
         shell: bash
         env:
-          KLIN_QA_GEMINI_BRIDGE: ${{ github.event_name == 'workflow_dispatch' && inputs.gemini && 'YES' || 'NO' }}
-          KLIN_QA_VERCEL_BYPASS: ${{ github.event_name == 'workflow_dispatch' && inputs.gemini && secrets.KLIN_QA_VERCEL_BYPASS || '' }}
-          KLIN_QA_AI_ENABLED: ${{ github.event_name == 'workflow_dispatch' && inputs.gemini && 'YES' || 'NO' }}
-          KLIN_QA_GEMINI_BUDGET_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.gemini && 'YES' || 'NO' }}
+          KLIN_QA_GEMINI_BRIDGE: ${{ steps.mode.outputs.gemini }}
+          KLIN_QA_AI_ENABLED: ${{ steps.mode.outputs.gemini }}
+          KLIN_QA_GEMINI_BUDGET_APPROVED: ${{ steps.mode.outputs.gemini }}
           KLIN_QA_MAX_MODEL_CALLS: '118'
         run: |
           set -euo pipefail
