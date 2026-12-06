@@ -3,7 +3,7 @@ test("per-instance capacity bounds and idempotent release",()=>{let now=0;const 
 test("newest context wins while preserving chronological order and input",()=>{const x=[{content:"newest"},{content:"middle"},{content:"oldest"}];assert.deepEqual(boundedHistory(x,9,8).map(y=>y.content),["mid","newest"]);assert.equal(x[1].content,"middle");assert.equal(boundedHistory([{content:"a".repeat(50000)}])[0].content.length,8000);});
 test("limit configuration and greeting optimization",()=>{assert.equal(boundedInteger(undefined,32,1,256),32);assert.equal(boundedInteger("999",32,1,256),32);assert.equal(boundedInteger("64",32,1,256),64);assert.equal(shouldReadOldChats("Hi!"),false);assert.equal(shouldReadOldChats("Remember my project"),true);});
 
-import {alternateBrains,capacityFallbackStatus,trafficPolicy} from "../lib/klin-brain-alternates.ts";
+import {alternateBrains,capacityFallbackStatus,trafficPolicy,MEMBERSHIP_CAPACITY_SHARES,membershipTarget} from "../lib/klin-brain-alternates.ts";
 test("alternate providers disabled by default; explicit free plan and credential configuration required",()=>{
  const key="example-test-key-not-a-real-key";
  const env={GROQ_API_KEY:key,KLIN_GROQ_MODEL:"example-model",OPENROUTER_API_KEY:key,KLIN_CLOUDFLARE_CHAT_TOKEN:key,CLOUDFLARE_ACCOUNT_ID:"a".repeat(32),KLIN_CLOUDFLARE_CHAT_MODEL:"@cf/example/model"};
@@ -16,14 +16,25 @@ test("alternate providers disabled by default; explicit free plan and credential
  for(const status of [429,503])assert.equal(capacityFallbackStatus(status),true);
 });
 test("goal thresholds are not assumed production capacity",()=>{
- assert.equal(trafficPolicy(450000,500000,null).mode,"unverified");
- assert.equal(trafficPolicy(449999,500000,500000).mode,"normal");
- assert.equal(trafficPolicy(450000,500000,500000).mode,"slow");
- assert.equal(trafficPolicy(500000,500000,500000).mode,"pause");
- assert.equal(trafficPolicy(9499999,10000000,10000000).mode,"normal");
- assert.equal(trafficPolicy(9500000,10000000,10000000).mode,"slow");
- assert.equal(trafficPolicy(10000000,10000000,10000000).mode,"pause");
- assert.deepEqual(trafficPolicy(900,500000,1000),{mode:"slow",slowdown:900,ceiling:1000});
+ assert.equal(trafficPolicy(4500000,5000000,null).mode,"unverified");
+ assert.equal(trafficPolicy(4499999,5000000,5000000).mode,"normal");
+ assert.equal(trafficPolicy(4500000,5000000,5000000).mode,"slow");
+ assert.equal(trafficPolicy(5000000,5000000,5000000).mode,"pause");
+ assert.equal(trafficPolicy(47499999,50000000,50000000).mode,"normal");
+ assert.equal(trafficPolicy(47500000,50000000,50000000).mode,"slow");
+ assert.equal(trafficPolicy(50000000,50000000,50000000).mode,"pause");
+ assert.deepEqual(trafficPolicy(900,5000000,1000),{mode:"slow",slowdown:900,ceiling:1000});
+});
+test("membership target shares sum to total with highest tier largest",()=>{
+ const shares=Object.values(MEMBERSHIP_CAPACITY_SHARES);
+ assert.equal(shares.reduce((a,b)=>a+b,0),10000);
+ assert.ok(shares.every((v,i)=>i===0||v<=shares[i-1]));
+ for(const target of [5000000,50000000]){
+  assert.equal(Object.keys(MEMBERSHIP_CAPACITY_SHARES).reduce((n,p)=>n+membershipTarget(p,target),0),target);
+ }
+ assert.equal(membershipTarget("free",5000000),50000);
+ assert.equal(membershipTarget("free",50000000),500000);
+ assert.equal(membershipTarget("enterprise",50000000),10500000);
 });
 test("local waiting is bounded and releases on recovery",async()=>{
  const gate=createProviderGate(1),release=gate.acquire();assert.ok(release);
