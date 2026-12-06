@@ -16,9 +16,16 @@ export function alternateBrains(env:NodeJS.ProcessEnv=process.env):AlternateBrai
 }
 export function capacityFallbackStatus(status:number){return status===429||status===503;}
 // Targets are not measurements. A validated ceiling must be supplied independently.
-export function trafficPolicy(active:number,target:500000|10000000,validatedCeiling:number|null){
+export function trafficPolicy(active:number,target:5000000|50000000,validatedCeiling:number|null){
  if(!Number.isSafeInteger(active)||active<0||validatedCeiling===null||!Number.isSafeInteger(validatedCeiling)||validatedCeiling<1)return {mode:"unverified" as const,slowdown:null,ceiling:null};
- const ceiling=Math.min(target,validatedCeiling),requested=target===500000?450000:9500000;
- const slowdown=Math.min(requested,Math.max(1,Math.floor(ceiling*(target===500000?0.9:0.95))));
+ const ceiling=Math.min(target,validatedCeiling),requested=target===5000000?4500000:47500000;
+ const slowdown=Math.min(requested,Math.max(1,Math.floor(ceiling*(target===5000000?0.9:0.95))));
  return {mode:active>=ceiling?"pause" as const:active>=slowdown?"slow" as const:"normal" as const,slowdown,ceiling};
+}
+
+// Proposed reserved membership shares (basis points), not measured capacity.
+// Enterprise is a custom-quote tier; equal-priced memberships receive equal shares.
+export const MEMBERSHIP_CAPACITY_SHARES={enterprise:2100,business:1700,ultimate:1300,merchant_enterprise:1000,developer:1000,studio_pro:800,family_fortress:600,galaxy:500,pro:400,creator:300,plus:200,free:100} as const;
+export function membershipTarget(plan:keyof typeof MEMBERSHIP_CAPACITY_SHARES,target:5000000|50000000){
+ return target*MEMBERSHIP_CAPACITY_SHARES[plan]/10000;
 }
