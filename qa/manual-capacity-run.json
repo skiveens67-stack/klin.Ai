@@ -1,7 +1,9 @@
 {
-  "requested": "READY",
+  "requested": "START",
   "scope": "offline-only",
-  "reviewedSourceCommit": "19100e30b8eb4e098fb969d633cddbb541ce1273",
+  "reviewedSourceCommit": "a1a85ecf23947c09838b8eafaea870c3f20adf9a",
   "scenarioSeconds": 300,
-  "trigger": "manual owner request"
+  "trigger": "manual owner request",
+  "series": "baseline attempt 1",
+  "recording": "not connected; remote run is model evidence only"
 }
