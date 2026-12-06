@@ -1,4 +1,5 @@
 import "server-only";
+import {alternateBrains,capacityFallbackStatus} from "@/lib/klin-brain-alternates";
 import {boundedInteger,createProviderGate} from "@/lib/klin-capacity";
 import {chooseBrainModels,type BrainModels} from "@/lib/klin-brain-routing";
 import {KLIN_V7_SAFETY_POLICY} from "@/lib/klin-v7-safety";
@@ -34,23 +35,25 @@ export function brainConfig(prompt:string){
  const config:Config={apiKey,model:selection.primary,provider:"vercel-ai-gateway",endpoint};
  return {config,selection};
 }
-export async function requestBrain(config:Config,messages:Message[],options?:{fallback?:string;review?:string;thinking?:"minimal"|"medium"|"high";signal?:AbortSignal}){
- const attempts:{model:string;feature:string;result?:Result;status:number}[]=[];
+export async function requestBrain(config:Config,messages:Message[],options?:{fallback?:string;review?:string;thinking?:"minimal"|"medium"|"high";signal?:AbortSignal;allowAlternates?:boolean}){
+ const attempts:{model:string;provider:string;feature:string;result?:Result;status:number}[]=[];
  const start=Date.now();
- async function call(model:string,input:Message[],maxTokens:number,feature:string,timeout:number){
+ async function call(model:string,input:Message[],maxTokens:number,feature:string,timeout:number,configForCall=config){
+  const config=configForCall;
   const gate=gateFor(config.provider),release=gate.acquire();
-  if(!release){attempts.push({model,feature,status:429});return {response:new Response(null,{status:429,headers:{"Retry-After":"5"}}),result:undefined};}
+  if(!release){attempts.push({model,provider:config.provider,feature,status:429});return {response:new Response(null,{status:429,headers:{"Retry-After":"5"}}),result:undefined};}
   try{
   if(options?.signal?.aborted)return {response:new Response(null,{status:499}),result:undefined};
   const response=await fetch(config.endpoint,{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:input,...(config.provider==="openai"?{max_completion_tokens:maxTokens,store:false}:{max_tokens:maxTokens}),...(config.provider==="gemini"&&/^gemini-3[.-]/.test(model)?{reasoning_effort:options?.thinking??"minimal"}:{}),stream:false}),signal:options?.signal?AbortSignal.any([options.signal,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout),cache:"no-store"});
   if(response.status===429||response.status===503)gate.backoff(response.headers.get("Retry-After"));
-  if(!response.ok){attempts.push({model,feature,status:response.status});return {response,result:undefined};}
-  let result:Result;try{result=await response.json() as Result}catch{attempts.push({model,feature,status:502});return {response:new Response(null,{status:502}),result:undefined};}
-  attempts.push({model,feature,result,status:response.status});
+  if(!response.ok){attempts.push({model,provider:config.provider,feature,status:response.status});return {response,result:undefined};}
+  let result:Result;try{result=await response.json() as Result}catch{attempts.push({model,provider:config.provider,feature,status:502});return {response:new Response(null,{status:502}),result:undefined};}
+  attempts.push({model,provider:config.provider,feature,result,status:response.status});
   return {response,result};
   }finally{release();}
  }
  let selected=config.model;
+ let servedProvider=config.provider;
  let context=messages;
  // Optional review is strictly bounded, advisory and never given tools or credentials.
  if(options?.review){
@@ -72,5 +75,14 @@ export async function requestBrain(config:Config,messages:Message[],options?:{fa
   selected=options.fallback;
   outcome=await call(selected,context,2200,"brain:fallback",remaining());
  }
- return {...outcome,model:selected,attempts};
+ // One alternate per request, only after explicit capacity rejection. No cross-provider
+ // retries for auth, billing, policy, ambiguous transport errors, or multimodal data.
+ if(options?.allowAlternates&&capacityFallbackStatus(outcome.response.status)&&!options.signal?.aborted&&remaining()>6000&&messages.every(m=>typeof m.content==="string")){
+  const candidate=alternateBrains().find(c=>c.provider!==config.provider&&gateFor(c.provider).state().active<gateFor(c.provider).state().limit&&gateFor(c.provider).state().blockedUntil<=Date.now());
+  if(candidate){
+   selected=candidate.model;servedProvider=candidate.provider;
+   outcome=await call(selected,messages,2200,"brain:capacity-fallback",Math.min(20000,remaining()),candidate);
+  }
+ }
+ return {...outcome,model:selected,provider:servedProvider,attempts};
 }
