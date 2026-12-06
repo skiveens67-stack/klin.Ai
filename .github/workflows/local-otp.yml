@@ -1,0 +1,54 @@
+name: Klin local verification code smoke
+on:
+  push:
+    branches: [chatgpt/paddle-sandbox-integration]
+    paths:
+      - 'qa/local-otp-smoke.mjs'
+      - '.github/workflows/local-otp.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  otp:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Prepare isolated local auth and mail catcher
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/klin-otp"
+          cd "$RUNNER_TEMP/klin-otp"
+          npx --yes supabase@2.39.2 init
+          mkdir -p supabase/templates
+          printf '<p>KLIN QA CODE: {{ .Token }}</p>\n' > supabase/templates/otp.html
+          cat >> supabase/config.toml <<'EOF'
+          [auth.email.template.magic_link]
+          subject = "Synthetic QA code"
+          content_path = "./supabase/templates/otp.html"
+          [auth.email.template.confirmation]
+          subject = "Synthetic QA confirmation"
+          content_path = "./supabase/templates/otp.html"
+          EOF
+          npx --yes supabase@2.39.2 start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor > "$RUNNER_TEMP/klin-otp-start.log" 2>&1
+          npx --yes supabase@2.39.2 status -o env > "$RUNNER_TEMP/klin-otp.env" 2>/dev/null
+          chmod 600 "$RUNNER_TEMP/klin-otp.env"
+      - name: Verify one disposable OTP and reject reuse
+        run: |
+          set -euo pipefail
+          source "$RUNNER_TEMP/klin-otp.env"
+          test "$API_URL" = "http://127.0.0.1:54321"
+          export NEXT_PUBLIC_SUPABASE_URL="$API_URL" NEXT_PUBLIC_SUPABASE_ANON_KEY="$ANON_KEY" KLIN_QA_LOCAL_ONLY=YES
+          node qa/local-otp-smoke.mjs
+      - name: Destroy disposable test environment
+        if: always()
+        run: |
+          cd "$RUNNER_TEMP/klin-otp" 2>/dev/null || exit 0
+          npx --yes supabase@2.39.2 stop --no-backup >/dev/null 2>&1 || true
+          rm -f "$RUNNER_TEMP/klin-otp.env" "$RUNNER_TEMP/klin-otp-start.log"
