@@ -3,7 +3,7 @@ test("per-instance capacity bounds and idempotent release",()=>{let now=0;const 
 test("newest context wins while preserving chronological order and input",()=>{const x=[{content:"newest"},{content:"middle"},{content:"oldest"}];assert.deepEqual(boundedHistory(x,9,8).map(y=>y.content),["mid","newest"]);assert.equal(x[1].content,"middle");assert.equal(boundedHistory([{content:"a".repeat(50000)}])[0].content.length,8000);});
 test("limit configuration and greeting optimization",()=>{assert.equal(boundedInteger(undefined,32,1,256),32);assert.equal(boundedInteger("999",32,1,256),32);assert.equal(boundedInteger("64",32,1,256),64);assert.equal(shouldReadOldChats("Hi!"),false);assert.equal(shouldReadOldChats("Remember my project"),true);});
 
-import {alternateBrains,capacityFallbackStatus,trafficPolicy,MEMBERSHIP_CAPACITY_SHARES,membershipTarget} from "../lib/klin-brain-alternates.ts";
+import {alternateBrains,capacityFallbackStatus,trafficPolicy,MEMBERSHIP_CAPACITY_SHARES,membershipTarget,freeRotationPolicy,FREE_LOAN_LENDERS} from "../lib/klin-brain-alternates.ts";
 test("alternate providers disabled by default; explicit free plan and credential configuration required",()=>{
  const key="example-test-key-not-a-real-key";
  const env={GROQ_API_KEY:key,KLIN_GROQ_MODEL:"example-model",OPENROUTER_API_KEY:key,KLIN_CLOUDFLARE_CHAT_TOKEN:key,CLOUDFLARE_ACCOUNT_ID:"a".repeat(32),KLIN_CLOUDFLARE_CHAT_MODEL:"@cf/example/model"};
@@ -48,4 +48,39 @@ test("local wait stops on cancellation and explicit provider backoff",async()=>{
  const pending=gate.waitForSlot(1000,1,controller.signal);controller.abort();
  assert.equal(await pending,null);assert.equal(gate.state().waiting,0);
  gate.backoff("10");release();assert.equal(await gate.waitForSlot(1000,1),null);
+});
+
+const noLoans={plus:0,creator:0,pro:0,galaxy:0,family_fortress:0};
+const rotationInput={target:5000000,validatedCeiling:5000000,freeDemand:500000,paidDemand:noLoans,activeLoans:noLoans,cursor:0};
+test("free capacity rotates only across five lowest paid memberships",()=>{
+ const result=freeRotationPolicy(rotationInput);
+ assert.deepEqual(Object.keys(result.desired),FREE_LOAN_LENDERS);
+ assert.equal(result.freeBase,50000);
+ assert.equal(result.freeLimit,500000);
+ assert.deepEqual(Object.values(result.desired),[90000,90000,90000,90000,90000]);
+ const full=freeRotationPolicy({...rotationInput,freeDemand:5000000});
+ assert.equal(full.freeLimit,950000);
+ assert.equal(freeRotationPolicy({...rotationInput,target:50000000,validatedCeiling:50000000,freeDemand:50000000}).freeLimit,10000000);
+});
+test("paid demand reclaims borrowed leases without new grants until drained",()=>{
+ const before=freeRotationPolicy(rotationInput);
+ const after=freeRotationPolicy({...rotationInput,paidDemand:{...noLoans,plus:60000},activeLoans:before.desired});
+ assert.equal(after.desired.plus,30000);
+ assert.equal(after.reclaim.plus,60000);
+ assert.equal(Object.values(after.newLoans).reduce((a,b)=>a+b,0),0);
+ const drained={...before.desired,plus:30000};
+ const resumed=freeRotationPolicy({...rotationInput,paidDemand:{...noLoans,plus:60000},activeLoans:drained});
+ assert.equal(Object.values(resumed.newLoans).reduce((a,b)=>a+b,0),60000);
+ assert.equal(resumed.freeLimit,500000);
+});
+test("rotation remainder advances and borrowing requires validated complete telemetry",()=>{
+ const a=freeRotationPolicy({...rotationInput,freeDemand:50001});
+ assert.equal(a.desired.plus,1);assert.equal(a.nextCursor,1);
+ const b=freeRotationPolicy({...rotationInput,freeDemand:50001,cursor:a.nextCursor});
+ assert.equal(b.desired.creator,1);
+ assert.equal(freeRotationPolicy({...rotationInput,validatedCeiling:null}).mode,"unverified");
+ assert.equal(freeRotationPolicy({...rotationInput,paidDemand:{plus:0}}).mode,"unverified");
+ const lower=freeRotationPolicy({...rotationInput,validatedCeiling:1000});
+ assert.equal(lower.freeBase,10);assert.equal(lower.freeLimit,190);
+ assert.equal(freeRotationPolicy({...rotationInput,freeDemand:50000}).freeLimit,50000);
 });
