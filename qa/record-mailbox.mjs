@@ -1,5 +1,5 @@
 // Record only disposable, synthetic mailbox UI. Never record passwords or export session state.
-import {mkdir,stat} from "node:fs/promises";
+import {mkdir,stat,copyFile} from "node:fs/promises";
 import {join} from "node:path";
 const origin="http://localhost:3000",app="http://127.0.0.1:3000",db="http://127.0.0.1:54321";
 export async function recordMailbox(browser,{worker,cookie,body,answer,root},env=process.env){
@@ -21,6 +21,6 @@ export async function recordMailbox(browser,{worker,cookie,body,answer,root},env
   await section.getByText(answer,{exact:true}).waitFor({timeout:15000});result.replied=true;
   await page.screenshot({path:join(folder,"mailbox.png"),timeout:10000});result.screenshotComplete=(await stat(join(folder,"mailbox.png"))).size>0;
  }catch{result.reason="Synthetic mailbox browser interaction incomplete";}
- finally{if(context){try{await context.close();if(video){const p=join(folder,"mailbox.webm");await video.saveAs(p);result.recordingComplete=(await stat(p)).size>0;}}catch{}}}
+ finally{if(context){try{const original=video?await video.path():null;await context.close();if(original){const p=join(folder,"mailbox.webm");await copyFile(original,p);result.recordingComplete=(await stat(p)).size>1024;}}catch{}}}
  return result;
 }
