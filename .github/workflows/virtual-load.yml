@@ -24,6 +24,10 @@ jobs:
         run: |
           npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.65.2
           npx playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffprobe -version >/dev/null
+          ffmpeg -version >/dev/null
       - name: Recorded isolated offline model
         run: node qa/record-capacity.mjs
       # Runner-local evidence is ephemeral; no public artifact upload.

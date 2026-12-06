@@ -2,7 +2,7 @@ name: Klin capacity recorder preflight
 on:
   push:
     branches: [chatgpt/paddle-sandbox-integration]
-    paths: ['qa/record-capacity.mjs']
+    paths: ['qa/record-capacity.mjs', '.github/workflows/capacity-recorder-preflight.yml']
 permissions:
   contents: read
 jobs:
@@ -19,4 +19,8 @@ jobs:
       - run: |
           npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.65.2
           npx playwright install --with-deps chromium
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffprobe -version >/dev/null
+          ffmpeg -version >/dev/null
       - run: node qa/record-capacity.mjs --preflight
