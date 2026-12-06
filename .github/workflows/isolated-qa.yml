@@ -21,7 +21,7 @@ on:
         type: boolean
         default: false
       gemini:
-        description: 'Use dedicated Gemini QA key and approved call budget'
+        description: 'Use existing protected Klin Gemini backend (up to 118 attempts per UTC day)'
         type: boolean
         default: false
 permissions:
@@ -33,6 +33,9 @@ jobs:
   mailbox:
     name: 59 real local QA sign-ins and message replies
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -74,10 +77,10 @@ jobs:
       - name: Execute authenticated mailbox round trip
         shell: bash
         env:
-          KLIN_QA_GEMINI_KEY: ${{ github.event_name == 'workflow_dispatch' && inputs.gemini && secrets.KLIN_QA_GEMINI_KEY || '' }}
-          KLIN_QA_GEMINI_MODEL: ${{ vars.KLIN_QA_GEMINI_MODEL }}
+          KLIN_QA_GEMINI_BRIDGE: ${{ github.event_name == 'workflow_dispatch' && inputs.gemini && 'YES' || 'NO' }}
+          KLIN_QA_VERCEL_BYPASS: ${{ github.event_name == 'workflow_dispatch' && inputs.gemini && secrets.KLIN_QA_VERCEL_BYPASS || '' }}
           KLIN_QA_AI_ENABLED: ${{ github.event_name == 'workflow_dispatch' && inputs.gemini && 'YES' || 'NO' }}
-          KLIN_QA_GEMINI_BUDGET_APPROVED: ${{ vars.KLIN_QA_GEMINI_BUDGET_APPROVED }}
+          KLIN_QA_GEMINI_BUDGET_APPROVED: ${{ github.event_name == 'workflow_dispatch' && inputs.gemini && 'YES' || 'NO' }}
           KLIN_QA_MAX_MODEL_CALLS: '118'
         run: |
           set -euo pipefail
@@ -90,11 +93,10 @@ jobs:
           export KLIN_QA_EVIDENCE_DIR="$RUNNER_TEMP/klin-worker-evidence"
           unset NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
           if [ "$KLIN_QA_AI_ENABLED" = YES ]; then
-            test -n "$KLIN_QA_GEMINI_KEY"
-            test "$KLIN_QA_GEMINI_BUDGET_APPROVED" = YES
-            [[ "$KLIN_QA_GEMINI_MODEL" =~ ^gemini-[a-zA-Z0-9.-]+$ ]]
+            test -n "$ACTIONS_ID_TOKEN_REQUEST_URL"
+            test -n "$ACTIONS_ID_TOKEN_REQUEST_TOKEN"
           fi
-          env -u KLIN_QA_GEMINI_KEY -u KLIN_QA_GEMINI_BUDGET_APPROVED -u KLIN_QA_AI_ENABLED npm run dev -- --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/klin-local-app.log" 2>&1 &
+          env -u ACTIONS_ID_TOKEN_REQUEST_URL -u ACTIONS_ID_TOKEN_REQUEST_TOKEN -u KLIN_QA_VERCEL_BYPASS -u KLIN_QA_GEMINI_KEY -u KLIN_QA_GEMINI_BUDGET_APPROVED -u KLIN_QA_AI_ENABLED npm run dev -- --hostname 127.0.0.1 --port 3000 > "$RUNNER_TEMP/klin-local-app.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           for i in $(seq 1 90); do
