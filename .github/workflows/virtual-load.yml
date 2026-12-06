@@ -1,10 +1,5 @@
 name: Klin offline virtual capacity model
 on:
-  push:
-    branches: [chatgpt/paddle-sandbox-integration]
-    paths:
-      - 'qa/nightly-virtual-load.mjs'
-      - '.github/workflows/virtual-load.yml'
   workflow_dispatch:
 permissions:
   contents: read
