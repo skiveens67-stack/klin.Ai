@@ -1,21 +1,22 @@
 // One bounded authenticated job per assigned local identity. No arbitrary commands, hosted requests, or paid actions.
 import {mkdir,stat,copyFile} from "node:fs/promises";
 import {join} from "node:path";
-import {generatePlan,proposeRepair} from "./agent-brain.mjs";
+import {proposeRepair} from "./agent-brain.mjs";
+import {getGeminiWorker} from "./gemini-worker.mjs";
 import {qaRoute} from "./tool-routing.mjs";
 import {validateRepair} from "./repair-policy.mjs";
 import {runSeededChallenge} from "./seeded-challenges.mjs";
 import {spawnSync} from "node:child_process";
 const origins=new Set(["http://localhost:3000","http://127.0.0.1:3000","http://127.0.0.1:54321"]);
 export const TASK="QA assignment: inspect your registered feature route and report observed results. No external actions.";
-export const resultText=r=>[r.worker+" — "+r.feature,"Scope: authenticated local route smoke; not full feature execution.", "Status: "+r.status,"HTTP: "+(r.httpStatus??"unknown")+"; browser errors: "+(r.pageErrors??"unknown")+"; overflow: "+String(r.overflow??"unknown"),"Plan: "+r.planSource+"; recording: "+(r.recordingVerified?"verified":"missing"),"Repair: "+(r.proposal?"candidate only; independent approval required":"none"),"Fixture: "+(r.challenge?.detected===true?"seeded defect detected":r.challenge?.difficulty==="clean"?"clean control":"not verified")].join("\n");
+export const resultText=r=>[r.worker+" — "+r.feature,"Scope: authenticated local route smoke; not full feature execution.", "Status: "+r.status,"HTTP: "+(r.httpStatus??"unknown")+"; browser errors: "+(r.pageErrors??"unknown")+"; overflow: "+String(r.overflow??"unknown"),"Plan: "+r.planSource+"; recording: "+(r.recordingVerified?"verified":"missing"),"Gemini analysis: "+(r.aiAnalysis?r.aiAnalysis.summary:"not available"),"Suggested next check (advisory): "+(r.aiAnalysis?.nextCheck??"none"),"Repair: "+(r.proposal?"candidate only; independent approval required":"none"),"Fixture: "+(r.challenge?.detected===true?"seeded defect detected":r.challenge?.difficulty==="clean"?"clean control":"not verified")].join("\n");
 export async function assignedJob(browser,{role,cookie,root},env=process.env){
  if(env.KLIN_QA_LOCAL_ONLY!=="YES"||env.KLIN_QA_APP_URL!=="http://127.0.0.1:3000"||env.NEXT_PUBLIC_SUPABASE_URL!=="http://127.0.0.1:54321"||!/^qa-(0[1-9]|[1-5][0-9])$/.test(role.id)||!/^\/(?!\/)[a-z0-9/?=&_-]*$/i.test(role.path))throw Error("Local assigned job only");
  const folder=join(root,role.id,"assignment");await mkdir(folder,{recursive:true,mode:0o700});
  const r={worker:role.id,feature:role.feature,status:"blocked",planSource:"scripted",recordingVerified:false,scope:"authenticated local route smoke and seeded fixture; no real provider actions",proposal:null};
  const started=Date.now();let context,page;const videos=[];
  try{
-  const brain=qaRoute(role,0),plan=await generatePlan({...role,workflowId:role.id},brain);
+  const brain=qaRoute(role,0),plan=await getGeminiWorker().plan(role)??{prompt:"Run the registered local route checks.",checks:["body-visible","no-overflow","no-page-errors"],source:"scripted-no-gemini"};
   r.planSource=plan.source;r.planModel=plan.model??null;
   context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,serviceWorkers:"block",recordVideo:{dir:folder,size:{width:390,height:844}}});
   await context.route("**/*",route=>{const u=new URL(route.request().url());return origins.has(u.origin)||["blob:","data:"].includes(u.protocol)?route.continue():route.abort();});
@@ -37,5 +38,6 @@ export async function assignedJob(browser,{role,cookie,root},env=process.env){
   try{await context?.close();let verified=0;for(let i=0;i<paths.length;i++){const file=join(folder,"page-"+(i+1)+".webm");await copyFile(paths[i],file);const check=spawnSync("ffprobe",["-v","error","-show_entries","format=duration","-of","default=noprint_wrappers=1:nokey=1",file],{encoding:"utf8",timeout:10000});if(check.status===0&&Number(check.stdout)>0&&(await stat(file)).size>1024)verified++;}r.recordingVerified=videos.length>0&&verified===videos.length;}catch{}
   if(!r.recordingVerified)r.status="blocked";r.durationMs=Date.now()-started;
  }
+ r.aiAnalysis=await getGeminiWorker().analyze(role,r);
  return r;
 }

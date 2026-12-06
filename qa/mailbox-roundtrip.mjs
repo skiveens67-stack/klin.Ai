@@ -80,7 +80,7 @@ for(const w of workers){
    const result=await assignedJob(browser,{role,cookie:s.cookie(),root:recordRoot});assignedResults.push(result);
    const answer=resultText(result);const sent=await request(s,{action:"reply",id:job.id,reply:answer});if(sent.status!==200)throw Error("Assigned report delivery failed");
    const check=await request(s);result.mailboxVerified=check.status===200&&check.data?.messages?.some(m=>m.id===job.id&&m.reply===answer&&m.replied_at)===true;
-   console.log("QA_ASSIGNED="+JSON.stringify({worker:result.worker,feature:result.feature,status:result.status,planSource:result.planSource,recordingVerified:result.recordingVerified,mailboxVerified:result.mailboxVerified,challengeDetected:result.challenge?.detected??null,proposalPending:!!result.proposal}));
+   console.log("QA_ASSIGNED="+JSON.stringify({worker:result.worker,feature:result.feature,status:result.status,planSource:result.planSource,geminiAnalysis:!!result.aiAnalysis,recordingVerified:result.recordingVerified,mailboxVerified:result.mailboxVerified,challengeDetected:result.challenge?.detected??null,proposalPending:!!result.proposal}));
   }
  }catch(e){entry.reason=e instanceof Error?e.message:"Test failed";}finally{if(s)await s.client.auth.signOut({scope:"local"}).catch(()=>{});}
  console.log("QA_WORKER="+JSON.stringify(entry));
@@ -100,7 +100,7 @@ if(capture){
  if(["visible","acknowledged","replied","recordings","screenshots"].some(k=>report[k]!==59))process.exitCode=1;
  const jobs=await admin.from("klin_qa_messages").select("worker_id,received_at,replied_at,reply").eq("batch_id",assignmentBatch);
  if(jobs.error)throw Error("Could not verify assigned reports");
- const summary={scope:"local authenticated assigned route smoke; not hosted autonomous AI",expected:59,assigned:assignedResults.length,acknowledged:jobs.data.filter(x=>x.received_at).length,reported:jobs.data.filter(x=>x.replied_at&&x.reply).length,verified:assignedResults.filter(x=>x.mailboxVerified).length,recordings:assignedResults.filter(x=>x.recordingVerified).length,aiPlans:assignedResults.filter(x=>x.planSource==="local-ai-broker").length,featureActionsVerified:0,privateDelivery:"runner-local only",productionAccounts:0};
+ const summary={scope:"local authenticated assigned route smoke; not hosted autonomous AI",expected:59,assigned:assignedResults.length,acknowledged:jobs.data.filter(x=>x.received_at).length,reported:jobs.data.filter(x=>x.replied_at&&x.reply).length,verified:assignedResults.filter(x=>x.mailboxVerified).length,recordings:assignedResults.filter(x=>x.recordingVerified).length,aiPlans:assignedResults.filter(x=>x.planSource==="gemini").length,geminiAnalyses:assignedResults.filter(x=>!!x.aiAnalysis).length,featureActionsVerified:0,privateDelivery:"runner-local only",productionAccounts:0};
  await writeFile(join(recordRoot,"assigned-report.json"),JSON.stringify({summary,results:assignedResults},null,2),{mode:0o600});
  console.log("QA_ASSIGNED_SUMMARY="+JSON.stringify(summary));
  if(["assigned","acknowledged","reported","verified","recordings"].some(k=>summary[k]!==59))process.exitCode=1;
