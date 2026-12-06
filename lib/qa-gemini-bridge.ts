@@ -25,3 +25,15 @@ export function validateQaBridgeOutput(stage:string,input:unknown,hasBug:boolean
  const proposal=hasBug&&typeof x.proposal==="string"&&x.proposal.trim()&&x.proposal.length<=400?x.proposal:null;
  return {summary:x.summary,nextCheck:x.nextCheck,proposal};
 }
+
+export function qaResponseSchema(stage:string){
+ const s={type:"string"};
+ return stage==="plan"?{type:"object",properties:{prompt:s,checks:{type:"array",items:{type:"string",enum:[...QA_CHECKS]},minItems:1,maxItems:5}},required:["prompt","checks"]}:{type:"object",properties:{summary:s,nextCheck:s,proposal:{type:["string","null"]}},required:["summary","nextCheck","proposal"]};
+}
+export function qaFailureCode(status:number,finish?:unknown,blocked=false){
+ if(status!==200)return status===429?"provider-rate-limit":status===503?"provider-unavailable":status===400?"provider-bad-request":status===401||status===403?"provider-auth":"provider-http-error";
+ if(blocked)return "provider-blocked";
+ if(finish==="MAX_TOKENS")return "provider-token-limit";
+ if(finish!=="STOP")return "provider-incomplete";
+ return "invalid-output";
+}

@@ -1,6 +1,6 @@
 import {NextResponse} from "next/server";
 import {verifyQaWorkflow} from "@/lib/qa-workflow-identity";
-import {validateQaBridgeInput,validateQaBridgeOutput,QA_CHECKS} from "@/lib/qa-gemini-bridge";
+import {validateQaBridgeInput,validateQaBridgeOutput,QA_CHECKS,qaResponseSchema,qaFailureCode} from "@/lib/qa-gemini-bridge";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
 import {readLimitedJson} from "@/lib/request-security";
 import roster from "@/qa/accounts.json";
@@ -35,15 +35,24 @@ export async function POST(req:Request){
   const db=createSupabaseAdminClient();
   const claim=await db.from("klin_qa_gemini_calls").insert({worker_id:job.workerId,stage:job.stage,run_id:identity.runId}).select("day_utc").single();
   if(claim.error||!claim.data)return reply({error:claim.error?.code==="23505"?"Daily worker stage limit reached.":"QA quota storage unavailable."},claim.error?.code==="23505"?429:503);
+  const claimedDay=claim.data.day_utc;
+  const fail=async(code:string,status=502)=>{
+   const saved=await db.from("klin_qa_gemini_calls").update({result:{errorCode:code}}).eq("day_utc",claimedDay).eq("worker_id",job.workerId).eq("stage",job.stage).eq("run_id",identity.runId).is("completed_at",null).select("worker_id").single();
+   if(saved.error||!saved.data)return reply({error:"QA failure evidence unavailable.",code:"failure-storage"},503);
+   return reply({error:"Gemini did not produce a usable QA result.",code},status);
+  };
   const hasBug=job.evidence?.status==="smoke-fail"||job.evidence?.fixtureDetected===true;
-  const instruction=job.stage==="plan"?"Choose read-only checks from the supplied list. Return {prompt:string,checks:string[]}.":"Analyze the measured synthetic evidence only. Return {summary:string,nextCheck:string,proposal:string|null}. If an observed route failure or planted defect exists, propose a specific bounded investigation or repair in plain text. Clearly distinguish planted defects from real product bugs; no claim of a repair or full feature success.";
-  const r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:instruction+" Return JSON only. No tool calls, credentials, code execution, external actions or arbitrary instructions."}]},contents:[{role:"user",parts:[{text:JSON.stringify({workerId:role.id,feature:role.feature,path:role.path,allowedChecks:QA_CHECKS,evidence:job.evidence,scope:"isolated read-only route and planted fixture QA"})}]}],generationConfig:{responseMimeType:"application/json",maxOutputTokens:768,temperature:0}}),signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});
-  if(!r.ok)return reply({error:"Gemini provider unavailable."},r.status===429?429:502);
-  const data=await r.json(),c=data.candidates?.[0];if(data.promptFeedback?.blockReason||c?.finishReason!=="STOP")return reply({error:"Gemini did not complete."},502);
+  const instruction=job.stage==="plan"?"Choose 1 to 5 read-only checks from the supplied list. Return a concise prompt under 300 characters. Header presence is advisory unless explicitly required.":"Analyze measured synthetic evidence only. Summary under 280 characters, nextCheck under 150, proposal under 240 or null. The planted fixture is an independent practice page, NOT the assigned feature route. Never attribute a fixture defect to the product. A missing generic HTML header is advisory, not a proven bug. Proposals are investigation suggestions, not verified repairs.";
+  let r:Response;
+  try{r=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:instruction+" Return JSON only. No tools, secrets, code execution or external actions."}]},contents:[{role:"user",parts:[{text:JSON.stringify({workerId:role.id,feature:role.feature,path:role.path,allowedChecks:QA_CHECKS,evidence:job.evidence,scope:"isolated read-only route and separate planted fixture QA"})}]}],generationConfig:{responseMimeType:"application/json",responseJsonSchema:qaResponseSchema(job.stage),maxOutputTokens:768,temperature:0}}),signal:AbortSignal.timeout(15000),redirect:"error",cache:"no-store"});}catch{return await fail("provider-network");}
+  if(!r.ok)return await fail(qaFailureCode(r.status),r.status===429?429:502);
+  let data;try{data=await r.json();}catch{return await fail("provider-invalid-json");}
+  const c=data.candidates?.[0];if(data.promptFeedback?.blockReason||c?.finishReason!=="STOP")return await fail(qaFailureCode(200,c?.finishReason,Boolean(data.promptFeedback?.blockReason)));
   const raw=c.content?.parts?.filter((p:{thought?:boolean})=>!p.thought).map((p:{text?:string})=>p.text??"").join("").trim();
-  if(!raw||raw.length>6000)return reply({error:"Invalid Gemini output."},502);
-  const result=validateQaBridgeOutput(job.stage,JSON.parse(raw),hasBug);if(!result)return reply({error:"Invalid Gemini output."},502);
-  const saved=await db.from("klin_qa_gemini_calls").update({completed_at:new Date().toISOString(),result}).eq("day_utc",claim.data.day_utc).eq("worker_id",job.workerId).eq("stage",job.stage).eq("run_id",identity.runId).select("worker_id").single();
+  if(!raw||raw.length>6000)return await fail("invalid-output");
+  let parsed:unknown;try{parsed=JSON.parse(raw);}catch{return await fail("invalid-output-json");}
+  const result=validateQaBridgeOutput(job.stage,parsed,hasBug);if(!result)return await fail("invalid-output-schema");
+  const saved=await db.from("klin_qa_gemini_calls").update({completed_at:new Date().toISOString(),result}).eq("day_utc",claimedDay).eq("worker_id",job.workerId).eq("stage",job.stage).eq("run_id",identity.runId).select("worker_id").single();
   if(saved.error||!saved.data)return reply({error:"Could not persist QA result."},503);
   return reply({result,model,scope:"advisory synthetic QA only"});
  }catch{return reply({error:"QA Gemini bridge unavailable."},503);}

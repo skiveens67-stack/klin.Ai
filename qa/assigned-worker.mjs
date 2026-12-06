@@ -28,7 +28,8 @@ export async function assignedJob(browser,{role,cookie,root},env=process.env){
   const route=new URL(page.url()).pathname,redirected=route==="/login"&&!["/login","/signup"].includes(role.path),gate=route==="/agreement";
   r.status=redirected?"auth-required":gate?"blocked":nav?.ok()&&visible&&!r.overflow&&!errors?"public-surface-only":"smoke-fail";
   r.checks={"body-visible":visible,"no-overflow":!r.overflow,"no-page-errors":errors===0,"not-login-redirect":!redirected,"header-visible":await page.locator("header:visible").count()>0};
-  if(r.status==="public-surface-only"&&plan.checks.some(k=>!r.checks[k]))r.status="smoke-fail";
+  r.advisoryChecks=plan.checks.filter(k=>k==="header-visible"&&!r.checks[k]);
+  if(r.status==="public-surface-only"&&plan.checks.some(k=>k!=="header-visible"&&!r.checks[k]))r.status="smoke-fail";
   await page.screenshot({path:join(folder,"route.png"),timeout:5000});
   try{r.challenge=await runSeededChallenge(context,role.id,0,env);}catch{r.challenge={status:"blocked"};}
   if(r.status==="smoke-fail"&&r.overflow&&!redirected&&!gate)r.proposal=validateRepair(await proposeRepair({feature:role.feature,workflowId:role.id,brain,httpStatus:r.httpStatus,pageErrors:r.pageErrors,horizontalOverflow:true}));
