@@ -29,3 +29,49 @@ export const MEMBERSHIP_CAPACITY_SHARES={enterprise:2100,business:1700,ultimate:
 export function membershipTarget(plan:keyof typeof MEMBERSHIP_CAPACITY_SHARES,target:5000000|50000000){
  return target*MEMBERSHIP_CAPACITY_SHARES[plan]/10000;
 }
+
+// Pure planning logic for a future globally coordinated admission controller.
+// Demand is the count of distinct active/queued chat users, not lifetime accounts.
+// Never lend from unknown telemetry or claim a target is validated capacity.
+export const FREE_LOAN_LENDERS=["plus","creator","pro","galaxy","family_fortress"] as const;
+type Lender=typeof FREE_LOAN_LENDERS[number];
+type LoanCounts=Record<Lender,number>;
+type ReleaseTarget=5000000|50000000;
+const blankLoans=():LoanCounts=>({plus:0,creator:0,pro:0,galaxy:0,family_fortress:0});
+const countOk=(v:unknown):v is number=>typeof v==="number"&&Number.isSafeInteger(v)&&v>=0;
+export function freeRotationPolicy(input:{target:ReleaseTarget;validatedCeiling:number|null;freeDemand:number;paidDemand:LoanCounts;activeLoans:LoanCounts;cursor:number}){
+ const {target,validatedCeiling,freeDemand,paidDemand,activeLoans}=input;
+ const cursor=Number.isSafeInteger(input.cursor)?((input.cursor%5)+5)%5:0;
+ const desired=blankLoans(),spare=blankLoans(),reclaim=blankLoans(),newLoans=blankLoans();
+ if((target!==5000000&&target!==50000000)||!countOk(validatedCeiling)||validatedCeiling===0||!countOk(freeDemand)||!FREE_LOAN_LENDERS.every(p=>countOk(paidDemand?.[p])&&countOk(activeLoans?.[p]))){
+  return {mode:"unverified" as const,freeBase:null,freeLimit:null,desired,spare,reclaim,newLoans,nextCursor:cursor};
+ }
+ const ceiling=Math.min(target,validatedCeiling);
+ const base=(plan:keyof typeof MEMBERSHIP_CAPACITY_SHARES)=>Math.floor(ceiling*MEMBERSHIP_CAPACITY_SHARES[plan]/10000);
+ const freeBase=base("free"),percent=target===5000000?90:95;
+ // Protect paid users' full current demand plus a 10%/5% arrival buffer.
+ for(const p of FREE_LOAN_LENDERS)spare[p]=Math.max(0,Math.floor(base(p)*percent/100)-paidDemand[p]);
+ let remaining=Math.max(0,freeDemand-freeBase);
+ let nextCursor=cursor;
+ // Water-fill equally across available lenders. Bulk allocations keep work
+ // bounded by the number of plans, even at 50M, with rotating remainder slots.
+ const order=Array.from({length:5},(_,i)=>FREE_LOAN_LENDERS[(cursor+i)%5]);
+ while(remaining>0){
+  const available=order.filter(p=>desired[p]<spare[p]);
+  if(!available.length)break;
+  const chunk=Math.floor(remaining/available.length);
+  if(chunk===0){
+   for(const p of available){if(!remaining)break;desired[p]++;remaining--;nextCursor=(FREE_LOAN_LENDERS.indexOf(p)+1)%5;}
+   break;
+  }
+  const step=Math.min(chunk,...available.map(p=>spare[p]-desired[p]));
+  for(const p of available)desired[p]+=step;
+  remaining-=step*available.length;
+ }
+ // Reclaim is a drain instruction, not a cancellation. Do not grant any new
+ // loans until the central controller confirms reclaimed in-flight leases have
+ // finished, rechecks global headroom, and atomically admits the next request.
+ for(const p of FREE_LOAN_LENDERS){reclaim[p]=Math.max(0,activeLoans[p]-desired[p]);newLoans[p]=Math.max(0,desired[p]-activeLoans[p]);}
+ if(FREE_LOAN_LENDERS.some(p=>reclaim[p]>0))for(const p of FREE_LOAN_LENDERS)newLoans[p]=0;
+ return {mode:"planned" as const,freeBase,freeLimit:freeBase+Object.values(desired).reduce((a,b)=>a+b,0),desired,spare,reclaim,newLoans,nextCursor};
+}
