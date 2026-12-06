@@ -136,7 +136,8 @@ function makeDog(t:number,mode:string){
 
   m.ellipsoid(H(side*13,27+(happy?Math.sin(t*7+side)*2:alert?3:sad?-2:0),-1),[4.8,8.6,3.7],blue,[side*(alert?.35:.8),sad?-.94:-.6,.14+Math.sin(t*5+side)*.23],undefined,20,.72);
   m.ellipsoid(H(side*16,25+(happy?Math.sin(t*7+side)*2:alert?3:sad?-2:0),1),[2.7,5.2,2],steel,[side*(alert?.35:.8),sad?-.94:-.6,.14+Math.sin(t*5+side)*.23],undefined,14,.72);
-  m.ellipsoid(H(side*5.5,25,16.8),[2.7,3.8*blink,1.1],alert?"#ffc67a":sad?"#a0c9ff":happy?"#8dffd0":cyan,undefined,undefined,16,.68);
+  // Keep eye color consistent across every mood; expression uses shape and blinking only.
+  m.ellipsoid(H(side*5.5,25,16.8),[2.7,3.8*blink,1.1],cyan,undefined,undefined,16,.68);
   m.ellipsoid(H(side*5.5,26.1,17.9),[1.1,1.1*blink,.35],"#e8ffff");
   m.ellipsoid(H(side*13.7,22,-2),[1.7,4,4],joint,undefined,undefined,12,.6);
   for(const z of [-21,7]){
