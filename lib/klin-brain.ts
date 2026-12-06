@@ -40,7 +40,11 @@ export async function requestBrain(config:Config,messages:Message[],options?:{fa
  const start=Date.now();
  async function call(model:string,input:Message[],maxTokens:number,feature:string,timeout:number,configForCall=config){
   const config=configForCall;
-  const gate=gateFor(config.provider),release=gate.acquire();
+  const gate=gateFor(config.provider);
+  const waitMs=process.env.KLIN_LOCAL_CHAT_WAIT_ENABLED==="true"&&feature==="brain:answer"?Math.min(boundedInteger(process.env.KLIN_LOCAL_CHAT_WAIT_MS,2000,0,5000),Math.max(0,timeout-1000)):0;
+  const waitStarted=Date.now();
+  const release=waitMs>0?await gate.waitForSlot(waitMs,boundedInteger(process.env.KLIN_LOCAL_CHAT_MAX_WAITING,16,1,64),options?.signal):gate.acquire();
+  timeout=Math.max(1000,timeout-(Date.now()-waitStarted));
   if(!release){attempts.push({model,provider:config.provider,feature,status:429});return {response:new Response(null,{status:429,headers:{"Retry-After":"5"}}),result:undefined};}
   try{
   if(options?.signal?.aborted)return {response:new Response(null,{status:499}),result:undefined};
