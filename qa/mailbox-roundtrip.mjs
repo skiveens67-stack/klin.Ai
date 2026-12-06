@@ -4,6 +4,7 @@ import {createServerClient} from "@supabase/ssr";
 import {randomUUID,randomBytes} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {mkdir,mkdtemp,writeFile} from "node:fs/promises";
+import {runMailboxCapacity} from "./mailbox-capacity.mjs";
 import {getGeminiWorker} from "./gemini-worker.mjs";
 import {assignedJob,TASK,resultText} from "./assigned-worker.mjs";
 import {readFile} from "node:fs/promises";
@@ -111,4 +112,29 @@ if(capture){
  console.log("QA_ASSIGNED_SUMMARY="+JSON.stringify(summary));
  if(["assigned","acknowledged","reported","verified","recordings"].some(k=>summary[k]!==59))process.exitCode=1;
  if(env.KLIN_QA_GEMINI_BRIDGE==="YES"&&(summary.aiPlans!==59||summary.geminiAnalyses!==59))process.exitCode=1;
+}
+
+// Run only the bounded local HTTP benchmark, not a production stress test.
+if(env.KLIN_QA_CONCURRENT_MAILBOX==="YES"){
+ const sessions=[];
+ try{
+  for(const w of workers)sessions.push({label:w.label,session:await session(w)});
+  const report=await runMailboxCapacity({
+   workers:sessions,
+   request,
+   async seed(current){
+    const id=randomUUID(),r=await admin.from("klin_qa_messages").insert(current.map(w=>({batch_id:id,worker_id:w.label,sender_id:owner.id,body:"Concurrent isolated mailbox test"}))).select("id,worker_id");
+    if(r.error||r.data?.length!==current.length)throw Error("Concurrent batch seed failed");
+    return {id,ids:new Map(r.data.map(x=>[x.worker_id,x.id]))};
+   },
+   async verify(id){
+    const r=await admin.from("klin_qa_messages").select("worker_id,received_at,replied_at,reply").eq("batch_id",id);
+    if(r.error)throw Error("Concurrent batch verification failed");
+    return r.data.filter(x=>x.received_at&&x.replied_at&&x.reply==="Concurrent local ACK "+x.worker_id).length;
+   }
+  });
+  console.log("QA_CONCURRENT_SUMMARY="+JSON.stringify(report));
+  if(recordRoot)await writeFile(join(recordRoot,"concurrent-report.json"),JSON.stringify(report,null,2),{mode:0o600});
+  if(report.stop||report.highestPassed!==59)process.exitCode=1;
+ }finally{for(const w of sessions)await w.session.client.auth.signOut({scope:"local"}).catch(()=>{});}
 }

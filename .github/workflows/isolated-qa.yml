@@ -4,6 +4,7 @@ on:
     branches: [chatgpt/paddle-sandbox-integration]
     paths:
       - 'qa/mailbox-roundtrip.mjs'
+      - 'qa/mailbox-capacity.mjs'
       - 'qa/record-mailbox.mjs'
       - 'qa/assigned-worker.mjs'
       - 'qa/worker-cycle-request.json'
@@ -115,6 +116,7 @@ jobs:
           export SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY"
           export KLIN_QA_LOCAL_ONLY=YES KLIN_QA_APP_URL=http://127.0.0.1:3000 KLIN_QA_RECORD_MAILBOX=YES
           export KLIN_QA_EVIDENCE_DIR="$RUNNER_TEMP/klin-worker-evidence"
+          export KLIN_QA_CONCURRENT_MAILBOX=YES
           unset NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY
           if [ "$KLIN_QA_AI_ENABLED" = YES ]; then
             test -n "$ACTIONS_ID_TOKEN_REQUEST_URL"
