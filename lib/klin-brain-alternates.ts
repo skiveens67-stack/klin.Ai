@@ -75,3 +75,62 @@ export function freeRotationPolicy(input:{target:ReleaseTarget;validatedCeiling:
  if(FREE_LOAN_LENDERS.some(p=>reclaim[p]>0))for(const p of FREE_LOAN_LENDERS)newLoans[p]=0;
  return {mode:"planned" as const,freeBase,freeLimit:freeBase+Object.values(desired).reduce((a,b)=>a+b,0),desired,spare,reclaim,newLoans,nextCursor};
 }
+
+// Unified planning policy: replaces (do not run alongside) freeRotationPolicy
+// when connected to a shared atomic admission controller.
+export type CapacityPlan=keyof typeof MEMBERSHIP_CAPACITY_SHARES;
+export const CAPACITY_PLANS=Object.keys(MEMBERSHIP_CAPACITY_SHARES) as CapacityPlan[];
+type PlanCounts=Record<CapacityPlan,number>;
+type LoanMatrix=Record<CapacityPlan,PlanCounts>; // borrower -> original lender
+const emptyPlanCounts=()=>Object.fromEntries(CAPACITY_PLANS.map(p=>[p,0])) as PlanCounts;
+const emptyLoanMatrix=()=>Object.fromEntries(CAPACITY_PLANS.map(p=>[p,emptyPlanCounts()])) as LoanMatrix;
+export function membershipRotationPolicy(input:{target:ReleaseTarget;validatedCeiling:number|null;demand:PlanCounts;activeLoans:LoanMatrix;cursor:number}){
+ const {target,validatedCeiling,demand,activeLoans}=input;
+ const size=CAPACITY_PLANS.length;
+ const cursor=Number.isSafeInteger(input.cursor)?((input.cursor%size)+size)%size:0;
+ const reserved=emptyPlanCounts(),limits=emptyPlanCounts(),spare=emptyPlanCounts(),desired=emptyLoanMatrix(),reclaim=emptyLoanMatrix(),newLoans=emptyLoanMatrix();
+ if((target!==5000000&&target!==50000000)||!countOk(validatedCeiling)||validatedCeiling===0||
+ !CAPACITY_PLANS.every(p=>countOk(demand?.[p])&&CAPACITY_PLANS.every(l=>countOk(activeLoans?.[p]?.[l])))){
+  return {mode:"unverified" as const,ceiling:null,reserved,limits,desired,reclaim,newLoans,nextCursor:cursor};
+ }
+ const ceiling=Math.min(target,validatedCeiling),percent=target===5000000?90:95;
+ const order=Array.from({length:size},(_,i)=>CAPACITY_PLANS[(cursor+i)%size]);
+ for(const p of CAPACITY_PLANS){
+  reserved[p]=Math.floor(ceiling*MEMBERSHIP_CAPACITY_SHARES[p]/10000);
+  limits[p]=reserved[p];
+  spare[p]=Math.max(0,Math.floor(reserved[p]*percent/100)-demand[p]);
+ }
+ // Price priority for excess demand. Rotate equal-priority borrowers and
+ // lenders, and allocate in chunks rather than looping over user slots.
+ const borrowers=[...order].sort((a,b)=>MEMBERSHIP_CAPACITY_SHARES[b]-MEMBERSHIP_CAPACITY_SHARES[a]);
+ let nextCursor=(cursor+1)%size;
+ for(const borrower of borrowers){
+  let remaining=Math.max(0,demand[borrower]-reserved[borrower]);
+  const eligible=order.filter(l=>l!==borrower&&(borrower!=="free"||(FREE_LOAN_LENDERS as readonly string[]).includes(l)));
+  while(remaining>0){
+   const available=eligible.filter(l=>spare[l]>0);
+   if(!available.length)break;
+   const chunk=Math.floor(remaining/available.length);
+   if(chunk===0){
+    for(const l of available){if(!remaining)break;desired[borrower][l]++;spare[l]--;remaining--;nextCursor=(CAPACITY_PLANS.indexOf(l)+1)%size;}
+    break;
+   }
+   const step=Math.min(chunk,...available.map(l=>spare[l]));
+   for(const l of available){desired[borrower][l]+=step;spare[l]-=step;}
+   remaining-=step*available.length;
+  }
+ }
+ // Effective planning limits are transfers, not extra global capacity.
+ // No lender's reserve may be lent twice, and the sum never exceeds ceiling.
+ let draining=false;
+ for(const b of CAPACITY_PLANS)for(const l of CAPACITY_PLANS){
+  const n=desired[b][l];limits[b]+=n;limits[l]-=n;
+  reclaim[b][l]=Math.max(0,activeLoans[b][l]-n);
+  newLoans[b][l]=Math.max(0,n-activeLoans[b][l]);
+  draining ||= reclaim[b][l]>0;
+ }
+ // During any reclaim, admit no new loans until existing work drains.
+ // Global live occupancy and provider budgets must be checked atomically.
+ if(draining)for(const b of CAPACITY_PLANS)for(const l of CAPACITY_PLANS)newLoans[b][l]=0;
+ return {mode:"planned" as const,ceiling,reserved,limits,desired,reclaim,newLoans,nextCursor};
+}
