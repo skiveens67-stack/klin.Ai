@@ -2,6 +2,8 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function middleware(request: NextRequest) {
+  // These routes are stateless: health has no account data; developer API authenticates its own API key.
+  if(request.nextUrl.pathname==="/api/health"||request.nextUrl.pathname==="/api/v1/chat/completions")return NextResponse.next();
   const existingDevice=request.cookies.get("klin_bonus_device")?.value;
   const needsDevice=!existingDevice||!/^[a-f0-9]{64}$/.test(existingDevice);
   const device=needsDevice?Array.from(crypto.getRandomValues(new Uint8Array(32)),b=>b.toString(16).padStart(2,"0")).join(""):existingDevice!;

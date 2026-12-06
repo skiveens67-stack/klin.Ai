@@ -16,6 +16,7 @@ export function priorAttachmentIds(messages:{metadata?:unknown}[]):string[]{
  return [...ids];
 }
 export async function fileContext(rows:FileRow[]):Promise<string>{
+ if(!rows.length)return "[]";
  const db=createSupabaseAdminClient();let remaining=24000;const context=[];
  for(const f of rows){
  const item={name:f.name,mime:f.mime,size_bytes:f.size_bytes};
@@ -26,6 +27,7 @@ export async function fileContext(rows:FileRow[]):Promise<string>{
 }
 
 export async function imageContext(rows:FileRow[]){
+ if(!rows.length)return {parts:[],included:[]};
  const db=createSupabaseAdminClient();const parts:Array<{type:"image_url";image_url:{url:string}}>=[];const included:string[]=[];let remaining=4*1024*1024;
  for(const f of rows){if(parts.length>=2||f.size_bytes>remaining||!["image/jpeg","image/png","image/webp"].includes(f.mime))continue;
  try{const {data,error}=await db.storage.from(CHAT_FILE_BUCKET).download(f.path);if(error||!data||data.size!==f.size_bytes)continue;const b=Buffer.from(await data.arrayBuffer());const valid=f.mime==="image/jpeg"?b[0]===255&&b[1]===216&&b[2]===255:f.mime==="image/png"?b.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10])):b.toString("ascii",0,4)==="RIFF"&&b.toString("ascii",8,12)==="WEBP";if(!valid)continue;parts.push({type:"image_url",image_url:{url:"data:"+f.mime+";base64,"+b.toString("base64")}});included.push(f.name);remaining-=b.length;}catch{/* unavailable image */}}

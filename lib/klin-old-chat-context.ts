@@ -10,9 +10,9 @@ export async function relevantOldChats(db:Client,userId:string,currentId:string,
  const explicit=/\b(?:remember|recall|earlier|previous|past chats?|old chats?|chat history|last chat|last time|other conversation|what did i|what have i|we discussed)\b/i.test(query);
  if(!terms.length&&!explicit)return "";
  // Read only the signed-in user's own unarchived conversations; never use an admin client.
- const {data:chats,error}=await db.from("conversations").select("id,title,updated_at").eq("user_id",userId).eq("assistant_key","klinie").neq("id",currentId).is("archived_at",null).order("updated_at",{ascending:false}).limit(30);
+ const {data:chats,error}=await db.from("conversations").select("id,title,updated_at").eq("user_id",userId).eq("assistant_key","klinie").neq("id",currentId).is("archived_at",null).order("updated_at",{ascending:false}).limit(explicit?30:12);
  if(error||!chats?.length)return "";
- const {data:rows,error:readError}=await db.from("messages").select("conversation_id,content,created_at,metadata").eq("user_id",userId).in("conversation_id",chats.map(c=>c.id)).eq("role","user").order("created_at",{ascending:false}).limit(150);
+ const {data:rows,error:readError}=await db.from("messages").select("conversation_id,content,created_at,metadata").eq("user_id",userId).in("conversation_id",chats.map(c=>c.id)).eq("role","user").order("created_at",{ascending:false}).limit(explicit?150:48);
  if(readError||!rows?.length)return "";
  const titles=new Map(chats.map(c=>[c.id,c.title]));
  const ranked=rows.filter(r=>typeof r.content==="string"&&!r.metadata?.account_lookup&&!r.metadata?.attachments?.length&&!privateContent.test(r.content))

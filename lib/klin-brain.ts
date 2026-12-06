@@ -1,10 +1,13 @@
 import "server-only";
+import {boundedInteger,createProviderGate} from "@/lib/klin-capacity";
 import {chooseBrainModels,type BrainModels} from "@/lib/klin-brain-routing";
 import {KLIN_V7_SAFETY_POLICY} from "@/lib/klin-v7-safety";
 type Message={role:string;content:string|Array<{type:"text";text:string}|{type:"image_url";image_url:{url:string}}>};
 type Config={apiKey:string;model:string;provider:string;endpoint:string};
 type Result={id?:string;model?:string;choices?:Array<{message?:{content?:unknown}}> ;usage?:{prompt_tokens?:number;completion_tokens?:number;total_tokens?:number}};
 const endpoint="https://ai-gateway.vercel.sh/v1/chat/completions";
+const gates=new Map<string,ReturnType<typeof createProviderGate>>();
+function gateFor(provider:string){let gate=gates.get(provider);if(!gate){gate=createProviderGate(boundedInteger(process.env.KLIN_PROVIDER_INSTANCE_CONCURRENCY,32,1,256));gates.set(provider,gate);}return gate;}
 function configuredModel(value:string|undefined){return value&&/^[a-z0-9][a-z0-9._-]*\/[a-z0-9][a-z0-9._-]*$/i.test(value)?value:undefined}
 export function brainConfig(prompt:string){
  const geminiKey=process.env.GEMINI_API_KEY?.trim();
@@ -35,11 +38,17 @@ export async function requestBrain(config:Config,messages:Message[],options?:{fa
  const attempts:{model:string;feature:string;result?:Result;status:number}[]=[];
  const start=Date.now();
  async function call(model:string,input:Message[],maxTokens:number,feature:string,timeout:number){
+  const gate=gateFor(config.provider),release=gate.acquire();
+  if(!release){attempts.push({model,feature,status:429});return {response:new Response(null,{status:429,headers:{"Retry-After":"5"}}),result:undefined};}
+  try{
+  if(options?.signal?.aborted)return {response:new Response(null,{status:499}),result:undefined};
   const response=await fetch(config.endpoint,{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:input,...(config.provider==="openai"?{max_completion_tokens:maxTokens,store:false}:{max_tokens:maxTokens}),...(config.provider==="gemini"&&/^gemini-3[.-]/.test(model)?{reasoning_effort:options?.thinking??"minimal"}:{}),stream:false}),signal:options?.signal?AbortSignal.any([options.signal,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout),cache:"no-store"});
+  if(response.status===429||response.status===503)gate.backoff(response.headers.get("Retry-After"));
   if(!response.ok){attempts.push({model,feature,status:response.status});return {response,result:undefined};}
   let result:Result;try{result=await response.json() as Result}catch{attempts.push({model,feature,status:502});return {response:new Response(null,{status:502}),result:undefined};}
   attempts.push({model,feature,result,status:response.status});
   return {response,result};
+  }finally{release();}
  }
  let selected=config.model;
  let context=messages;
@@ -55,11 +64,11 @@ export async function requestBrain(config:Config,messages:Message[],options?:{fa
  const remaining=()=>Math.max(1000,45000-(Date.now()-start));
  let outcome=await call(selected,context,(options?.thinking==="high"?4096:2200),"brain:answer",Math.min(30000,remaining()));
  // One bounded retry for transient upstream server failures. Never retry quota or billing failures here.
- if([502,503,504].includes(outcome.response.status)&&!options?.signal?.aborted&&remaining()>6000){
+ if(config.provider!=="gemini"&&[502,504].includes(outcome.response.status)&&!options?.signal?.aborted&&remaining()>6000){
   try{outcome=await call(selected,context,2200,"brain:transient-retry",Math.min(15000,remaining()))}catch{/* retain original failure */}
  }
  // Do not retry authentication, policy, billing, or timeout failures.
- if(options?.fallback&&options.fallback!==selected&&[429,502,503,504].includes(outcome.response.status)&&remaining()>5000){
+ if(options?.fallback&&options.fallback!==selected&&[502,504].includes(outcome.response.status)&&remaining()>5000){
   selected=options.fallback;
   outcome=await call(selected,context,2200,"brain:fallback",remaining());
  }
