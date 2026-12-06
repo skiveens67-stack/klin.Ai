@@ -1,0 +1,7 @@
+{
+  "requested": "READY",
+  "scope": "offline-only",
+  "reviewedSourceCommit": "19100e30b8eb4e098fb969d633cddbb541ce1273",
+  "scenarioSeconds": 300,
+  "trigger": "manual owner request"
+}

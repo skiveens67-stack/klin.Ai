@@ -1,5 +1,8 @@
 name: Klin offline virtual capacity model
 on:
+  push:
+    branches: [chatgpt/paddle-sandbox-integration]
+    paths: ['qa/manual-capacity-run.json']
   workflow_dispatch:
 permissions:
   contents: read
