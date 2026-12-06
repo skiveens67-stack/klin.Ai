@@ -12,7 +12,7 @@ concurrency:
 jobs:
   simulate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -20,5 +20,10 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      - name: Execute isolated offline model of 3,009,000 virtual arrivals
-        run: node qa/nightly-virtual-load.mjs --paced
+      - name: Install pinned browser recorder
+        run: |
+          npm install --no-save --package-lock=false --ignore-scripts --no-audit --no-fund playwright@1.65.2
+          npx playwright install --with-deps chromium
+      - name: Recorded isolated offline model
+        run: node qa/record-capacity.mjs
+      # Runner-local evidence is ephemeral; no public artifact upload.

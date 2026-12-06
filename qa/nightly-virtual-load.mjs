@@ -7,7 +7,7 @@ import {setTimeout as sleep} from "node:timers/promises";
 import {pathToFileURL} from "node:url";
 import {TARGETS,PROTOCOLS,LIMITS,classify,nextProjectionTarget,liveReadiness} from "./capacity-protocols.mjs";
 export const WORKERS=59,PER_WORKER=51000,TOTAL=WORKERS*PER_WORKER,STEP=50000,SECONDS=300,INTERVAL=4;
-export async function simulate({paced=false}={}){
+export async function simulate({paced=false,onSample}={}){
  const model={queueLimit:2000,servicePerSecond:1200,assumedRequestsPerUserPerSecond:0.01};
  const counts=new Uint32Array(WORKERS),samples=[];
  let active=0,created=0,expired=0,queue=0,peak=0,accepted=0,rejected=0,served=0,firstRejection=null,criticalStop=null,criticalStreak=0;
@@ -35,6 +35,7 @@ export async function simulate({paced=false}={}){
    expired+=active;active=0;
   }
   samples.push({second,added,activeVirtualUsers:active,created,expired,modelRequests:requests,modelAdmitted:admitted,modelRejected:denied,modelServed:completed,modelQueue:queue,level:health.level});
+  if(onSample)await onSample({...samples.at(-1),servedTotal:served,rejectedTotal:rejected,criticalStop:criticalStop!==null});
  }
  const valid=created<=TOTAL&&Array.from(counts).reduce((a,b)=>a+b,0)===created&&expired===created&&active===0&&served===accepted&&peak<=model.queueLimit&&queue===0&&samples.every(s=>s.added<=STEP);
  const report={scope:"offline hypothetical queue model; not actual Klin capacity",target:TOTAL,virtualUsers:created,peakVirtualUsers:created,workers:WORKERS,perWorkerTarget:PER_WORKER,step:STEP,intervalSeconds:INTERVAL,scenarioSeconds:SECONDS,paced,networkRequests:0,authAccountsCreated:0,paidProviderCalls:0,model,firstRejection,criticalStop,modelAdmitted:accepted,modelRejected:rejected,modelServed:served,modelPeakQueue:peak,modelRecovered:queue===0,expiredVirtualUsers:expired,remainingVirtualUsers:active,invariantsPassed:valid,simulationElapsedMs:Math.round(performance.now()-begin),actualKlinProtocolsVerified:false,actualKlinCapacity:"unknown",protocols:PROTOCOLS,liveReadiness:liveReadiness(),samples};
