@@ -7,12 +7,24 @@ import roster from "@/qa/accounts.json";
 export const dynamic="force-dynamic";
 export const maxDuration=30;
 const reply=(body:unknown,status=200)=>NextResponse.json(body,{status,headers:{"Cache-Control":"private, no-store"}});
+// Authentication-only preflight, no model call and no quota consumption.
+export async function GET(req:Request){
+ try{
+  if(process.env.VERCEL_ENV!=="preview"||process.env.VERCEL_GIT_COMMIT_REF!=="chatgpt/paddle-sandbox-integration"||process.env.KLIN_QA_GEMINI_BRIDGE_ENABLED!=="YES")return reply({error:"QA bridge disabled."},503);
+  const auth=req.headers.get("authorization")??"",identity=auth.startsWith("Bearer ")?await verifyQaWorkflow(auth.slice(7)):null;
+  if(!identity||identity.sha!==process.env.VERCEL_GIT_COMMIT_SHA)return reply({error:"Authorized isolated QA workflow for this exact deployed commit required."},403);
+  if(!process.env.GEMINI_API_KEY?.trim())return reply({error:"Gemini unavailable."},503);
+  const quota=await createSupabaseAdminClient().from("klin_qa_gemini_calls").select("worker_id",{count:"exact",head:true}).eq("day_utc",new Date().toISOString().slice(0,10));
+  if(quota.error||typeof quota.count!=="number")return reply({error:"QA quota unavailable."},503);
+  return reply({ready:true,remaining:Math.max(0,118-quota.count),scope:"authentication and quota preflight; no provider call"});
+ }catch{return reply({error:"QA bridge preflight unavailable."},503);}
+}
 export async function POST(req:Request){
  try{
   if(process.env.VERCEL_ENV!=="preview"||process.env.VERCEL_GIT_COMMIT_REF!=="chatgpt/paddle-sandbox-integration"||process.env.KLIN_QA_GEMINI_BRIDGE_ENABLED!=="YES")return reply({error:"QA bridge disabled."},503);
   const auth=req.headers.get("authorization")??"";
   const identity=auth.startsWith("Bearer ")?await verifyQaWorkflow(auth.slice(7)):null;
-  if(!identity)return reply({error:"Authorized isolated QA workflow required."},403);
+  if(!identity||identity.sha!==process.env.VERCEL_GIT_COMMIT_SHA)return reply({error:"Authorized isolated QA workflow for this exact deployed commit required."},403);
   const body=await readLimitedJson(req,4096);if(!body.ok)return reply({error:body.error},body.status);
   const job=validateQaBridgeInput(body.value);if(!job)return reply({error:"Invalid synthetic QA request."},400);
   const role=roster.find(r=>r.id===job.workerId);if(!role)return reply({error:"Unknown QA role."},400);

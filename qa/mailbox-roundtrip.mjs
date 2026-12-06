@@ -4,6 +4,7 @@ import {createServerClient} from "@supabase/ssr";
 import {randomUUID,randomBytes} from "node:crypto";
 import {execFileSync} from "node:child_process";
 import {mkdir,mkdtemp,writeFile} from "node:fs/promises";
+import {getGeminiWorker} from "./gemini-worker.mjs";
 import {assignedJob,TASK,resultText} from "./assigned-worker.mjs";
 import {readFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -14,6 +15,11 @@ const env=process.env;
 // Next normalizes loopback request URLs to localhost; keep the client origin identical.
 const browserOrigin="http://localhost:3000";
 if(env.KLIN_QA_LOCAL_ONLY!=="YES"||env.NEXT_PUBLIC_SUPABASE_URL!==url||env.KLIN_QA_APP_URL!==app||!env.SUPABASE_SERVICE_ROLE_KEY||!env.NEXT_PUBLIC_SUPABASE_ANON_KEY||env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY)throw Error("Isolated local configuration required");
+if(env.KLIN_QA_GEMINI_BRIDGE==="YES"){
+ const ready=await getGeminiWorker().preflight();
+ console.log("QA_GEMINI_PREFLIGHT="+JSON.stringify(ready));
+ if(!ready.ready||ready.remaining<118)throw Error("Gemini bridge not ready for a complete 59-worker run; no paid calls attempted.");
+}
 const admin=createClient(url,env.SUPABASE_SERVICE_ROLE_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
 const batch=randomUUID(),workers=[],results=[];
 const ping="QA connectivity test: acknowledge this message and reply with your assigned worker ID.";
@@ -104,4 +110,5 @@ if(capture){
  await writeFile(join(recordRoot,"assigned-report.json"),JSON.stringify({summary,results:assignedResults},null,2),{mode:0o600});
  console.log("QA_ASSIGNED_SUMMARY="+JSON.stringify(summary));
  if(["assigned","acknowledged","reported","verified","recordings"].some(k=>summary[k]!==59))process.exitCode=1;
+ if(env.KLIN_QA_GEMINI_BRIDGE==="YES"&&(summary.aiPlans!==59||summary.geminiAnalyses!==59))process.exitCode=1;
 }
