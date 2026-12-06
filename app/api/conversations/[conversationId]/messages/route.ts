@@ -252,6 +252,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     let gatewayResponse: Response;
     let routedResult: GatewayResponse | undefined;
     let servedModel = config.model;
+    let servedProvider = config.provider;
     let sources:ResearchSource[]=[];
     try {
       if(research){
@@ -265,14 +266,15 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
           progress?.("answering");
           const fallbackMessages=messages.map((m,index)=>index===0?{...m,content:String(m.content)+"\nLive web search was unavailable. Answer only the parts that can be answered without current verification. State uncertainty and do not invent current facts, sources or claim you searched."}:m);
           const fallback=await requestBrain(config,fallbackMessages,{thinking:"minimal",signal:AbortSignal.any([signal,AbortSignal.timeout(20000)])}).catch(()=>null);
-          if(fallback?.response.ok&&fallback.result){gatewayResponse=fallback.response;routedResult=fallback.result;servedModel=fallback.model;sources=[];research=null;searchFallback=true;}
+          if(fallback?.response.ok&&fallback.result){gatewayResponse=fallback.response;routedResult=fallback.result;servedModel=fallback.model;servedProvider=fallback.provider;sources=[];research=null;searchFallback=true;}
         }
       }else if(brain){
-        const routed=await requestBrain(config,messages,{fallback:brain.selection.fallback,review:brain.selection.review,thinking,signal});
+        const routed=await requestBrain(config,messages,{fallback:brain.selection.fallback,review:brain.selection.review,thinking,signal,allowAlternates:!attached.length&&!previous.length&&!internalContext});
         gatewayResponse=routed.response;
         routedResult=routed.result;
         servedModel=routed.model;
-        try {const admin=createSupabaseAdminClient();const events=routed.attempts.filter(a=>a.result).map(a=>createAiUsageEvent({provider:config.provider,model:a.result?.model||a.model,feature:a.feature,requestId:a.result?.id??null,usage:a.result?.usage}));if(events.length)await admin.from("ai_usage_events").insert(events);}catch{/* Usage logging is best effort. */}
+        servedProvider=routed.provider;
+        try {const admin=createSupabaseAdminClient();const events=routed.attempts.filter(a=>a.result).map(a=>createAiUsageEvent({provider:a.provider,model:a.result?.model||a.model,feature:a.feature,requestId:a.result?.id??null,usage:a.result?.usage}));if(events.length)await admin.from("ai_usage_events").insert(events);}catch{/* Usage logging is best effort. */}
       }else gatewayResponse = await fetch(config.endpoint, {
         method: "POST",
         headers: {
@@ -297,7 +299,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
 
     if (!gatewayResponse.ok) {
       const status = gatewayResponse.status;
-      const providerLabel = config.provider === "gemini" ? "Gemini" : config.provider === "openai" ? "OpenAI" : config.provider === "openscale" ? "OpenScale" : "AI Gateway";
+      const providerLabel = servedProvider;
       let providerCode = "";
       try {
         const payload = await gatewayResponse.json() as {error?: {code?:unknown;type?:unknown}};
@@ -335,7 +337,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
         role: "assistant",
         content: reply,
         status: "complete",
-        provider: config.provider,
+        provider: servedProvider,
         model: result.model || servedModel,
         token_count: tokenCount,
         metadata: { provider_request_id: result.id ?? null,sources,research,export_type:exportType },
@@ -355,7 +357,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     try {
       const usageAdmin = createSupabaseAdminClient();
       if(!brain||research||searchFallback) await usageAdmin.from("ai_usage_events").insert(createAiUsageEvent({
-        provider: config.provider,
+        provider: servedProvider,
         model: result.model || servedModel,
         feature: `assistant:${assistantKey}`,
         requestId: result.id ?? null,
