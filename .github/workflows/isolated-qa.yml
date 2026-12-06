@@ -6,6 +6,8 @@ on:
       - 'qa/mailbox-roundtrip.mjs'
       - 'qa/record-mailbox.mjs'
       - 'qa/assigned-worker.mjs'
+      - 'qa/worker-cycle-request.json'
+      - 'qa/gemini-worker.mjs'
       - 'app/qa/mailbox/**'
       - 'components/testing/WorkerMailbox.tsx'
       - '.github/workflows/isolated-qa.yml'
@@ -16,7 +18,7 @@ permissions:
   contents: read
 concurrency:
   group: klin-isolated-qa-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   mailbox:
     name: 59 real local QA sign-ins and message replies
