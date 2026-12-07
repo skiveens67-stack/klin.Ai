@@ -19,3 +19,22 @@ export async function withSharedAdmission<T>(gate:SharedAdmission,input:Paramete
  if(!lease)return {admitted:false as const};
  try{return {admitted:true as const,value:await work()}}finally{await lease.release()}
 }
+
+// Product ceilings, not provisioned or validated capacity.
+// Count active platform sessions across every region; a user on two platforms
+// consumes two session slots. Actual operating limits must be lower until tested.
+export const KLIN_PLATFORM_CEILINGS={web:25000000,app:50000000,combined:50000000} as const;
+export type KlinPlatform="web"|"app";
+export type PlatformCounts=Readonly<Record<KlinPlatform,number>>;
+export function canAdmitPlatformSession(platform:KlinPlatform,counts:PlatformCounts,verifiedLimits:PlatformCounts & {combined:number}){
+ if(platform!=="web"&&platform!=="app")return false;
+ if(![counts.web,counts.app,verifiedLimits.web,verifiedLimits.app,verifiedLimits.combined].every(n=>Number.isSafeInteger(n)&&n>=0))return false;
+ return counts[platform]<Math.min(KLIN_PLATFORM_CEILINGS[platform],verifiedLimits[platform])&&
+  counts.web+counts.app<Math.min(KLIN_PLATFORM_CEILINGS.combined,verifiedLimits.combined);
+}
+// A distributed implementation must classify the authenticated client on the
+// server, check counts and reserve atomically, renew active leases, expire idle
+// sessions and release on logout. Never trust client-supplied counters or labels.
+export interface SharedSessionAdmission {
+ acquire(input:{platform:KlinPlatform;sessionId:string;ttlMs:number}):Promise<{renew:()=>Promise<boolean>;release:()=>Promise<void>}|null>;
+}
