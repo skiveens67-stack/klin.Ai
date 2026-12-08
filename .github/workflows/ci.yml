@@ -48,3 +48,28 @@ jobs:
       - name: Build
         if: ${{ !cancelled() && steps.audit.outcome != 'skipped' }}
         run: npm run build
+
+  memory-isolation:
+    name: Disposable local memory isolation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify exact proposed memory schema on runner-local PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          unset PGHOST PGPORT PGDATABASE PGUSER PGPASSWORD PGSERVICE PGOPTIONS PGSERVICEFILE
+          sudo systemctl start postgresql
+          work=$(mktemp -d)
+          chmod 755 "$work"
+          trap 'sudo -u postgres dropdb --if-exists --host=/var/run/postgresql klin_memory_fixture >/dev/null 2>&1 || true; rm -rf "$work"' EXIT
+          cp qa/schema/memory-isolation-test.sql "$work/test.sql"
+          sed 's/^rollback;$/commit;/' docs/sql/klin_brain_memory_review.sql > "$work/memory-schema-under-test.sql"
+          chmod 644 "$work/"*.sql
+          sudo -u postgres createdb --host=/var/run/postgresql klin_memory_fixture
+          sudo -u postgres psql --no-psqlrc --host=/var/run/postgresql --dbname=klin_memory_fixture --set=ON_ERROR_STOP=1 --file="$work/test.sql"
