@@ -46,3 +46,11 @@ export function throughputRequirements(rate:number,meanSeconds:number,requestsPe
  if(![rate,meanSeconds,requestsPerMessage,secondsBetweenMessages].every(n=>Number.isFinite(n)&&n>0)||!Number.isFinite(utilization)||utilization<=0||utilization>1)throw Error("Invalid throughput assumptions");
  return {completedMessagesPerSecond:rate,providerRequestsPerSecond:rate*requestsPerMessage,processingSlots:Math.ceil(rate*meanSeconds*requestsPerMessage/utilization),activeChatUsers:Math.floor(rate*secondsBetweenMessages),comparisonShare:rate/KLIN_THROUGHPUT_TARGET.comparisonMessagesPerSecond};
 }
+
+// Deployed private synthetic admission prototype; not a production entitlement or provider quota.
+export const KLIN_CHAT_ADMISSION_DESIGN_V2={logicalSlots:71429,shards:1024,meanSeconds:5,targetMessagesPerSecond:10000,planningUtilization:0.7,liveTrafficEnabled:false} as const;
+export function chatAdmissionShardLimit(shard:number){
+ const {logicalSlots,shards}=KLIN_CHAT_ADMISSION_DESIGN_V2;
+ if(!Number.isInteger(shard)||shard<0||shard>=shards)throw Error("Invalid admission shard");
+ return Math.floor(logicalSlots/shards)+(shard<logicalSlots%shards?1:0);
+}
