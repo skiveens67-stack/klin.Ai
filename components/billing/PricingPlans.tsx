@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Check, CreditCard, ShieldCheck, Sparkles } from "lucide-react";
 import PaddleSandboxCheckout from "@/components/billing/PaddleSandboxCheckout";
+import { INFINITE_PLAN, mediaGrantPolicy } from "@/lib/klin-membership-allowance";
 
 const memberships = [
   { name: "Starter", code: "free", price: "$0", detail: "Core Klin workspace, 150 welcome Gems, then 50 Gems weekly." },
@@ -60,6 +61,10 @@ const builderPlans = [
 ] as const;
 
 export default function PricingPlans() {
+  const [compareLeft, setCompareLeft] = useState<string>("free");
+  const [compareRight, setCompareRight] = useState<string>("pro");
+  const comparisonPlans = [...memberships, { name: INFINITE_PLAN.name, code: INFINITE_PLAN.code, price: "Price pending", detail: "Purchase-only planned membership." }];
+  const compareCodes=[compareLeft,compareRight];
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [enabledPlanCodes, setEnabledPlanCodes] = useState<string[]>([]);
@@ -118,6 +123,27 @@ export default function PricingPlans() {
       {error && <div className="klin-plan-error" role="alert">{error}</div>}
       <section className="klin-plan-explainer"><ShieldCheck size={19} /><p><strong>Clear payment status.</strong> Prices shown are the current Klin plan prices. Stripe checkout remains separately controlled by its server-side configuration. Paddle is available here only as a sandbox test; a completed sandbox checkout does not activate a membership.</p></section>
 
+      <section className="klin-plans-section" aria-labelledby="klin-compare-title">
+        <div className="klin-plans-section-title"><div><h2 id="klin-compare-title">Compare subscriptions</h2><p>Current plan prices and benefits. Proposed creation allowances, carryover and Infinite are not live yet.</p></div></div>
+        <div className="klin-plans-grid">{compareCodes.map((code,index)=>{
+          const plan=comparisonPlans.find(p=>p.code===code)!;
+          const infinite=code===INFINITE_PLAN.code, limits=mediaGrantPolicy(code);
+          return <article key={index} className="klin-plan-card">
+            <label style={{display:"grid",gap:8}}>Compare plan {index+1}<select value={code} onChange={event=>index===0?setCompareLeft(event.target.value):setCompareRight(event.target.value)}>{comparisonPlans.map(p=><option key={p.code} value={p.code}>{p.name}</option>)}</select></label>
+            <div className="klin-plan-price">{plan.price}</div>
+            <ul className="klin-plan-feature-list">
+              <li><span>{infinite?"No fixed image count":limits.images+" images per "+(limits.periodDays===7?"week":"day")} (planned)</span></li>
+              <li><span>{infinite?"No fixed video count":limits.videos+" videos per "+(limits.periodDays===7?"week":"day")} (planned)</span></li>
+              <li><span>{infinite?"No reward or trial access; verified paid purchase required":"Unused finite creation allowance carries forward (planned)"}</span></li>
+              <li><span>{infinite?"Welcome Gems not set":code==="free"?"150 welcome Gems; 50 weekly Gems":(welcomeGems[code]??0)+" one-time welcome Gems"}</span></li>
+              <li><span>Websites, apps and games: proposed Gem-funded builds, subject to available capacity and approved quotes.</span></li>
+              <li><span>Gems are required for metered creations; remaining creation allowance is not a Gem balance.</span></li>
+              {infinite?<li><span>Normal safety, capacity and fair-use rules apply. Checkout not available yet.</span></li>:(membershipFeatures[code]??[]).map(feature=><li key={feature}><Check size={14}/><span>{feature}</span></li>)}
+            </ul>
+          </article>;
+        })}</div>
+        <article className="klin-plan-card"><strong>Klin Infinite — coming soon</strong><p>Purchase-only membership with no fixed creation-count allowance. Not available through rewards, free-week promotions, trials or Gem redemption. Price and operating terms pending approval. No checkout is enabled.</p><p>Finite allowances may be exchanged for noncash Gems once the exchange rate and transaction system are approved. Infinite access cannot be traded for Gems.</p></article>
+      </section>
       <section className="klin-plans-section">
         <div className="klin-plans-section-title"><div><span>01 / MEMBERSHIP</span><h2>Choose your Klin membership</h2><p>Monthly access for your main Klin workspace. Welcome Gems are granted once per plan to the first eligible account on a remembered browser. Switching back to a plan cannot reset them.</p></div><span className="klin-plans-count">11 options</span></div>
         <div className="klin-plans-grid">
