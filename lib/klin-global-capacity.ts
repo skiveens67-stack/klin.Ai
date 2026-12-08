@@ -38,3 +38,11 @@ export function canAdmitPlatformSession(platform:KlinPlatform,counts:PlatformCou
 export interface SharedSessionAdmission {
  acquire(input:{platform:KlinPlatform;sessionId:string;ttlMs:number}):Promise<{renew:()=>Promise<boolean>;release:()=>Promise<void>}|null>;
 }
+
+// Historical comparison sample, not a current industry capacity measurement.
+// Targets only: never authorize increased provider quota or admission on this basis.
+export const KLIN_THROUGHPUT_TARGET={comparisonMessagesPerSecond:13600,minimumShare:0.7,targetMessagesPerSecond:10000,planningUtilization:0.7} as const;
+export function throughputRequirements(rate:number,meanSeconds:number,requestsPerMessage=1,utilization=KLIN_THROUGHPUT_TARGET.planningUtilization as number,secondsBetweenMessages=300){
+ if(![rate,meanSeconds,requestsPerMessage,secondsBetweenMessages].every(n=>Number.isFinite(n)&&n>0)||!Number.isFinite(utilization)||utilization<=0||utilization>1)throw Error("Invalid throughput assumptions");
+ return {completedMessagesPerSecond:rate,providerRequestsPerSecond:rate*requestsPerMessage,processingSlots:Math.ceil(rate*meanSeconds*requestsPerMessage/utilization),activeChatUsers:Math.floor(rate*secondsBetweenMessages),comparisonShare:rate/KLIN_THROUGHPUT_TARGET.comparisonMessagesPerSecond};
+}
