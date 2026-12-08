@@ -17,7 +17,7 @@ create policy memory_insert on public.klin_brain_memories for insert to authenti
 create policy memory_update on public.klin_brain_memories for update to authenticated using ((select auth.uid())=user_id) with check ((select auth.uid())=user_id);
 create policy memory_delete on public.klin_brain_memories for delete to authenticated using ((select auth.uid())=user_id);
 -- Subscription lookup is invoker-only; existing subscription RLS must remain intact.
-create function public.klin_own_memory_limit() returns integer language sql stable security invoker set search_path='' as $
+create function public.klin_own_memory_limit() returns integer language sql stable security invoker set search_path='' as $$
  select greatest(100,coalesce(max(case s.plan_code
  when 'plus' then 200 when 'creator' then 300 when 'pro' then 400
  when 'galaxy' then 500 when 'family_fortress' then 600 when 'studio_pro' then 750
@@ -27,12 +27,12 @@ create function public.klin_own_memory_limit() returns integer language sql stab
  from public.subscriptions s
  where s.user_id=(select auth.uid()) and s.status in ('active','trialing')
  and s.current_period_end>now()
-$;
+$$;
 revoke all on function public.klin_own_memory_limit() from public,anon;
 grant execute on function public.klin_own_memory_limit() to authenticated;
 -- Serialize inserts for each account, including direct API inserts. Existing
 -- memories remain readable/editable/deletable even after a downgrade.
-create function public.klin_check_memory_insert() returns trigger language plpgsql security invoker set search_path='' as $
+create function public.klin_check_memory_insert() returns trigger language plpgsql security invoker set search_path='' as $$
 begin
  if auth.uid() is null or new.user_id<>auth.uid() then
   raise exception 'Memory owner required' using errcode='42501';
@@ -45,7 +45,7 @@ begin
   raise exception 'Memory allowance full' using errcode='P0001';
  end if;
  return new;
-end $;
+end $$;
 revoke all on function public.klin_check_memory_insert() from public,anon;
 grant execute on function public.klin_check_memory_insert() to authenticated;
 create trigger klin_memory_insert_limit before insert on public.klin_brain_memories for each row execute function public.klin_check_memory_insert();
