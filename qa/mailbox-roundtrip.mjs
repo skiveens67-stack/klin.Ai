@@ -3,7 +3,7 @@ import {createClient} from "@supabase/supabase-js";
 import {createServerClient} from "@supabase/ssr";
 import {randomUUID,randomBytes} from "node:crypto";
 import {execFileSync} from "node:child_process";
-import {mkdir,mkdtemp,writeFile} from "node:fs/promises";
+import {mkdir,mkdtemp,writeFile,rename} from "node:fs/promises";
 import {runMailboxCapacity} from "./mailbox-capacity.mjs";
 import {getGeminiWorker} from "./gemini-worker.mjs";
 import {assignedJob,TASK,resultText} from "./assigned-worker.mjs";
@@ -58,6 +58,16 @@ const roles=JSON.parse(await readFile(new URL("./accounts.json",import.meta.url)
 if(roles.length!==59||new Set(roles.map(r=>r.id)).size!==59)throw Error("Invalid worker roster");
 const assignedResults=[],assignmentBatch=randomUUID(),browserResults=[],uiBatch=randomUUID(),uiPing="Recorded QA browser test: acknowledge and reply in your mailbox.";
 let browser=null,recordRoot=null;
+// Keep a private checkpoint even when the mailbox, later assertions, or cleanup fail.
+// Never emit raw model advice, session state or recording contents in public CI logs.
+async function checkpointAssigned(){
+ if(!recordRoot)return;
+ const results=assignedResults.map(r=>({...r,findingKind:r.status==="smoke-fail"?"route-retest-required":r.challenge?.detected===true?"seeded-practice-only":r.status==="public-surface-only"?"surface-only":"not-verified",featureActionsVerified:false}));
+ const summary={scope:"isolated local QA; partial checkpoint, not full feature tests",expected:59,assigned:results.length,verified:results.filter(r=>r.mailboxVerified===true).length,recordings:results.filter(r=>r.recordingVerified===true).length,featureActionsVerified:0,privateDelivery:"not verified"};
+ const temp=join(recordRoot,"assigned-report.tmp");
+ await writeFile(temp,JSON.stringify({summary,results},null,2),{mode:0o600});
+ await rename(temp,join(recordRoot,"assigned-report.json"));
+}
 if(capture){
  const {chromium}=await import("playwright");browser=await chromium.launch({headless:true,env:Object.fromEntries(Object.entries(process.env).filter(([k])=>!/^ACTIONS_ID_TOKEN_|^KLIN_QA_(GEMINI_KEY|VERCEL_BYPASS|EVIDENCE_TOKEN)/.test(k)))});
  recordRoot=env.KLIN_QA_EVIDENCE_DIR||await mkdtemp(join(tmpdir(),"klin-qa-private-"));await mkdir(recordRoot,{recursive:true,mode:0o700});
@@ -85,14 +95,16 @@ for(const w of workers){
    const job=mine.find(m=>m.body===TASK);const role=roles.find(r=>r.id===w.label);if(!job||!role)throw Error("Missing assigned job");
    const ackJob=await request(s,{action:"receive",id:job.id});if(ackJob.status!==200)throw Error("Assigned job acknowledgement failed");
    const result=await assignedJob(browser,{role,cookie:s.cookie(),root:recordRoot});assignedResults.push(result);
+   await checkpointAssigned();
    const answer=resultText(result);const sent=await request(s,{action:"reply",id:job.id,reply:answer});if(sent.status!==200)throw Error("Assigned report delivery failed");
    const check=await request(s);result.mailboxVerified=check.status===200&&check.data?.messages?.some(m=>m.id===job.id&&m.reply===answer&&m.replied_at)===true;
-   console.log("QA_ASSIGNED="+JSON.stringify({worker:result.worker,feature:result.feature,status:result.status,planSource:result.planSource,geminiAnalysis:!!result.aiAnalysis,recordingVerified:result.recordingVerified,mailboxVerified:result.mailboxVerified,challengeDetected:result.challenge?.detected??null,proposalPending:!!result.proposal||!!result.aiAnalysis?.proposal}));
+   await checkpointAssigned();
+   console.log("QA_ASSIGNED="+JSON.stringify({worker:result.worker,feature:result.feature,status:result.status,findingKind:result.status==="smoke-fail"?"route-retest-required":result.challenge?.detected===true?"seeded-practice-only":result.status==="public-surface-only"?"surface-only":"not-verified",planSource:result.planSource,geminiAnalysis:!!result.aiAnalysis,recordingVerified:result.recordingVerified,mailboxVerified:result.mailboxVerified,challengeDetected:result.challenge?.detected??null,proposalPending:result.status==="smoke-fail"&&(!!result.proposal||!!result.aiAnalysis?.proposal),fixtureAdvice:result.challenge?.detected===true&&!!result.aiAnalysis?.proposal}));
   }
  }catch(e){entry.reason=e instanceof Error?e.message:"Test failed";}finally{if(s)await s.client.auth.signOut({scope:"local"}).catch(()=>{});}
  console.log("QA_WORKER="+JSON.stringify(entry));
 }
-}finally{if(browser)await browser.close();}
+}finally{try{await checkpointAssigned();}finally{if(browser)await browser.close();}}
 const stored=await admin.from("klin_qa_messages").select("worker_id,received_at,reply,replied_at").eq("batch_id",batch);
 if(stored.error)throw Error("Unable to verify persisted replies");
 const summary={queued:59,authenticated:results.filter(x=>x.authenticated).length,acknowledged:stored.data.filter(x=>x.received_at).length,replied:stored.data.filter(x=>x.replied_at&&x.reply==="Connectivity ACK from "+x.worker_id).length,verifiedWorkers:results.filter(x=>x.replied).length,isolation,duplicate,originDenied,mode:"real local authenticated HTTP connectivity; deterministic worker replies, not Gemini",productionAccounts:0};
@@ -107,8 +119,8 @@ if(capture){
  if(["visible","acknowledged","replied","recordings","screenshots"].some(k=>report[k]!==59))process.exitCode=1;
  const jobs=await admin.from("klin_qa_messages").select("worker_id,received_at,replied_at,reply").eq("batch_id",assignmentBatch);
  if(jobs.error)throw Error("Could not verify assigned reports");
- const summary={scope:"local authenticated assigned route smoke; not hosted autonomous AI",expected:59,assigned:assignedResults.length,acknowledged:jobs.data.filter(x=>x.received_at).length,reported:jobs.data.filter(x=>x.replied_at&&x.reply).length,verified:assignedResults.filter(x=>x.mailboxVerified).length,recordings:assignedResults.filter(x=>x.recordingVerified).length,aiPlans:assignedResults.filter(x=>x.planSource==="gemini").length,geminiAnalyses:assignedResults.filter(x=>!!x.aiAnalysis).length,geminiProposals:assignedResults.filter(x=>!!x.aiAnalysis?.proposal).length,featureActionsVerified:0,privateDelivery:"runner-local only",productionAccounts:0};
- await writeFile(join(recordRoot,"assigned-report.json"),JSON.stringify({summary,results:assignedResults},null,2),{mode:0o600});
+ const summary={scope:"local authenticated assigned route smoke; not hosted autonomous AI",expected:59,assigned:assignedResults.length,acknowledged:jobs.data.filter(x=>x.received_at).length,reported:jobs.data.filter(x=>x.replied_at&&x.reply).length,verified:assignedResults.filter(x=>x.mailboxVerified).length,recordings:assignedResults.filter(x=>x.recordingVerified).length,aiPlans:assignedResults.filter(x=>x.planSource==="gemini").length,geminiAnalyses:assignedResults.filter(x=>!!x.aiAnalysis).length,geminiProposals:assignedResults.filter(x=>x.status==="smoke-fail"&&!!x.aiAnalysis?.proposal).length,fixtureAdvice:assignedResults.filter(x=>x.challenge?.detected===true&&!!x.aiAnalysis?.proposal).length,featureActionsVerified:0,privateDelivery:"runner-local only",productionAccounts:0};
+ await writeFile(join(recordRoot,"assigned-report.json"),JSON.stringify({summary,results:assignedResults.map(r=>({...r,findingKind:r.status==="smoke-fail"?"route-retest-required":r.challenge?.detected===true?"seeded-practice-only":r.status==="public-surface-only"?"surface-only":"not-verified",featureActionsVerified:false}))},null,2),{mode:0o600});
  console.log("QA_ASSIGNED_SUMMARY="+JSON.stringify(summary));
  if(["assigned","acknowledged","reported","verified","recordings"].some(k=>summary[k]!==59))process.exitCode=1;
  if(env.KLIN_QA_GEMINI_BRIDGE==="YES"&&(summary.aiPlans!==59||summary.geminiAnalyses!==59))process.exitCode=1;
