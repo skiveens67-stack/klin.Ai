@@ -65,7 +65,7 @@ do $$ begin
 end $$;
 insert into public.klin_brain_memories(user_id,slot,question,answer)
  select auth.uid(),n,'Synthetic topic','Synthetic value' from generate_series(1,100) n;
-do $ begin
+do $$ begin
  if public.klin_own_memory_limit()<>100 then raise exception 'Free limit incorrect'; end if;
  begin
   insert into public.klin_brain_memories(user_id,slot,question,answer) values (auth.uid(),101,'Overflow','Invalid');
@@ -73,18 +73,18 @@ do $ begin
  exception when raise_exception then
   if sqlerrm<>'Memory allowance full' then raise; end if;
  end;
-end $;
+end $$;
 reset role;
 insert into public.subscriptions values ('11111111-1111-4111-8111-111111111111','plus','active',now()+interval '1 day');
 set role authenticated;
-do $ begin
+do $$ begin
  if public.klin_own_memory_limit()<>200 then raise exception 'Upgrade limit incorrect'; end if;
-end $;
+end $$;
 insert into public.klin_brain_memories(user_id,slot,question,answer) values (auth.uid(),101,'Extra','Value');
 reset role;
 update public.subscriptions set current_period_end=now()-interval '1 day';
 set role authenticated;
-do $ begin
+do $$ begin
  if (select count(*) from public.klin_brain_memories)<>101 then raise exception 'Downgrade lost memories'; end if;
  if public.klin_own_memory_limit()<>100 then raise exception 'Downgrade cap incorrect'; end if;
  begin
@@ -93,6 +93,6 @@ do $ begin
  exception when raise_exception then
   if sqlerrm<>'Memory allowance full' then raise; end if;
  end;
-end $;
+end $$;
 reset role;
 select 'MEMORY_RLS_SYNTHETIC_PASS' as result;
