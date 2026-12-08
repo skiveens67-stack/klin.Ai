@@ -131,6 +131,9 @@ jobs:
           done
           test "$(curl --max-time 10 -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/api/qa/mailbox)" = 403
           node qa/mailbox-roundtrip.mjs
+      - name: Report unavailable private evidence authorization
+        if: ${{ always() && !(github.event_name == 'workflow_dispatch' && inputs.private_evidence) }}
+        run: echo "QA_PRIVATE_DELIVERY=not-authorized; recordings remain ephemeral, not delivered"
       - name: Transfer private evidence after test
         if: ${{ always() && github.event_name == 'workflow_dispatch' && inputs.private_evidence }}
         env:
