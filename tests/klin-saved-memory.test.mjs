@@ -7,7 +7,7 @@ test("bounded retrieval excludes unrelated records",()=>{
  assert.deepEqual(retrieveSavedMemories("fictional town",rows).map(r=>r.id),["memory-1"]);
  assert.equal(retrieveSavedMemories("volcano",rows).length,0);
  assert.throws(()=>retrieveSavedMemories("town",[rows[0],rows[0]]));
- assert.throws(()=>retrieveSavedMemories("town",[{slot:101,question:"town",answer:"Neral"}]));
+ assert.throws(()=>retrieveSavedMemories("town",[{slot:3001,question:"town",answer:"Neral"}]));
 });
 test("all 21 local modes get relevant synthetic memory only, never external calls",async()=>{
  const env={KLIN_LOCAL_V_SERIES_ENABLED:"true"};
@@ -31,4 +31,9 @@ test("all 21 local modes get relevant synthetic memory only, never external call
  }});
  assert.equal(result.state,"ready",mode);assert.ok(calls>=1&&calls<=5);
  }
+});
+
+test("larger memory pools return matches from beyond the initial hundred",()=>{
+ const rows=Array.from({length:3000},(_,i)=>({slot:i+1,question:"Topic "+(i+1),answer:i===2999?"uniqueviolet":"ordinary"}));
+ assert.deepEqual(retrieveSavedMemories("uniqueviolet",rows).map(r=>r.id),["memory-3000"]);
 });
