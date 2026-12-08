@@ -34,7 +34,7 @@ type GatewayResponse = {
 };
 
 type RouteContext={params:Promise<{conversationId:string}>};
-type ChatProgress="reading"|"answering"|"searching"|"youtube"|"researching";
+type ChatProgress="waiting"|"reading"|"answering"|"searching"|"youtube"|"researching";
 async function handleMessage(request:Request,context:RouteContext,progress?:(stage:ChatProgress)=>void,signal:AbortSignal=request.signal){
   if (!hasTrustedOrigin(request)) return NextResponse.json({ error: "Untrusted request origin." }, { status: 403 });
 
@@ -268,7 +268,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
           if(fallback?.response.ok&&fallback.result){gatewayResponse=fallback.response;routedResult=fallback.result;servedModel=fallback.model;sources=[];research=null;searchFallback=true;}
         }
       }else if(brain){
-        const routed=await requestBrain(config,messages,{fallback:brain.selection.fallback,review:brain.selection.review,thinking,signal});
+        const routed=await requestBrain(config,messages,{fallback:brain.selection.fallback,review:brain.selection.review,thinking,signal,onCapacityWait:waiting=>progress?.(waiting?"waiting":"answering")});
         gatewayResponse=routed.response;
         routedResult=routed.result;
         servedModel=routed.model;
