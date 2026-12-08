@@ -7,7 +7,9 @@ export function localBrainConfig(env:Env=process.env):LocalBrainConfig|null{
  const key=env.KLIN_LOCAL_BRAIN_KEY?.trim(),model=env.KLIN_LOCAL_BRAIN_MODEL?.trim();
  if(!key||key.length<32||key.length>256||!/^[A-Za-z0-9._~-]+$/.test(key)||!model||!/^[a-zA-Z0-9._-]{1,100}$/.test(model))return null;
  // Strict loopback; the prototype cannot send prompts to a remote model.
- return {endpoint:"http://127.0.0.1:8080/v1/chat/completions",key,model};
+ const rawPort=env.KLIN_LOCAL_BRAIN_PORT??"8080";
+ if(!/^80(?:8[0-9]|9[0-9])$/.test(rawPort))return null;
+ return {endpoint:"http://127.0.0.1:"+rawPort+"/v1/chat/completions",key,model};
 }
 export type LocalBrainResult={state:"ready";text:string}|{state:"disabled"|"invalid"|"busy"|"unavailable"|"cancelled"};
 export async function askLocalBrain(messages:readonly LocalBrainMessage[],options:{env?:Env;fetcher?:typeof fetch;signal?:AbortSignal}={}):Promise<LocalBrainResult>{
