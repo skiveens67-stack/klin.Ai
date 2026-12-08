@@ -1,6 +1,7 @@
 import "server-only";
 import {boundedInteger,createProviderGate} from "@/lib/klin-capacity";
 import {sharedProviderAdmission} from "@/lib/klin-shared-capacity";
+import {waitForAdmission} from "@/lib/klin-admission-wait";
 import {chooseBrainModels,type BrainModels} from "@/lib/klin-brain-routing";
 import {KLIN_V7_SAFETY_POLICY} from "@/lib/klin-v7-safety";
 type Message={role:string;content:string|Array<{type:"text";text:string}|{type:"image_url";image_url:{url:string}}>};
@@ -35,19 +36,27 @@ export function brainConfig(prompt:string){
  const config:Config={apiKey,model:selection.primary,provider:"vercel-ai-gateway",endpoint};
  return {config,selection};
 }
-export async function requestBrain(config:Config,messages:Message[],options?:{fallback?:string;review?:string;thinking?:"minimal"|"medium"|"high";signal?:AbortSignal}){
+export async function requestBrain(config:Config,messages:Message[],options?:{fallback?:string;review?:string;thinking?:"minimal"|"medium"|"high";signal?:AbortSignal;onCapacityWait?:(waiting:boolean)=>void}){
  const attempts:{model:string;feature:string;result?:Result;status:number}[]=[];
  const start=Date.now();
  async function call(model:string,input:Message[],maxTokens:number,feature:string,timeout:number){
-  const gate=gateFor(config.provider),release=gate.acquire();
-  if(!release){attempts.push({model,feature,status:429});return {response:new Response(null,{status:429,headers:{"Retry-After":"5"}}),result:undefined};}
-  let sharedRelease:(()=>Promise<void>)|undefined;
+  const gate=gateFor(config.provider);
+  let notified=false;
+  const admission=await waitForAdmission<{local:()=>void;shared?:()=>Promise<void>}>(async()=>{
+   const local=gate.acquire();if(!local)return {state:"busy"};
+   let keep=false;
+   try{
+    const shared=await sharedProviderAdmission(config.provider);
+    if(shared.state==="busy"||shared.state==="unavailable")return {state:shared.state};
+    keep=true;return {state:"ready",value:{local,shared:shared.state==="admitted"?shared.release:undefined}};
+   }finally{if(!keep)local();}
+  },{waitMs:options?.onCapacityWait&&feature==="brain:answer"?Math.max(0,Math.min(12000,30000-(Date.now()-start))):0,signal:options?.signal,onWaiting:()=>{notified=true;options?.onCapacityWait?.(true);}});
+  if(notified)options?.onCapacityWait?.(false);
+  if(admission.state!=="ready"){const status=admission.state==="busy"?429:admission.state==="cancelled"?499:503;attempts.push({model,feature,status});return {response:new Response(null,{status,headers:{"Retry-After":"5"}}),result:undefined};}
+  const release=admission.value.local,sharedRelease=admission.value.shared;
   try{
   if(options?.signal?.aborted)return {response:new Response(null,{status:499}),result:undefined};
-  const shared=await sharedProviderAdmission(config.provider);
-  if(shared.state==="busy"||shared.state==="unavailable"){const status=shared.state==="busy"?429:503;attempts.push({model,feature,status});return {response:new Response(null,{status,headers:{"Retry-After":"5"}}),result:undefined};}
-  if(shared.state==="admitted")sharedRelease=shared.release;
-  if(options?.signal?.aborted)return {response:new Response(null,{status:499}),result:undefined};
+  timeout=Math.max(1000,Math.min(timeout,45000-(Date.now()-start)));
   const response=await fetch(config.endpoint,{method:"POST",headers:{Authorization:"Bearer "+config.apiKey,"Content-Type":"application/json"},body:JSON.stringify({model,messages:input,...(config.provider==="openai"?{max_completion_tokens:maxTokens,store:false}:{max_tokens:maxTokens}),...(config.provider==="gemini"&&/^gemini-3[.-]/.test(model)?{reasoning_effort:options?.thinking??"minimal"}:{}),stream:false}),signal:options?.signal?AbortSignal.any([options.signal,AbortSignal.timeout(timeout)]):AbortSignal.timeout(timeout),cache:"no-store"});
   if(response.status===429||response.status===503)gate.backoff(response.headers.get("Retry-After"));
   if(!response.ok){attempts.push({model,feature,status:response.status});return {response,result:undefined};}
