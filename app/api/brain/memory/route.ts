@@ -10,9 +10,16 @@ export async function GET(){
  try{
  const db=await createSupabaseServerClient();const {data:{user},error:authError}=await db.auth.getUser();
  if(authError||!user||!user.email_confirmed_at)return reply({error:"Verified account required."},401);
- const {data,error}=await db.from("klin_brain_memories").select("slot,question,answer,created_at").eq("user_id",user.id).order("slot").limit(100);
- if(error)return reply({error:"Memory unavailable."},503);
- return reply({memories:data??[],limit:100});
+ const quota=await db.rpc("klin_own_memory_limit");
+ if(quota.error||!Number.isInteger(quota.data)||quota.data<100||quota.data>3000)return reply({error:"Memory allowance unavailable."},503);
+ const memories=[];
+ for(let offset=0;offset<3000;offset+=500){
+  const {data,error}=await db.from("klin_brain_memories").select("slot,question,answer,created_at").eq("user_id",user.id).order("slot").range(offset,offset+499);
+  if(error)return reply({error:"Memory unavailable."},503);
+  memories.push(...(data??[]));
+  if((data?.length??0)<500)break;
+ }
+ return reply({memories,limit:quota.data});
  }catch{return reply({error:"Memory unavailable."},503);}
 }
 export async function POST(request:Request){
@@ -24,7 +31,7 @@ export async function POST(request:Request){
  const parsed=await readLimitedJson(request,8192);if(!parsed.ok)return reply({error:parsed.error},parsed.status);
  if(!parsed.value||typeof parsed.value!=="object"||Array.isArray(parsed.value))return reply({error:"Invalid request."},400);
  const b=parsed.value as Record<string,unknown>;
- if(Object.keys(b).some(k=>!["action","slot","question","answer","confirmed"].includes(k))||b.confirmed!==true||typeof b.slot!=="number"||!Number.isInteger(b.slot)||b.slot<1||b.slot>100)return reply({error:"Explicit confirmation and a valid memory slot required."},400);
+ if(Object.keys(b).some(k=>!["action","slot","question","answer","confirmed"].includes(k))||b.confirmed!==true||typeof b.slot!=="number"||!Number.isInteger(b.slot)||b.slot<1||b.slot>3000)return reply({error:"Explicit confirmation and a valid memory slot required."},400);
  const slot=b.slot;
  if(b.action==="delete"){
  const {data,error}=await db.from("klin_brain_memories").delete().eq("user_id",user.id).eq("slot",slot).select("slot").maybeSingle();
@@ -35,6 +42,7 @@ export async function POST(request:Request){
  const values={question:b.question.trim(),answer:b.answer.trim()};
  const query=b.action==="save"?db.from("klin_brain_memories").insert({user_id:user.id,slot,...values}):db.from("klin_brain_memories").update(values).eq("user_id",user.id).eq("slot",slot);
  const {data,error}=await query.select("slot,question,answer,created_at").maybeSingle();
+ if(error?.code==="P0001")return reply({error:"Memory allowance full. Delete a saved memory or upgrade your plan."},409);
  if(error)return reply({error:error.code==="23505"?"Memory slot already occupied. Choose another slot or explicitly update.":"Unable to save memory."},error.code==="23505"?409:503);
  return data?reply({memory:data}):reply({error:"Memory not found."},404);
  }catch{return reply({error:"Memory unavailable."},503);}
