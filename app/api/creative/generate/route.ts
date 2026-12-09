@@ -30,7 +30,27 @@ type Part={type?:string;data?:string;mime_type?:string;uri?:string};
 export async function POST(request:Request){
  if(!hasTrustedOrigin(request))return reply({error:"Untrusted origin."},403);
  const deadline=Date.now()+270000;
- let db:ReturnType<typeof createSupabaseAdminClient>|null=null,userId:string|null=null,id:string|null=null,finished=false,uploaded=false;
+ let db:ReturnType<typeof createSupabaseAdminClient>|null=null,userId:string|null=null,id:string|null=null,finished=false,uploadAttempted=false;
+ async function settleFailure(){
+  if(!db||!userId||!id||finished)return false;
+  const mediaDb=db,mediaUser=userId,mediaId=id;
+  const reconciliation=await reconcileFailedMedia({
+   refund:async()=>!(await mediaDb.rpc("klin_finish_media",{p_user:mediaUser,p_id:mediaId,p_success:false,p_mime:null,p_size:null})).error,
+   readState:async()=>{const result=await mediaDb.from("klin_media_generations").select("state").eq("user_id",mediaUser).eq("id",mediaId).maybeSingle();return result.error?null:result.data?.state??null;},
+   removeUploaded:uploadAttempted?async()=>!(await mediaDb.storage.from(bucket).remove([path(mediaUser,mediaId)])).error:undefined
+  });
+  finished=reconciliation.state!=="unverified";
+  if(reconciliation.needsReview)console.warn("Media refund reconciliation needed");
+  return reconciliation.state==="refunded";
+ }
+ async function providerFailure(message:string,status:number,reuse?:()=>Promise<Response|null>){
+  const refunded=await settleFailure();
+  if(refunded&&reuse){
+   const saved=await reuse();
+   if(saved)return saved;
+  }
+  return reply({reason:status===429?"capacity":"provider",refundStatus:refunded?"refunded":"unverified",error:message+(refunded?" Reserved Gems were refunded.":" Refund is not yet confirmed; check your creation history before retrying.")},status);
+ }
  try{
  const auth=await createSupabaseServerClient();const {data:{user}}=await auth.auth.getUser();if(!user)return reply({error:"Sign in required."},401);if(!user.email_confirmed_at)return reply({error:"Verify your email before creating media."},403);
  if(!await acceptedPreviewTerms(user.id))return reply({error:"Accept the current Klin preview terms first."},403);
@@ -80,17 +100,8 @@ export async function POST(request:Request){
  if(kind==="image"){
  const outcome=await routeImage({prompt:artworkPrompt,source,id:b.id,ownKey:own?key:undefined});
  if(outcome.status!=="ready"){
- const mediaDb=db,mediaId=id;
- const reconciliation=await reconcileFailedMedia({
- refund:async()=>!(await mediaDb.rpc("klin_finish_media",{p_user:user.id,p_id:mediaId,p_success:false,p_mime:null,p_size:null})).error,
- readState:async()=>{const result=await mediaDb.from("klin_media_generations").select("state").eq("user_id",user.id).eq("id",mediaId).maybeSingle();return result.error?null:result.data?.state??null;}
- });
- const refunded=reconciliation.state==="refunded";
- if(refunded){finished=true;if(outcome.status==="capacity"&&savedId){const saved=await savedResult();if(saved)return saved;}}
- if(reconciliation.state==="ready")finished=true;
- if(reconciliation.needsReview)console.warn("Media refund verification needed",{kind});
  const message=outcome.status==="capacity"?"Image creation is temporarily unavailable.":outcome.status==="blocked"?"This image request could not be accepted.":"No completed image was returned.";
- return reply({reason:outcome.status==="capacity"?"capacity":"provider",refundStatus:refunded?"refunded":"unverified",error:message+(refunded?" Reserved Gems were refunded.":" Refund is not yet confirmed; check your creation history before retrying.")},outcome.status==="capacity"?429:502);
+ return await providerFailure(message,outcome.status==="capacity"?429:502,outcome.status==="capacity"&&savedId?savedResult:undefined);
  }
  part={data:outcome.output.data};
  }else{
@@ -99,21 +110,22 @@ export async function POST(request:Request){
  let fallback=!key;
  if(key){
  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key,"Api-Revision":"2026-05-20"},body:JSON.stringify({model:"gemini-omni-1.2-flash",input:[{type:"text",text:safePrompt}],response_format:{type:"video",duration:duration+"s",resolution:"360p",aspect_ratio:"16:9"},store:false}),signal:AbortSignal.timeout(240000),cache:"no-store"});
- if(!response.ok){fallback=!!backup&&grokFallbackEligible(response.status);if(!fallback)return reply({reason:response.status===429?"capacity":"provider",error:"Video creation is temporarily unavailable. Refund is not yet confirmed; check creation history."},response.status===429?429:502);}
+ if(!response.ok){fallback=!!backup&&grokFallbackEligible(response.status);if(!fallback)return await providerFailure("Video creation is temporarily unavailable.",response.status===429?429:502);}
  else{const result=await response.json() as {output_video?:Part;steps?:{type?:string;content?:Part[]}[]};part=result.output_video??result.steps?.filter(s=>s.type==="model_output").flatMap(s=>s.content??[]).find(s=>s.type==="video"&&s.data);}
  }
  if(fallback&&backup&&Date.now()+15000<deadline){const video=await grokVideo(safePrompt,backup,deadline,fetch,undefined,duration);if(video){part=video;}}
- if(fallback&&!part?.data)return reply({reason:"capacity",error:"Video backups have no finished result available. Refund is not yet confirmed; check creation history."},429);
+ if(fallback&&!part?.data)return await providerFailure("Video backups have no finished result available.",429);
 
  }
- if(!part?.data||part.data.length>34000000){console.warn("Klin media response missing usable output",{kind});return reply({error:"Creation did not return a usable result. Please try again."},502);}
+ if(!part?.data||part.data.length>34000000){console.warn("Klin media response missing usable output",{kind});return await providerFailure("Creation did not return a usable result.",502);}
  const bytes=Buffer.from(part.data,"base64");if(bytes.length>25000000||bytes.length<12)return reply({error:"Media size unsupported."},502);
  const png=bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));const jpeg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;const mp4=bytes.subarray(4,8).toString("ascii")==="ftyp";
  const mime=kind==="image"?(png?"image/png":jpeg?"image/jpeg":null):mp4?"video/mp4":null;
  if(!mime)return reply({error:"Invalid generated media."},502);
- const upload=await db.storage.from(bucket).upload(path(user.id,id),bytes,{contentType:mime,upsert:false});if(upload.error)return reply({error:"Could not store generated media. Refund is not yet confirmed; check creation history."},503);uploaded=true;
+ uploadAttempted=true;
+ const upload=await db.storage.from(bucket).upload(path(user.id,id),bytes,{contentType:mime,upsert:false});if(upload.error)return await providerFailure("Could not store generated media.",503);
  const settle=await db.rpc("klin_finish_media",{p_user:user.id,p_id:id,p_success:true,p_mime:mime,p_size:bytes.length});if(settle.error)return reply({error:"Could not finalize your media."},503);finished=true;
  const {data:signed}=await db.storage.from(bucket).createSignedUrl(path(user.id,id),900);
  return reply({id,kind,cost,mime,url:signed?.signedUrl??null});
- }catch(e){console.warn("Klin media request interrupted",{name:e instanceof Error?e.name:"unknown"});return reply({error:"Generation interrupted or unavailable. Check your media history."},503)}finally{if(db&&userId&&id&&!finished){const mediaDb=db,mediaUser=userId,mediaId=id;const reconciliation=await reconcileFailedMedia({refund:async()=>!(await mediaDb.rpc("klin_finish_media",{p_user:mediaUser,p_id:mediaId,p_success:false,p_mime:null,p_size:null})).error,readState:async()=>{const result=await mediaDb.from("klin_media_generations").select("state").eq("user_id",mediaUser).eq("id",mediaId).maybeSingle();return result.error?null:result.data?.state??null;},removeUploaded:uploaded?async()=>!(await mediaDb.storage.from(bucket).remove([path(mediaUser,mediaId)])).error:undefined});if(reconciliation.needsReview)console.warn("Media refund reconciliation needed");}}
+ }catch(e){console.warn("Klin media request interrupted",{name:e instanceof Error?e.name:"unknown"});return reply({error:"Generation interrupted or unavailable. Check your media history."},503)}finally{await settleFailure();}
 }
