@@ -11,11 +11,19 @@ try{
  const sent=await c.auth.signInWithOtp({email,options:{shouldCreateUser:true}});if(sent.error)throw Error("Local OTP request failed");result.requested=true;
  let code;
  for(let i=0;i<20&&!code;i++){
-  const list=await fetch(mail+"/api/v1/mailbox/"+name,{redirect:"error",signal:AbortSignal.timeout(3000)});
-  if(list.ok){const rows=await list.json();if(Array.isArray(rows)&&rows.length){const id=String(rows[0].id);if(!/^[a-zA-Z0-9_.-]+$/.test(id))throw Error("Invalid local mail id");
-   const msg=await fetch(mail+"/api/v1/mailbox/"+name+"/"+encodeURIComponent(id),{redirect:"error",signal:AbortSignal.timeout(3000)});
-   if(msg.ok){const m=await msg.json();code=JSON.stringify(m.body??{}).match(/KLIN QA CODE: *([0-9]{6})/)?.[1];}
-  }}
+  const list=await fetch(mail+"/api/v1/search?"+new URLSearchParams({query:"to:"+email}),{redirect:"error",signal:AbortSignal.timeout(3000)});
+  if(!list.ok)throw Error("Local Mailpit search failed");
+  const {messages}=await list.json();
+  const match=messages?.find(row=>row.To?.some(recipient=>recipient.Address===email));
+  if(match){
+   const id=match.ID;
+   if(typeof id!=="string"||!(/^[a-zA-Z0-9_.-]{1,128}$/).test(id))throw Error("Invalid local mail id");
+   const msg=await fetch(mail+"/api/v1/message/"+encodeURIComponent(id),{redirect:"error",signal:AbortSignal.timeout(3000)});
+   if(msg.ok){
+    const {HTML,Text}=await msg.json();
+    code=[Text,HTML].filter(value=>typeof value==="string").join("\n").match(/KLIN QA CODE: *([0-9]{6})(?![0-9])/)?.[1];
+   }
+  }
   if(!code)await sleep(500);
  }
  if(!code)throw Error("Local captured OTP unavailable");result.captured=true;

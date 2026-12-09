@@ -8,7 +8,6 @@ import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { passwordProblem } from "@/lib/password-policy";
-import KlinLoading from "@/components/brand/KlinLoading";
 
 type Props = { mode: "login" | "signup"; initialError?: string; returnTo?: "/admin/qa" | "/agreement" };
 
@@ -52,8 +51,7 @@ export default function AuthForm({ mode, initialError , returnTo}: Props) {
     setError(""); setMessage("");
     if (mode === "signup" && !verificationPending) { const problem = passwordProblem(password, email, username); if (problem) { setError(problem); return; } }
     setBusy(true);
-    const loadingStartedAt = Date.now();
-    let redirectAfterLoading = false;
+    let signedIn = false;
     try {
       if (mode === "login") {
         const supabase = createSupabaseBrowserClient();
@@ -63,7 +61,7 @@ export default function AuthForm({ mode, initialError , returnTo}: Props) {
           if (rememberAccount) window.localStorage.setItem("klin.rememberedEmail", email.trim());
           else window.localStorage.removeItem("klin.rememberedEmail");
         } catch { /* Supabase session cookies still keep the signed-in session. */ }
-        redirectAfterLoading = true;
+        signedIn = true;
       } else if (verificationPending) {
         const supabase = createSupabaseBrowserClient();
         const { error: verifyError } = await supabase.auth.verifyOtp({ email: email.trim(), token: verificationCode.trim(), type: "email" });
@@ -74,7 +72,7 @@ export default function AuthForm({ mode, initialError , returnTo}: Props) {
           throw new Error(expired ? "Verification code is expired." : "Verification code is invalid.");
         }
         try { window.localStorage.removeItem("klin.pendingSignupEmail"); window.localStorage.removeItem("klin.pendingSignupUsername"); } catch { /* Ignore storage cleanup errors. */ }
-        redirectAfterLoading = true;
+        signedIn = true;
       } else {
         const response = await fetch("/api/auth/signup", {
           method: "POST", credentials: "same-origin",
@@ -90,13 +88,9 @@ export default function AuthForm({ mode, initialError , returnTo}: Props) {
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : "Authentication failed. Try again.");
     } finally {
-      // Keep the branded loading screen visible for at least 3.5 seconds,
-      // while allowing slower authentication requests to take as long as needed.
-      const remainingMinimum = Math.max(0, 3500 - (Date.now() - loadingStartedAt));
-      if (remainingMinimum > 0) await new Promise(resolve => setTimeout(resolve, remainingMinimum));
-      if (!redirectAfterLoading) setBusy(false);
+      if (!signedIn) setBusy(false);
     }
-    if (redirectAfterLoading) { router.replace(returnTo === "/admin/qa" || returnTo === "/agreement" ? returnTo : "/"); router.refresh(); }
+    if (signedIn) { router.replace(returnTo === "/admin/qa" || returnTo === "/agreement" ? returnTo : "/"); router.refresh(); }
   };
 
   const title = mode === "login" ? "Welcome back." : verificationPending ? "Check your email." : "Create your Klin account.";
@@ -150,7 +144,6 @@ export default function AuthForm({ mode, initialError , returnTo}: Props) {
           <div className="auth-side-grid"><span>PRIVATE BY DEFAULT</span><span>BUILT TO EXPAND</span><span>ONE WORKSPACE</span></div>
         </div>
       </aside>
-      {busy && <KlinLoading title={mode === "login" ? "Opening your workspace" : verificationPending ? "Verifying your email" : "Creating your workspace"} subtitle="Klin is securely processing your request." />}
     </main>
   );
 }
