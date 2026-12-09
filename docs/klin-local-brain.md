@@ -22,3 +22,15 @@ The isolated runner now supports all 21 Standard, Ultra and Ultra Smart modes. V
 - Enable KLIN_LOCAL_V_SERIES_ENABLED=true only in the isolated synthetic environment. Call runLocalMode from lib/klin-local-v-series.ts with synthetic:true, an exact mode such as v6-ultra-smart, and a synthetic prompt. All requests have bounded length, output and duration, and the ensemble has a 120-second total time budget. V7 policy text is provided to each model, but is not a verified moderation system.
 - Run npm test for mocked model response tests. A successful mock test does not establish inference quality, real throughput, or that weights are installed. Verify all 15 local instances and each mode with real synthetic prompts before connecting authenticated customer traffic.
 - Do not expose the local ports publicly, send customer data, connect tools, or change current billing. Fifteen separately configured slots do not imply fifteen trained models exist. Hardware, weights and quality evaluation remain prerequisites.
+
+## Private standalone chat preview
+
+Use the same pinned, keyed loopback llama.cpp server and the same local brain variables as the inference smoke test. Keep the model listener private. Set `KLIN_INDEPENDENT_PREVIEW_ENABLED=true` and run:
+
+```sh
+node --experimental-strip-types scripts/klin-independent-preview.mjs
+```
+
+This runs the single-model test page at `http://127.0.0.1:3000/`. On an owner-only Codex Cloud HTTP preview for port 3000, set `KLIN_INDEPENDENT_PREVIEW_ORIGIN` to the exact HTTPS origin from the portal configuration, without a trailing slash. This opts in to binding the test page to the portal. Cloud provides tester authentication. Use fictional prompts. The app enforces the configured browser origin and one active request. It streams visible answer text and retains completed turns in tab memory. Stopping or losing a response preserves the draft and earlier turns. This process connects only to the keyed loopback model. It has no Gemini or other hosted inference adapter, database, accounts, billing, web access or tools.
+
+The local client's default timeout is 30 seconds. On the CPU test host, set `KLIN_LOCAL_BRAIN_TIMEOUT_MS=150000` to permit cold prefill of the V7 policy prompt. The client rejects values outside 1,000–180,000 milliseconds. Keep llama.cpp request logging free of prompt contents and disable idle prompt caching for this synthetic preview. Instance memory can still retain model context while processing. This test page uses one pretrained model and does not assign V-series ranks.

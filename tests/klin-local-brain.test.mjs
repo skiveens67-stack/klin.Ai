@@ -32,3 +32,36 @@ test("cancelled requests do not start",async()=>{
  const controller=new AbortController();controller.abort();
  assert.deepEqual(await askLocalBrain(messages,{env,signal:controller.signal,fetcher:async()=>assert.fail("must not call")}),{state:"cancelled"});
 });
+
+test("the local response deadline has an enforced upper bound",async()=>{
+ const result=await askLocalBrain(messages,{
+  env:{...env,KLIN_LOCAL_BRAIN_TIMEOUT_MS:"180001"},
+  fetcher:async()=>assert.fail("must not call"),
+ });
+ assert.deepEqual(result,{state:"invalid"});
+});
+
+test("local streaming forwards visible text across byte boundaries and requires a completed stream",async()=>{
+ const encoder=new TextEncoder();
+ const frames=[
+  {choices:[{delta:{reasoning_content:"hidden"}}]},
+  {choices:[{delta:{content:"Café"}}]},
+  {choices:[{delta:{content:"!"}}]},
+  {choices:[{delta:{},finish_reason:"stop"}]},
+ ];
+ const wire=frames.map(frame=>"data: "+JSON.stringify(frame)+"\r\n\r\n").join("");
+ const stream=(data)=>new Response(new ReadableStream({start(controller){
+  for(const byte of encoder.encode(data))controller.enqueue(Uint8Array.of(byte));
+  controller.close();
+ }}),{headers:{"Content-Type":"text/event-stream"}});
+ const tokens=[];
+ const run=data=>askLocalBrain(messages,{env,onToken:token=>tokens.push(token),fetcher:async(url,init)=>{
+  assert.equal(new URL(url).hostname,"127.0.0.1");
+  assert.equal(JSON.parse(init.body).stream,true);
+  return stream(data);
+ }});
+ assert.deepEqual(await run(wire+"data: [DONE]\r\n\r\n"),{state:"ready",text:"Café!"});
+ assert.deepEqual(tokens,["Café","!"]);
+ assert.deepEqual(await run(wire),{state:"unavailable"});
+ assert.deepEqual(await run("data: [DONE]\n\n"),{state:"unavailable"});
+});
