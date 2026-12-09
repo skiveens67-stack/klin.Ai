@@ -1,9 +1,13 @@
 """Bounded CPU training on original synthetic sequences; no network or customer data."""
 import argparse
+from contextlib import nullcontext
 import hashlib
 import json
+import math
 import os
 from pathlib import Path
+from tempfile import NamedTemporaryFile
+from time import perf_counter
 
 import torch
 from torch import nn
@@ -78,9 +82,55 @@ def evaluate(model, texts):
             "tokens": int(valid.sum())}
 
 
-def train(steps=150, seed=2026):
+def corpus_digest():
+    return hashlib.sha256(json.dumps(corpus()).encode()).hexdigest()
+
+
+def write_checkpoint(path, state, replace=False):
+    file = NamedTemporaryFile(dir=path.parent, prefix=".klin-checkpoint-", delete=False)
+    temp = Path(file.name)
+    try:
+        with file:
+            torch.save(state, file)
+            file.flush()
+            os.fsync(file.fileno())
+        if replace:
+            os.replace(temp, path)
+        else:
+            os.link(temp, path)
+            temp.unlink()
+        if hasattr(os, "O_DIRECTORY"):
+            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
+    finally:
+        temp.unlink(missing_ok=True)
+
+
+def read_resume_state(path, model, optimizer, identity, steps):
+    if not path.is_file() or path.stat().st_size > 4_000_000:
+        raise ValueError("Invalid training checkpoint size")
+    state = torch.load(path, map_location="cpu", weights_only=True)
+    if state.get("identity") != identity:
+        raise ValueError("Training checkpoint identity mismatch")
+    step, tokens, seconds = state["step"], state["training_target_tokens"], state["training_seconds"]
+    if (type(step) is not int or not 1 <= step <= steps
+            or type(tokens) is not int or not step <= tokens <= step * 16 * CONTEXT
+            or type(seconds) not in (float, int) or not math.isfinite(seconds) or seconds < 0):
+        raise ValueError("Invalid training checkpoint telemetry")
+    restore_weights(model, state["state_dict"])
+    optimizer.load_state_dict(state["optimizer"])
+    torch.set_rng_state(state["rng"])
+    return state
+
+
+def train(steps=150, seed=2026, resume_path=None, checkpoint_interval=25):
     if not 1 <= steps <= 500:
         raise ValueError("Training steps must be 1–500")
+    if not 1 <= checkpoint_interval <= 500:
+        raise ValueError("Checkpoint interval must be 1–500")
     torch.set_num_threads(2)
     torch.manual_seed(seed)
     torch.use_deterministic_algorithms(True)
@@ -88,7 +138,17 @@ def train(steps=150, seed=2026):
     training, holdout = corpus()
     before = evaluate(model, holdout)
     optimizer = torch.optim.AdamW(model.parameters(), lr=0.003)
-    for _ in range(steps):
+    resumed_step, training_tokens, training_seconds = 0, 0, 0.0
+    identity = ["klin-causal-2x48-adamw-v1", str(torch.__version__), seed, corpus_digest()]
+    if resume_path is not None and resume_path.exists():
+        state = read_resume_state(resume_path, model, optimizer, identity, steps)
+        resumed_step = state["step"]
+        training_tokens = state["training_target_tokens"]
+        training_seconds = state["training_seconds"]
+        before = state["before"]
+        del state
+    for step in range(resumed_step + 1, steps + 1):
+        started = perf_counter()
         model.train()
         indices = torch.randint(len(training), (16,)).tolist()
         x, y = batch([training[i] for i in indices])
@@ -99,27 +159,29 @@ def train(steps=150, seed=2026):
         error.backward()
         nn.utils.clip_grad_norm_(model.parameters(), 1.0)
         optimizer.step()
+        training_tokens += int(y.count_nonzero())
+        training_seconds += perf_counter() - started
+        if resume_path is not None and (step % checkpoint_interval == 0 or step == steps):
+            write_checkpoint(resume_path, {
+                "identity": identity, "step": step, "before": before,
+                "training_target_tokens": training_tokens, "training_seconds": training_seconds,
+                "state_dict": model.state_dict(), "optimizer": optimizer.state_dict(), "rng": torch.get_rng_state(),
+            }, replace=True)
     after = evaluate(model, holdout)
     metrics = {"steps": steps, "seed": seed, "training_sequences": len(training),
                "holdout_sequences": len(holdout), "parameters": sum(p.numel() for p in model.parameters()),
-               "before": before, "after": after, "general_language_verified": False}
+               "trainable_parameters": sum(p.numel() for p in model.parameters() if p.requires_grad),
+               "training_target_tokens": training_tokens, "training_seconds": training_seconds,
+               "resumed_step": resumed_step, "before": before, "after": after, "general_language_verified": False}
     return model, metrics
 
 
 def save(model, metrics, path):
     path = Path(path)
     payload = {"schema": 1, "architecture": "klin-causal-2x48", "tokens": TOKENS,
-               "corpus_sha256": hashlib.sha256(json.dumps(corpus()).encode()).hexdigest(),
+               "corpus_sha256": corpus_digest(),
                "state_dict": model.state_dict(), "metrics": metrics}
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    try:
-        with os.fdopen(fd, "wb") as file:
-            torch.save(payload, file)
-            file.flush()
-            os.fsync(file.fileno())
-    except BaseException:
-        path.unlink(missing_ok=True)
-        raise
+    write_checkpoint(path, payload)
 
 
 def load(path):
@@ -129,16 +191,19 @@ def load(path):
         raise ValueError("Invalid checkpoint size")
     data = torch.load(path, map_location="cpu", weights_only=True)
     if (data.get("schema") != 1 or data.get("architecture") != "klin-causal-2x48"
-            or data.get("tokens") != TOKENS or data.get("corpus_sha256") != hashlib.sha256(json.dumps(corpus()).encode()).hexdigest()):
+            or data.get("tokens") != TOKENS or data.get("corpus_sha256") != corpus_digest()):
         raise ValueError("Checkpoint identity mismatch")
     model = Brain()
+    restore_weights(model, data["state_dict"])
+    model.eval()
+    return model
+
+
+def restore_weights(model, weights):
     expected = model.state_dict()
-    weights = data["state_dict"]
     if set(weights) != set(expected) or any(not isinstance(weights[k], torch.Tensor) or weights[k].shape != expected[k].shape or weights[k].dtype != expected[k].dtype or not torch.isfinite(weights[k]).all() for k in expected):
         raise ValueError("Invalid weights")
     model.load_state_dict(weights, strict=True)
-    model.eval()
-    return model
 
 
 @torch.no_grad()
@@ -160,19 +225,35 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--checkpoint", required=True)
     parser.add_argument("--steps", type=int, default=150)
+    parser.add_argument("--resume-state", type=Path, help="Private optimizer checkpoint to restore automatically if present")
+    parser.add_argument("--checkpoint-interval", type=int, default=25)
     parser.add_argument("--prefix", default=None)
     args = parser.parse_args()
     torch.set_num_threads(2)
     if args.prefix is not None:
         print(json.dumps({"text": generate(load(args.checkpoint), args.prefix), "general_language_verified": False}))
     else:
-        model, metrics = train(args.steps)
-        if metrics["after"]["loss"] >= metrics["before"]["loss"]:
-            raise RuntimeError("Training did not improve held-out loss")
-        save(model, metrics, args.checkpoint)
-        reloaded = load(args.checkpoint)
-        assert evaluate(reloaded, corpus()[1]) == metrics["after"]
-        print(json.dumps(metrics))
+        output = Path(args.checkpoint)
+        resume = args.resume_state
+        if output.exists() or (resume is not None and resume.resolve() == output.resolve()):
+            parser.error("The inference checkpoint must be a new file, separate from the training checkpoint")
+        lock_file = resume.with_name(resume.name + ".lock") if resume is not None else None
+        if lock_file is not None and lock_file.resolve() == output.resolve():
+            parser.error("The inference checkpoint cannot be the training lock file")
+        if lock_file is not None and os.name != "posix":
+            parser.error("Automatic training recovery requires a POSIX host")
+        lock = os.fdopen(os.open(lock_file, os.O_RDWR | os.O_CREAT, 0o600), "rb") if lock_file else nullcontext()
+        with lock:
+            if lock_file is not None:
+                import fcntl
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            model, metrics = train(args.steps, resume_path=resume, checkpoint_interval=args.checkpoint_interval)
+            if metrics["after"]["loss"] >= metrics["before"]["loss"]:
+                raise RuntimeError("Training did not improve held-out loss")
+            save(model, metrics, output)
+            reloaded = load(output)
+            assert evaluate(reloaded, corpus()[1]) == metrics["after"]
+            print(json.dumps(metrics))
 
 
 if __name__ == "__main__":
