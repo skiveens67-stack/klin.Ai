@@ -12,7 +12,7 @@ export async function coordinateHardBrain(input,{slots=[],fetcher,signal,deadlin
  if(!Array.isArray(slots)||slots.length>15)return fail("invalid");
  const ranks=new Set(),ports=new Set(),digests=new Set();
  for(const s of slots){
-  if(!s||s.approved!==true||!Number.isInteger(s.rank)||s.rank<1||s.rank>15||ranks.has(s.rank)||ports.has(s.port)||!specialties.has(s.specialty)||typeof s.checkpoint!=="string"||!/^[a-f0-9]{64}$/.test(s.checkpoint)||digests.has(s.checkpoint)||!localBrainConfig({KLIN_LOCAL_BRAIN_ENABLED:"true",KLIN_LOCAL_BRAIN_MODEL:s.model,KLIN_LOCAL_BRAIN_PORT:s.port,KLIN_LOCAL_BRAIN_KEY:s.key}))return fail("invalid");
+  if(!s||s.approved!==true||!Number.isInteger(s.rank)||s.rank<1||s.rank>15||ranks.has(s.rank)||typeof s.port!=="string"||!/^80(?:8[0-9]|9[0-9])$/.test(s.port)||ports.has(s.port)||typeof s.key!=="string"||typeof s.model!=="string"||!specialties.has(s.specialty)||typeof s.checkpoint!=="string"||!/^[a-f0-9]{64}$/.test(s.checkpoint)||digests.has(s.checkpoint)||!localBrainConfig({KLIN_LOCAL_BRAIN_ENABLED:"true",KLIN_LOCAL_BRAIN_MODEL:s.model,KLIN_LOCAL_BRAIN_PORT:s.port,KLIN_LOCAL_BRAIN_KEY:s.key}))return fail("invalid");
   ranks.add(s.rank);ports.add(s.port);digests.add(s.checkpoint);
  }
  const selected=planLocalMode(input.mode,slots,input.task);
