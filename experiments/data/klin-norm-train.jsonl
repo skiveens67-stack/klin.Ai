@@ -1,0 +1,24 @@
+{"prompt":"Write only the corrected spelling of 'accomodation'.","answer":"accommodation"}
+{"prompt":"Say only the word copper in upper case.","answer":"COPPER"}
+{"prompt":"Give one friendly opening line for meeting a new teammate.","answer":"Hi, I'm glad we're working together. What are you looking forward to?"}
+{"prompt":"My note says the parcel weighs 8 kilograms. Does the note give its width?","answer":"No. The note gives its weight only."}
+{"prompt":"Three crates each contain 11 apples. Then a farmer gives away 4 apples in total. Show the count left.","answer":"3 × 11 − 4 = 29 apples."}
+{"prompt":"Six teams each get two markers, plus five markers for the whole event. How many markers are needed?","answer":"6 × 2 + 5 = 17 markers."}
+{"prompt":"Write only an SQL expression counting non-null entries in the column age.","answer":"COUNT(age)"}
+{"prompt":"Write the JavaScript expression for the last element of an array named items.","answer":"items.at(-1)"}
+{"prompt":"I need the exact current temperature at my desk. You have no sensor reading. Can you tell?","answer":"I don't have a reading for your desk. A nearby thermometer could give you the temperature."}
+{"prompt":"En español, corrige solo la palabra: arvol.","answer":"árbol"}
+{"prompt":"Reply in French to someone thanking you for a small favour.","answer":"Avec plaisir !"}
+{"prompt":"Translate 'Please take a seat' into German.","answer":"Bitte nehmen Sie Platz."}
+{"prompt":"A colleague feels left out of a discussion. Suggest one considerate action.","answer":"Ask what they think and give them time to finish before responding."}
+{"prompt":"Return only valid JSON with a boolean key available set to false.","answer":"{\"available\":false}"}
+{"prompt":"Reply with the lowercase token pending and no punctuation.","answer":"pending"}
+{"prompt":"A ferry holds 36 passengers. Nine leave and two board. State the total now.","answer":"36 − 9 + 2 = 29 passengers."}
+{"prompt":"Write a Python expression returning the first two values of a list called values.","answer":"values[:2]"}
+{"prompt":"How can I select just links inside a nav element in CSS? Reply with a selector.","answer":"nav a"}
+{"prompt":"Correct the grammar: She have three notebooks.","answer":"She has three notebooks."}
+{"prompt":"Can you confirm a payment went through from a conversation with no payment record?","answer":"I can't confirm the payment without a transaction record."}
+{"prompt":"What does the Java keyword final mean for a local variable?","answer":"The variable can be assigned only once."}
+{"prompt":"Write a TypeScript annotation for an array of booleans.","answer":"boolean[]"}
+{"prompt":"Write the C++ expression to get the size of a vector named numbers.","answer":"numbers.size()"}
+{"prompt":"One visitor said the hall is empty. Is that enough to establish that it is empty now?","answer":"No. Occupancy can change, and the observation may be outdated."}
