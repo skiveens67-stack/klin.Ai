@@ -35,3 +35,36 @@ test("all 21 modes share offline logic and Klino, without fabricating model answ
  }
  assert.equal(LOCAL_V_MODES.length,21);
 });
+
+
+const mediumEnv={
+ KLIN_LOCAL_V_SERIES_ENABLED:"true",
+ KLIN_LOCAL_RANK_15_APPROVED:"true",
+ KLIN_LOCAL_RANK_15_MODEL:"synthetic-medium",
+ KLIN_LOCAL_RANK_15_PORT:"8080",
+ KLIN_LOCAL_RANK_15_KEY:"a".repeat(32)
+};
+const mediumInput={synthetic:true,mode:"v1-standard",prompt:"Explain a fictional story."};
+const reply=text=>Response.json({choices:[{message:{content:text}}]});
+test("Medium records completed local model replies without silently learning facts",async()=>{
+ const first=await runMediumPrototype(mediumInput,{allowLocalInference:true,env:mediumEnv,fetcher:async()=>reply("A fictional answer.")});
+ assert.equal(first.state,"ready");
+ assert.equal(first.modelCalls,1);
+ assert.deepEqual(first.session.history,[{role:"user",content:mediumInput.prompt},{role:"assistant",content:"A fictional answer."}]);
+ assert.deepEqual(first.session.facts,[]);
+ const second=await runMediumPrototype({...mediumInput,session:first.session},{allowLocalInference:true,env:mediumEnv,fetcher:async()=>reply("Another answer.")});
+ assert.equal(second.session.history.length,4);
+ assert.equal(first.session.history.length,2);
+});
+test("Medium preserves prior history on model failures, cancellation and oversized responses",async()=>{
+ const initial=(await runMediumPrototype({...mediumInput,prompt:"hello"})).session;
+ const input={...mediumInput,session:initial};
+ const opts={allowLocalInference:true,env:mediumEnv};
+ const busy=await runMediumPrototype(input,{...opts,fetcher:async()=>new Response(null,{status:429})});
+ assert.equal(busy.state,"busy");assert.equal(busy.session,initial);
+ const large=await runMediumPrototype(input,{...opts,fetcher:async()=>reply("x".repeat(4001))});
+ assert.equal(large.state,"invalid");assert.equal(large.session,initial);
+ const ctrl=new AbortController();
+ const cancelled=await runMediumPrototype(input,{...opts,signal:ctrl.signal,fetcher:async()=>{ctrl.abort();return reply("Not delivered.");}});
+ assert.equal(cancelled.state,"cancelled");assert.equal(cancelled.session,initial);
+});
