@@ -90,3 +90,13 @@ test("coordination fails closed for duplicate checkpoints, insufficient slots or
  const bad=await coordinateHardBrain(brainInput,{slots,fetcher:async()=>new Response(null,{status:429})});assert.equal(bad.state,"unavailable");assert.equal(bad.externalFallback,false);
  const c=new AbortController();c.abort();assert.equal((await coordinateHardBrain(brainInput,{slots,signal:c.signal,fetcher:noCall})).state,"cancelled");
 });
+
+test("identical output checkpoint digests cannot be counted twice across lineages",()=>{
+ assert.throws(()=>summarizeTrainingIntervals([report,{...report,runId:"r2",lineage:"l2"}]));
+});
+test("malformed operator configuration fails before inference",async()=>{
+ for(const change of [{port:undefined},{port:"443"},{model:123},{key:123}]){
+  const r=await coordinateHardBrain(brainInput,{slots:[{...slots[0],...change},...slots.slice(1)],fetcher:async()=>assert.fail("unexpected call")});
+  assert.equal(r.state,"invalid");assert.equal(r.calls,0);
+ }
+});
