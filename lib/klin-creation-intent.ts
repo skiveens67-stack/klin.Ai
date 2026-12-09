@@ -16,7 +16,12 @@ export function creationIntent(text:string,previous?:CreationRequest):CreationRe
  if(previous&&!previous.prompt&&!/^(?:no|cancel|stop|never mind|actually|what|why|how|can you|can u|do you|tell me)\b/i.test(clean)&&! /\?$/.test(clean)&&! /^(?:create|make|build|generate|design)\b/i.test(clean))return {kind:previous.kind,prompt:clean};
  if(/^(?:how|why|what|where|when|explain|tell me|show me how|do not|don't)\b/i.test(clean))return null;
  const m=clean.match(/^(?:(?:please\s+)?(?:can|could|would)\s+(?:you|u)\s+|(?:i\s+(?:want|would like|need)\s+(?:(?:you|u)\s+)?to\s+)|(?:please\s+))?(?:make|create|generate|draw|build|design|develop|produce)\s+(?:(?:me|us)\s+)?(?:(?:an?|the|some|my)\s+)?(?:(?:30[- ]second|short|2d|3d|mobile|simple|basic|animated|realistic|ai)\s+)*(image|picture|pic|photo|drawing|logo|video app|video|movie|animation|website|web site|web app|app|application|game|business)\b\s*(?:of\s+|about\s+|for\s+|that\s+|with\s+|:\s*)?([\s\S]*)$/i);
- if(!m)return null;
+ if(!m){
+  // Handle a drawn subject without requiring the user to repeat "image of".
+  const subject=clean.match(/^(?:please\s+)?(?:(?:can|could|would)\s+(?:you|u)\s+)?(?:please\s+)?(?:draw|sketch|paint)\s+(?:(?:me|us)\s+)?([\s\S]+)$/i)?.[1]?.trim();
+  if(!subject||/^(?:out|up|on|from|attention|blood|breath|lots|near|even|back|conclusions?|comparisons?|parallels?|analogies?|inferences?|cards?|the line|(?:a|an|some|the)\s+(?:blank|bath|breath|conclusions?|comparisons?|parallels?|analog(?:y|ies)|inferences?|cards?|line between|distinction|plan|proposal))\b/i.test(subject))return null;
+  return {kind:"image",prompt:subject};
+ }
  const k=m[1].toLowerCase();const kind:CreationKind=["image","picture","pic","photo","drawing","logo"].includes(k)?"image":["video","movie","animation"].includes(k)?"video":["website","web site","web app"].includes(k)?"website":k==="video app"?"video_app":["app","application"].includes(k)?"mobile_app":k==="game"?"game":"business";
  let prompt=m[2].trim().replace(/^(?:of|about|for|that|with|\?+)$/i,"");
  if(!prompt&&previous?.kind===kind&&previous.prompt)prompt=previous.prompt;

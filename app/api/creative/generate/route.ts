@@ -1,7 +1,7 @@
 import {savedLibraryMatch} from "@/lib/klin-art-library";
 import {videoSeconds} from "@/lib/video-duration";
 import {grokConfig,grokFallbackEligible,grokVideo} from "@/lib/grok-backup";
-import {imageConfig,routeImage,validImageBytes} from "@/lib/image-providers";
+import {imageConfig,routeImage,decodedImageMime} from "@/lib/image-providers";
 import {reconcileFailedMedia} from "@/lib/klin-media-reconciliation";
 import {isPreviewOwner} from "@/lib/klin-preview-owner";
 import {acceptedPreviewTerms} from "@/lib/klin-preview-acceptance";
@@ -78,7 +78,7 @@ export async function POST(request:Request){
  const original=await db.from("klin_media_generations").select("id,mime,size_bytes").eq("user_id",sourceUser).eq("kind","image").eq("state","ready").eq("id",sourceId).maybeSingle();
  if(original.error||!original.data||!["image/png","image/jpeg"].includes(original.data.mime)||!original.data.size_bytes||original.data.size_bytes>10000000)return reply({error:"Original image unavailable for editing."},404);
  const blob=await db.storage.from(bucket).download(path(sourceUser,sourceId));if(blob.error||!blob.data||blob.data.size>10000000)return reply({error:"Original image unavailable."},503);
- const bytes=Buffer.from(await blob.data.arrayBuffer());if(!validImageBytes(bytes))return reply({error:"Original image is invalid."},400);
+ const bytes=Buffer.from(await blob.data.arrayBuffer());if(await decodedImageMime(bytes)!==original.data.mime)return reply({error:"Original image is invalid."},400);
  source={bytes,mime:original.data.mime as "image/png"|"image/jpeg"};
  if(!own&&imageConfig().canva&&b.allow_canva_source===true){const signed=await db.storage.from(bucket).createSignedUrl(path(sourceUser,sourceId),180);if(signed.data?.signedUrl)source.canvaUrl=signed.data.signedUrl;}
  }

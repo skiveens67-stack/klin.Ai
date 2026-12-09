@@ -1,5 +1,6 @@
 // One reservation, bounded provider attempts. Never bypass safety rejection or redraw an edit from text alone.
 import {cloudflareImageConfig,generateCloudflareImage} from "./cloudflare-image.ts";
+import sharp from "sharp";
 type Source={bytes:Buffer;mime:"image/png"|"image/jpeg";canvaUrl?:string};
 type Output={provider:string;data:string};
 type Attempt={status:"ready";output:Output}|{status:"capacity"|"blocked"|"unavailable"};
@@ -14,8 +15,22 @@ export function imageConfig(env:NodeJS.ProcessEnv=process.env){
  return {openai,canva,gemini,cloudflare:cloudflareImageConfig(env)};
 }
 export function validImageBytes(bytes:Buffer){if(bytes.length<12||bytes.length>25000000)return false;return bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||(bytes[0]===255&&bytes[1]===216&&bytes[2]===255);}
-function result(provider:string,data:unknown):Attempt{
- if(typeof data!=="string"||data.length>34000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data)||!validImageBytes(Buffer.from(data,"base64")))return {status:"unavailable"};
+export async function decodedImageMime(bytes:Buffer):Promise<"image/png"|"image/jpeg"|null>{
+ if(!validImageBytes(bytes))return null;
+ const png=bytes[0]===137;
+ if(png&&!bytes.subarray(-12).equals(Buffer.from("0000000049454e44ae426082","hex")))return null;
+ if(!png&&(bytes.at(-2)!==255||bytes.at(-1)!==217))return null;
+ try{
+  const decoder=sharp(bytes,{failOn:"warning",limitInputPixels:16777216});
+  const metadata=await decoder.metadata();
+  if(metadata.format!==(png?"png":"jpeg")||!metadata.width||!metadata.height)return null;
+  // Force full pixel decoding before accepting a completed provider result.
+  await decoder.stats();
+  return png?"image/png":"image/jpeg";
+ }catch{return null;}
+}
+async function result(provider:string,data:unknown):Promise<Attempt>{
+ if(typeof data!=="string"||data.length>34000000||!/^[A-Za-z0-9+/]+={0,2}$/.test(data)||!await decodedImageMime(Buffer.from(data,"base64")))return {status:"unavailable"};
  return {status:"ready",output:{provider,data}};
 }
 function rejected(status:number):Attempt{return {status:capacity(status)?"capacity":"blocked"}}
