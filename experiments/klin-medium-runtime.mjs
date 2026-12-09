@@ -29,5 +29,11 @@ export async function runMediumPrototype(input,options={}){
  if(options.allowLocalInference!==true)return {state:"model-required",mode,session,evidence:offline.evidence,modelCalls:0};
  const memories=session.facts.map((f,i)=>({slot:i+1,question:f.question,answer:f.answer}));
  const answer=await runLocalMode({synthetic:true,mode,prompt:input.prompt},{env:options.env,fetcher:options.fetcher,signal:options.signal,syntheticMemories:memories});
- return {...answer,session,modelCalls:answer.calls};
+ // Keep the same bounded conversation contract for local inference as for offline tools.
+ // Failed or cancelled requests must not be recorded as completed turns.
+ if(options.signal?.aborted)return {state:"cancelled",mode,session,modelCalls:answer.calls};
+ if(answer.state!=="ready")return {...answer,session,modelCalls:answer.calls};
+ if(typeof answer.text!=="string"||!answer.text.trim()||answer.text.length>4000)
+  return {state:"invalid",mode,session,modelCalls:answer.calls};
+ return {...answer,session:appendCompletedTurn(session,input.prompt,answer.text),modelCalls:answer.calls};
 }
