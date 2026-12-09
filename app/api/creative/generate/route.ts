@@ -2,6 +2,7 @@ import {savedLibraryMatch} from "@/lib/klin-art-library";
 import {videoSeconds} from "@/lib/video-duration";
 import {grokConfig,grokFallbackEligible,grokVideo} from "@/lib/grok-backup";
 import {imageConfig,routeImage,validImageBytes} from "@/lib/image-providers";
+import {reconcileFailedMedia} from "@/lib/klin-media-reconciliation";
 import {isPreviewOwner} from "@/lib/klin-preview-owner";
 import {acceptedPreviewTerms} from "@/lib/klin-preview-acceptance";
 import {refreshPlanGems} from "@/lib/klin-plan-gems";
@@ -79,11 +80,15 @@ export async function POST(request:Request){
  if(kind==="image"){
  const outcome=await routeImage({prompt:artworkPrompt,source,id:b.id,ownKey:own?key:undefined});
  if(outcome.status!=="ready"){
- const refund=await db.rpc("klin_finish_media",{p_user:user.id,p_id:id,p_success:false,p_mime:null,p_size:null});
- const verified=await db.from("klin_media_generations").select("state").eq("user_id",user.id).eq("id",id).maybeSingle();
- const refunded=!verified.error&&verified.data?.state==="refunded";
+ const mediaDb=db,mediaId=id;
+ const reconciliation=await reconcileFailedMedia({
+ refund:async()=>!(await mediaDb.rpc("klin_finish_media",{p_user:user.id,p_id:mediaId,p_success:false,p_mime:null,p_size:null})).error,
+ readState:async()=>{const result=await mediaDb.from("klin_media_generations").select("state").eq("user_id",user.id).eq("id",mediaId).maybeSingle();return result.error?null:result.data?.state??null;}
+ });
+ const refunded=reconciliation.state==="refunded";
  if(refunded){finished=true;if(outcome.status==="capacity"&&savedId){const saved=await savedResult();if(saved)return saved;}}
- if(!refunded||refund.error)console.warn("Media refund verification needed",{kind});
+ if(reconciliation.state==="ready")finished=true;
+ if(reconciliation.needsReview)console.warn("Media refund verification needed",{kind});
  const message=outcome.status==="capacity"?"Image creation is temporarily unavailable.":outcome.status==="blocked"?"This image request could not be accepted.":"No completed image was returned.";
  return reply({reason:outcome.status==="capacity"?"capacity":"provider",refundStatus:refunded?"refunded":"unverified",error:message+(refunded?" Reserved Gems were refunded.":" Refund is not yet confirmed; check your creation history before retrying.")},outcome.status==="capacity"?429:502);
  }
@@ -110,5 +115,5 @@ export async function POST(request:Request){
  const settle=await db.rpc("klin_finish_media",{p_user:user.id,p_id:id,p_success:true,p_mime:mime,p_size:bytes.length});if(settle.error)return reply({error:"Could not finalize your media."},503);finished=true;
  const {data:signed}=await db.storage.from(bucket).createSignedUrl(path(user.id,id),900);
  return reply({id,kind,cost,mime,url:signed?.signedUrl??null});
- }catch(e){console.warn("Klin media request interrupted",{name:e instanceof Error?e.name:"unknown"});return reply({error:"Generation interrupted or unavailable. Check your media history."},503)}finally{if(db&&userId&&id&&!finished){try{const {error}=await db.rpc("klin_finish_media",{p_user:userId,p_id:id,p_success:false,p_mime:null,p_size:null});const verified=await db.from("klin_media_generations").select("state").eq("user_id",userId).eq("id",id).maybeSingle();if(error||verified.error||verified.data?.state==="reserved"||!verified.data)console.warn("Media refund reconciliation needed");if(uploaded&&!verified.error&&verified.data?.state==="refunded")await db.storage.from(bucket).remove([path(userId,id)]);}catch{console.warn("Media refund reconciliation needed")}}}
+ }catch(e){console.warn("Klin media request interrupted",{name:e instanceof Error?e.name:"unknown"});return reply({error:"Generation interrupted or unavailable. Check your media history."},503)}finally{if(db&&userId&&id&&!finished){const mediaDb=db,mediaUser=userId,mediaId=id;const reconciliation=await reconcileFailedMedia({refund:async()=>!(await mediaDb.rpc("klin_finish_media",{p_user:mediaUser,p_id:mediaId,p_success:false,p_mime:null,p_size:null})).error,readState:async()=>{const result=await mediaDb.from("klin_media_generations").select("state").eq("user_id",mediaUser).eq("id",mediaId).maybeSingle();return result.error?null:result.data?.state??null;},removeUploaded:uploaded?async()=>!(await mediaDb.storage.from(bucket).remove([path(mediaUser,mediaId)])).error:undefined});if(reconciliation.needsReview)console.warn("Media refund reconciliation needed");}}
 }
