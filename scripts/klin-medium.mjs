@@ -1,10 +1,22 @@
 // Local operator CLI. Explicit synthetic-only commands; no hosted deployment,
 // customer inputs, automatic training on chats, external model calls or spending.
 import {readFileSync,writeFileSync,openSync,closeSync,fstatSync} from "node:fs";
+import {spawnSync} from "node:child_process";
 import {buildTrainingCheckpoint,validateTrainingCheckpoint,classifyWithCheckpoint,generateWithCheckpoint} from "../experiments/klin-training-checkpoint.mjs";
 import {runMediumPrototype} from "../experiments/klin-medium-runtime.mjs";
 import {renderKlino} from "../experiments/klino-volume.mjs";
 import {encodeKlinoPng} from "../experiments/klino-png-export.mjs";
+function encodeMp4(render){
+ const video=spawnSync("ffmpeg",[
+  "-nostdin","-hide_banner","-loglevel","error","-f","rawvideo","-pixel_format","rgb24",
+  "-video_size",`${render.size}x${render.size}`,"-framerate","8","-i","pipe:0",
+  "-frames:v",String(render.frames),"-an","-threads","1","-c:v","libx264","-pix_fmt","yuv420p",
+  "-movflags","frag_keyframe+empty_moov+default_base_moof","-f","mp4","pipe:1"
+ ],{input:render.pixels,timeout:10000,maxBuffer:1024*1024});
+ if(video.error?.code==="ENOENT")throw Error("MP4 export requires a local FFmpeg installation with libx264.");
+ if(video.error||video.status!==0||video.stdout?.subarray(4,8).toString("ascii")!=="ftyp")throw Error("FFmpeg could not encode the procedural video.");
+ return {frames:render.frames,mimeType:"video/mp4",bytes:video.stdout};
+}
 function readCheckpoint(path){
  const fd=openSync(path,"r");
  try{
@@ -33,10 +45,10 @@ try{
   print({state:result.state,mode:result.mode,method:result.method,text:result.text,modelCalls:result.modelCalls});
  }else if(cmd==="render"&&args.length===4){
   const [scene,format,seed,path]=args;
-  if(!["png","apng"].includes(format)||!/^\d{1,9}$/.test(seed)||!path.toLowerCase().endsWith("."+format))throw Error("Invalid render arguments");
+  if(!["png","apng","mp4"].includes(format)||!/^\d{1,9}$/.test(seed)||!path.toLowerCase().endsWith("."+format))throw Error("Invalid render arguments");
   const render=renderKlino({synthetic:true,scene,seed:Number(seed),size:96,frames:format==="png"?1:24});
-  const encoded=encodeKlinoPng(render);
+  const encoded=format==="mp4"?encodeMp4(render):encodeKlinoPng(render);
   writeFileSync(path,encoded.bytes,{flag:"wx",mode:0o600});
   print({state:"saved",mimeType:encoded.mimeType,frames:encoded.frames,bytes:encoded.bytes.length,learnedDiffusion:false});
- }else throw Error("Usage: train FILE | classify FILE TEXT | generate FILE PREFIX | run MODE PROMPT | render SCENE png|apng SEED FILE");
+ }else throw Error("Usage: train FILE | classify FILE TEXT | generate FILE PREFIX | run MODE PROMPT | render SCENE png|apng|mp4 SEED FILE");
 }catch(error){console.error(error instanceof Error?error.message:"Local operation failed");process.exitCode=1;}

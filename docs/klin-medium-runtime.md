@@ -11,8 +11,9 @@ node --experimental-strip-types scripts/klin-medium.mjs generate ./model.json "t
 node --experimental-strip-types scripts/klin-medium.mjs run v6-ultra-smart "calculate: (2+3)*4"
 node --experimental-strip-types scripts/klin-medium.mjs render orb png 7 ./orb.png
 node --experimental-strip-types scripts/klin-medium.mjs render wave apng 7 ./wave.apng
+node --experimental-strip-types scripts/klin-medium.mjs render wave mp4 7 ./wave.mp4
 ```
-The CLI supports all 21 configured modes for bounded deterministic tasks and procedural rendering. It does not give the modes different trained model weights. Unknown language requests abstain. APNG is an animated image, not an encoded MP4 video. Klino's renderer is analytic, not learned diffusion. The CPU classifier and character bigram are small synthetic experiments; the checkpoint checksum detects accidental modification and is not a signature or authorization mechanism.
+The CLI supports all 21 configured modes for bounded deterministic tasks and procedural rendering. The modes share the same experimental weights. Unknown language requests abstain. APNG exports an animated image. The optional MP4 export uses a local FFmpeg installation with libx264 and encodes the same 24 procedural frames at 8 frames per second. Klino's analytic renderer generates the frames. The CPU classifier and character bigram are small synthetic experiments. The checkpoint checksum detects accidental modification.
 
 ## Contextual transformer trainer (separate Python CPU environment)
 Use a reviewed Python environment with PyTorch 2.10.0 CPU (the tested version); no installation or downloads are automated. The trainer uses only its built-in original synthetic corpus.
