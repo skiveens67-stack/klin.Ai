@@ -18,3 +18,11 @@ export function composeDraft(text:string,tokens:string[]){
  return text+(tokens.length?(text&&!/\s$/.test(text)?" ":"")+tokens.join(" "):"");
 }
 export function atLatest(height:number,top:number,viewport:number,tolerance=32){return Math.max(0,height-Math.max(0,top)-viewport)<=tolerance;}
+
+// Reconcile actual scroll geometry after keyboard/viewport changes without
+// interrupting an active gesture or snapping a reader away from older messages.
+export function resizeFollowAction(height:number,top:number,viewport:number,following:boolean,manual:boolean):"hold"|"resume"|"follow"{
+ if(manual||!Number.isFinite(height)||!Number.isFinite(top)||!Number.isFinite(viewport)||viewport<=0||height<0)return "hold";
+ if(atLatest(height,top,viewport))return "resume";
+ return following?"follow":"hold";
+}
