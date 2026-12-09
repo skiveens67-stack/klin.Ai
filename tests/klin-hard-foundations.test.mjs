@@ -54,3 +54,19 @@ test("token intervals reject replay, overlap, broken parent and parameter confus
  assert.equal(r.reportedTokenPresentations,150);assert.equal(r.reportedTrainingMs,1000);assert.equal(r.telemetryVerified,false);
  for(const reports of [[report,report],[report,{...next,startTokens:99}],[report,{...next,parent:report.parent}],[{...report,trainableParameters:report.totalParameters+1}],[{...report,elapsedMs:3300001}]])assert.throws(()=>summarizeTrainingIntervals(reports));
 });
+
+import {executeHardFixture} from "../experiments/klin-hard-execution.mjs";
+const fixture={
+ synthetic:true,limits:{parallel:2,units:10},
+ tasks:[{id:"math",kind:"reasoning",units:1,dependsOn:[],resources:[]},{id:"artifact",kind:"review",units:1,dependsOn:["math"],resources:[]}],
+ operations:[{id:"math",tool:"arithmetic",expression:"28-3+6",candidate:"40"},{id:"artifact",tool:"check-text",text:"test artifact",sha256:createHash("sha256").update("test artifact").digest("hex")}]
+};
+test("Hard executes real local arithmetic and digest verification without claiming model quality",()=>{
+ const r=executeHardFixture(fixture);assert.equal(r.state,"fixture-passed");assert.equal(r.results[0].value.answer,"31");assert.equal(r.results[0].value.originalMatched,false);assert.equal(r.realModelVerified,false);assert.equal(r.releaseApproved,false);
+});
+test("Hard rejects unapproved operations, skips dependencies after failure and respects cancellation",()=>{
+ const broken={...fixture,operations:[{...fixture.operations[0],expression:"1/0"},fixture.operations[1]]};
+ assert.deepEqual(executeHardFixture(broken).results.map(x=>x.state),["failed","skipped"]);
+ const controller=new AbortController();controller.abort();assert.deepEqual(executeHardFixture(fixture,{signal:controller.signal}).results.map(x=>x.state),["skipped","skipped"]);
+ assert.throws(()=>executeHardFixture({...fixture,operations:[{...fixture.operations[0],tool:"shell"},fixture.operations[1]]}));
+});
