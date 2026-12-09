@@ -1,6 +1,6 @@
 "use client";
 import {companionActionLabel} from "@/lib/klin-companion-motion";
-import {replyReaction,draftParts,composeDraft,atLatest} from "@/lib/klin-chat-experience";
+import {replyReaction,draftParts,composeDraft,atLatest,resizeFollowAction} from "@/lib/klin-chat-experience";
 import {companionSoundError,companionSoundReady,companionSoundEnabled,readCompanionSoundPreference,setCompanionSound,unlockCompanionSound,playKlinSound,useNativeCompanionSound as enableNativeCompanionSound} from "@/lib/klin-companion-audio";
 import {companionAction} from "@/lib/klin-companion-actions";
 import KlinGem from "@/components/ui/KlinGem";
@@ -331,7 +331,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
   function releaseScroll(){touchStartY.current=null;manualUntil.current=0;const n=scrollRef.current;if(n&&atLatest(n.scrollHeight,n.scrollTop,n.clientHeight)){stickToBottom.current=true;setFollowing(true);}if(stickToBottom.current)followReply();}
 
   useEffect(()=>{if(messages.length>0||stage)followReply()},[messages,stage,followReply]);
-  useEffect(()=>{const node=scrollRef.current;if(!node)return;const resize=()=>{if(stickToBottom.current){manualUntil.current=0;followReply();}};const observer=new ResizeObserver(resize);observer.observe(node);const content=node.querySelector(".klin-clean-messages");if(content)observer.observe(content);window.visualViewport?.addEventListener("resize",resize);window.addEventListener("resize",resize);return()=>{observer.disconnect();window.visualViewport?.removeEventListener("resize",resize);window.removeEventListener("resize",resize)}},[followReply,messages.length>0]);
+  useEffect(()=>{const node=scrollRef.current;if(!node)return;const resize=()=>{const action=resizeFollowAction(node.scrollHeight,node.scrollTop,node.clientHeight,stickToBottom.current,touchStartY.current!==null||performance.now()<manualUntil.current);if(action==="resume"){stickToBottom.current=true;setFollowing(true);lastScrollTop.current=Math.max(0,node.scrollTop);}else if(action==="follow"){followReply();}};const observer=new ResizeObserver(resize);observer.observe(node);const content=node.querySelector(".klin-clean-messages");if(content)observer.observe(content);window.visualViewport?.addEventListener("resize",resize);window.addEventListener("resize",resize);return()=>{observer.disconnect();window.visualViewport?.removeEventListener("resize",resize);window.removeEventListener("resize",resize)}},[followReply,messages.length>0]);
 
   const startConversation = async () => {
     if (creatingConversation||uploading||sending) return;
