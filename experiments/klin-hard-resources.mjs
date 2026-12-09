@@ -29,10 +29,10 @@ export function verifyCheckpointBytes(bytes,expected){
 // Report counters remain declarations until reconciled with trusted trainer telemetry.
 export function summarizeTrainingIntervals(reports){
  if(!Array.isArray(reports)||reports.length>10000)throw Error("Invalid reports");
- const runs=new Set(),lineages=new Map();let total=0,durationMs=0;
+ const runs=new Set(),checkpoints=new Set(),lineages=new Map();let total=0,durationMs=0;
  for(const r of reports){
-  if(!r||!idOk(r.runId)||runs.has(r.runId)||!idOk(r.lineage)||!digest(r.parent)||!digest(r.checkpoint)||r.parent===r.checkpoint||!safe(r.startTokens,0,Number.MAX_SAFE_INTEGER)||!safe(r.endTokens,r.startTokens+1,Number.MAX_SAFE_INTEGER)||!safe(r.elapsedMs,1,3300000)||!safe(r.trainableParameters,1,Number.MAX_SAFE_INTEGER)||!safe(r.totalParameters,r.trainableParameters,Number.MAX_SAFE_INTEGER))throw Error("Invalid interval");
-  runs.add(r.runId);const last=lineages.get(r.lineage);
+  if(!r||!idOk(r.runId)||runs.has(r.runId)||!idOk(r.lineage)||!digest(r.parent)||!digest(r.checkpoint)||checkpoints.has(r.checkpoint)||r.parent===r.checkpoint||!safe(r.startTokens,0,Number.MAX_SAFE_INTEGER)||!safe(r.endTokens,r.startTokens+1,Number.MAX_SAFE_INTEGER)||!safe(r.elapsedMs,1,3300000)||!safe(r.trainableParameters,1,Number.MAX_SAFE_INTEGER)||!safe(r.totalParameters,r.trainableParameters,Number.MAX_SAFE_INTEGER))throw Error("Invalid interval");
+  runs.add(r.runId);checkpoints.add(r.checkpoint);const last=lineages.get(r.lineage);
   if(last&&(last.endTokens!==r.startTokens||last.checkpoint!==r.parent||last.totalParameters!==r.totalParameters))throw Error("Noncontiguous training lineage");
   total+=r.endTokens-r.startTokens;durationMs+=r.elapsedMs;
   if(!Number.isSafeInteger(total)||!Number.isSafeInteger(durationMs))throw Error("Counter overflow");
