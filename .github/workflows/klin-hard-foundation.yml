@@ -18,4 +18,4 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      - run: node --test tests/klin-hard-planner.test.mjs tests/klin-hard-foundations.test.mjs
+      - run: node --experimental-strip-types --test tests/klin-hard-planner.test.mjs tests/klin-hard-foundations.test.mjs
