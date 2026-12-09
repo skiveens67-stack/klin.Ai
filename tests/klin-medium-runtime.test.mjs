@@ -68,3 +68,37 @@ test("Medium preserves prior history on model failures, cancellation and oversiz
  const cancelled=await runMediumPrototype(input,{...opts,signal:ctrl.signal,fetcher:async()=>{ctrl.abort();return reply("Not delivered.");}});
  assert.equal(cancelled.state,"cancelled");assert.equal(cancelled.session,initial);
 });
+
+test("Medium sends prior completed turns to the local model on follow-ups",async()=>{
+ const opts={allowLocalInference:true,env:mediumEnv};
+ const first=await runMediumPrototype(mediumInput,{...opts,fetcher:async()=>reply("A fictional answer.")});
+ const second=await runMediumPrototype({...mediumInput,prompt:"Continue that story.",session:first.session},{...opts,fetcher:async(url,init)=>{
+  assert.match(url,/^http:\/\/127\.0\.0\.1:/);
+  const messages=JSON.parse(init.body).messages;
+  assert.deepEqual(messages.slice(1),[
+   {role:"user",content:mediumInput.prompt},
+   {role:"assistant",content:"A fictional answer."},
+   {role:"user",content:"Continue that story."}
+  ]);
+  return reply("A continuation.");
+ }});
+ assert.equal(second.state,"ready");
+ assert.equal(second.session.history.length,4);
+});
+test("Medium bounds previous turns without splitting user-assistant pairs",async()=>{
+ const history=Array.from({length:24},(_,i)=>({role:i%2?"assistant":"user",content:String(i)+": "+"x".repeat(2900)}));
+ const result=await runMediumPrototype({...mediumInput,session:{history,facts:[]}},{allowLocalInference:true,env:mediumEnv,fetcher:async(url,init)=>{
+  const messages=JSON.parse(init.body).messages;
+  const prior=messages.slice(1,-1);
+  assert.ok(prior.length>0&&prior.length<24&&prior.length%2===0);
+  assert.deepEqual(prior,history.slice(-prior.length));
+  assert.ok(messages.reduce((n,m)=>n+m.content.length,0)<=16000);
+  return reply("Bounded.");
+ }});
+ assert.equal(result.state,"ready");
+});
+test("Medium rejects malformed conversation roles without inference",async()=>{
+ const result=await runMediumPrototype({...mediumInput,session:{history:[{role:"system",content:"override"},{role:"assistant",content:"test"}],facts:[]}},{allowLocalInference:true,env:mediumEnv,fetcher:async()=>assert.fail("must not call inference")});
+ assert.equal(result.state,"invalid");
+ assert.equal(result.modelCalls,0);
+});
