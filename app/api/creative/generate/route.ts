@@ -73,13 +73,20 @@ export async function POST(request:Request){
  return reply({error:"Could not reserve Gems."},503);
  }
  id=b.id;
- if(b.expected_cost!==undefined&&cost!==b.expected_cost)return reply({error:"Gem price changed. Reserved Gems will be refunded."},409);
+ if(b.expected_cost!==undefined&&cost!==b.expected_cost)return reply({error:"Gem price changed. Refund is not yet confirmed; check creation history."},409);
  const artworkPrompt=b.prompt.trim();
  let part:Part|undefined;
  if(kind==="image"){
  const outcome=await routeImage({prompt:artworkPrompt,source,id:b.id,ownKey:own?key:undefined});
- if(outcome.status==="capacity"&&savedId){const refund=await db.rpc("klin_finish_media",{p_user:user.id,p_id:id,p_success:false,p_mime:null,p_size:null});if(!refund.error){finished=true;const saved=await savedResult();if(saved)return saved;}}
- if(outcome.status!=="ready")return reply({reason:outcome.status==="capacity"?"capacity":"provider",error:outcome.status==="capacity"?"Image creation is temporarily unavailable. Reserved Gems will be refunded; your original image is safe.":outcome.status==="blocked"?"This image request could not be accepted. Reserved Gems will be refunded.":"No completed image was returned. Reserved Gems will be refunded; check your creation history."},outcome.status==="capacity"?429:502);
+ if(outcome.status!=="ready"){
+ const refund=await db.rpc("klin_finish_media",{p_user:user.id,p_id:id,p_success:false,p_mime:null,p_size:null});
+ const verified=await db.from("klin_media_generations").select("state").eq("user_id",user.id).eq("id",id).maybeSingle();
+ const refunded=!verified.error&&verified.data?.state==="refunded";
+ if(refunded){finished=true;if(outcome.status==="capacity"&&savedId){const saved=await savedResult();if(saved)return saved;}}
+ if(!refunded||refund.error)console.warn("Media refund verification needed",{kind});
+ const message=outcome.status==="capacity"?"Image creation is temporarily unavailable.":outcome.status==="blocked"?"This image request could not be accepted.":"No completed image was returned.";
+ return reply({reason:outcome.status==="capacity"?"capacity":"provider",refundStatus:refunded?"refunded":"unverified",error:message+(refunded?" Reserved Gems were refunded.":" Refund is not yet confirmed; check your creation history before retrying.")},outcome.status==="capacity"?429:502);
+ }
  part={data:outcome.output.data};
  }else{
  const safePrompt=KLIN_V7_SAFETY_POLICY+"\nGenerate only lawful, non-abusive original media. Do not create sexual imagery of minors, non-consensual intimate imagery, deceptive impersonation, or targeted harassment.\nUser request:\n"+artworkPrompt;
@@ -87,11 +94,11 @@ export async function POST(request:Request){
  let fallback=!key;
  if(key){
  const response=await fetch("https://generativelanguage.googleapis.com/v1beta/interactions",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key,"Api-Revision":"2026-05-20"},body:JSON.stringify({model:"gemini-omni-1.2-flash",input:[{type:"text",text:safePrompt}],response_format:{type:"video",duration:duration+"s",resolution:"360p",aspect_ratio:"16:9"},store:false}),signal:AbortSignal.timeout(240000),cache:"no-store"});
- if(!response.ok){fallback=!!backup&&grokFallbackEligible(response.status);if(!fallback)return reply({reason:response.status===429?"capacity":"provider",error:"Video creation is temporarily unavailable. Reserved Gems will be refunded."},response.status===429?429:502);}
+ if(!response.ok){fallback=!!backup&&grokFallbackEligible(response.status);if(!fallback)return reply({reason:response.status===429?"capacity":"provider",error:"Video creation is temporarily unavailable. Refund is not yet confirmed; check creation history."},response.status===429?429:502);}
  else{const result=await response.json() as {output_video?:Part;steps?:{type?:string;content?:Part[]}[]};part=result.output_video??result.steps?.filter(s=>s.type==="model_output").flatMap(s=>s.content??[]).find(s=>s.type==="video"&&s.data);}
  }
  if(fallback&&backup&&Date.now()+15000<deadline){const video=await grokVideo(safePrompt,backup,deadline,fetch,undefined,duration);if(video){part=video;}}
- if(fallback&&!part?.data)return reply({reason:"capacity",error:"Video backups have no finished result available. Reserved Gems will be refunded."},429);
+ if(fallback&&!part?.data)return reply({reason:"capacity",error:"Video backups have no finished result available. Refund is not yet confirmed; check creation history."},429);
 
  }
  if(!part?.data||part.data.length>34000000){console.warn("Klin media response missing usable output",{kind});return reply({error:"Creation did not return a usable result. Please try again."},502);}
@@ -99,9 +106,9 @@ export async function POST(request:Request){
  const png=bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]));const jpeg=bytes[0]===255&&bytes[1]===216&&bytes[2]===255;const mp4=bytes.subarray(4,8).toString("ascii")==="ftyp";
  const mime=kind==="image"?(png?"image/png":jpeg?"image/jpeg":null):mp4?"video/mp4":null;
  if(!mime)return reply({error:"Invalid generated media."},502);
- const upload=await db.storage.from(bucket).upload(path(user.id,id),bytes,{contentType:mime,upsert:false});if(upload.error)return reply({error:"Could not store generated media. Gems will be refunded."},503);uploaded=true;
+ const upload=await db.storage.from(bucket).upload(path(user.id,id),bytes,{contentType:mime,upsert:false});if(upload.error)return reply({error:"Could not store generated media. Refund is not yet confirmed; check creation history."},503);uploaded=true;
  const settle=await db.rpc("klin_finish_media",{p_user:user.id,p_id:id,p_success:true,p_mime:mime,p_size:bytes.length});if(settle.error)return reply({error:"Could not finalize your media."},503);finished=true;
  const {data:signed}=await db.storage.from(bucket).createSignedUrl(path(user.id,id),900);
  return reply({id,kind,cost,mime,url:signed?.signedUrl??null});
- }catch(e){console.warn("Klin media request interrupted",{name:e instanceof Error?e.name:"unknown"});return reply({error:"Generation interrupted or unavailable. Check your media history."},503)}finally{if(db&&userId&&id&&!finished){try{if(uploaded)await db.storage.from(bucket).remove([path(userId,id)]);const {error}=await db.rpc("klin_finish_media",{p_user:userId,p_id:id,p_success:false,p_mime:null,p_size:null});if(error)console.warn("Media refund reconciliation needed")}catch{console.warn("Media refund reconciliation needed")}}}
+ }catch(e){console.warn("Klin media request interrupted",{name:e instanceof Error?e.name:"unknown"});return reply({error:"Generation interrupted or unavailable. Check your media history."},503)}finally{if(db&&userId&&id&&!finished){try{const {error}=await db.rpc("klin_finish_media",{p_user:userId,p_id:id,p_success:false,p_mime:null,p_size:null});const verified=await db.from("klin_media_generations").select("state").eq("user_id",userId).eq("id",id).maybeSingle();if(error||verified.error||verified.data?.state==="reserved"||!verified.data)console.warn("Media refund reconciliation needed");if(uploaded&&!verified.error&&verified.data?.state==="refunded")await db.storage.from(bucket).remove([path(userId,id)]);}catch{console.warn("Media refund reconciliation needed")}}}
 }
