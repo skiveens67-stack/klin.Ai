@@ -70,3 +70,23 @@ test("Hard rejects unapproved operations, skips dependencies after failure and r
  const controller=new AbortController();controller.abort();assert.deepEqual(executeHardFixture(fixture,{signal:controller.signal}).results.map(x=>x.state),["skipped","skipped"]);
  assert.throws(()=>executeHardFixture({...fixture,operations:[{...fixture.operations[0],tool:"shell"},fixture.operations[1]]}));
 });
+
+import {coordinateHardBrain} from "../experiments/klin-hard-coordination.mjs";
+const slots=Array.from({length:15},(_,i)=>({rank:i+1,port:String(8080+i),model:"model-"+(i+1),key:"a".repeat(32),specialty:"general",checkpoint:(i+1).toString(16).padStart(64,"0"),approved:true}));
+const brainInput={synthetic:true,mode:"v6-standard",prompt:"Reply with the sum of 2 and 2.",task:"general"};
+test("all 21 modes retain rank mapping and use distinct approved loopback slots",async()=>{
+ for(const family of ["v1","v2","v3","v4","v5","v6","x1"])for(const [variant,count] of [["standard",3],["ultra",4],["ultra-smart",5]]){
+  const urls=[];const result=await coordinateHardBrain({...brainInput,mode:family+"-"+variant},{slots,fetcher:async(url,init)=>{
+   assert.match(url,/^http:\/\/127\.0\.0\.1:80[89]\d\/v1\/chat\/completions$/);assert.equal(init.redirect,"error");assert.match(JSON.parse(init.body).messages[0].content,/KLIN V7 ULTRA SAFE/);urls.push(url);
+   return Response.json({choices:[{message:{content:"4"}}]});
+  }});
+  const expected=family==="v6"||family==="x1"?count:1;assert.equal(result.calls,expected);assert.equal(new Set(urls).size,expected);assert.equal(result.answer,"4");assert.equal(result.qualityVerified,false);assert.equal(result.externalFallback,false);
+ }
+});
+test("coordination fails closed for duplicate checkpoints, insufficient slots or unavailable inference",async()=>{
+ const noCall=async()=>assert.fail("unexpected call");
+ assert.equal((await coordinateHardBrain(brainInput,{slots:[slots[0],{...slots[1],checkpoint:slots[0].checkpoint}],fetcher:noCall})).state,"invalid");
+ assert.equal((await coordinateHardBrain(brainInput,{slots:slots.slice(0,2),fetcher:noCall})).state,"unavailable");
+ const bad=await coordinateHardBrain(brainInput,{slots,fetcher:async()=>new Response(null,{status:429})});assert.equal(bad.state,"unavailable");assert.equal(bad.externalFallback,false);
+ const c=new AbortController();c.abort();assert.equal((await coordinateHardBrain(brainInput,{slots,signal:c.signal,fetcher:noCall})).state,"cancelled");
+});
