@@ -178,7 +178,7 @@ function pretty(value: unknown): string {
   return String(value);
 }
 
-export default function WorkspaceModule({ module }: { module: ModuleKey }) {
+export default function WorkspaceModule({ module, ownerId }: { module: ModuleKey; ownerId?: string }) {
   const config = configs[module];
   const [payload, setPayload] = useState<ApiPayload>({});
   const [loading, setLoading] = useState(true);
@@ -283,7 +283,7 @@ export default function WorkspaceModule({ module }: { module: ModuleKey }) {
       </header>
 
       {config.note && <div className="module-note">{config.note}</div>}
-      {module === "projects" && <><BuildEstimator /><OfflineProjectDrafts /></>}
+      {module === "projects" && <><BuildEstimator />{ownerId && <OfflineProjectDrafts key={ownerId} ownerId={ownerId} />}</>}
       {error && <div className="module-alert module-alert-error" role="alert">{error}</div>}
       {notice && <div className="module-alert module-alert-info" role="status">{notice}</div>}
 
