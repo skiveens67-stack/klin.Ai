@@ -35,10 +35,14 @@ async function command(...args:(string|number)[]){
  if(!labEnabled())throw Error("Disabled");
  const configured=process.env.UPSTASH_REDIS_REST_URL?.trim();
  if(!configured)throw Error("missing-url");
- const url=new URL(configured);
+ let url:URL;
+ try{url=new URL(configured);}catch{throw Error("malformed-url");}
  if(!/^https:\/\/[a-z0-9-]+\.upstash\.io\/$/.test(url.href)||!process.env.UPSTASH_REDIS_REST_TOKEN?.trim())throw Error("configuration");
  const r=await fetch(url,{method:"POST",headers:{authorization:"Bearer "+process.env.UPSTASH_REDIS_REST_TOKEN!.trim(),"content-type":"application/json"},
-  body:JSON.stringify(args),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
+  body:JSON.stringify(args),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)}).catch(e=>{
+  if(e?.name==="TimeoutError")throw Error("redis-timeout");
+  throw Error("redis-network");
+ });
  if(!r.ok)throw Error("redis-http-"+r.status);
  const data=await r.json();
  if(data.error){

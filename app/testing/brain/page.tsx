@@ -16,6 +16,6 @@ export default async function Page(){
  <p>CPU fine-tune complete. Updated 2,560 weights over 406 target tokens in 48.24 seconds.</p>
  <details><summary>Checkpoint and evaluation</summary><p style={{overflowWrap:"anywhere"}}>SHA-256 {expectedModel.checkpoint}</p>
  <p>Easy passed six core probes. Both base and tuned weights scored 143/204 (70.1%) on the held-out suite. Medium requires 95%. Hard is locked.</p></details>
- <BrainLab portal={portalOrigin(process.env.KLIN_LAB_PORTAL)}/><p><Link href="/chat" target="_blank" rel="noopener noreferrer">Compare with regular Klin</Link> · <Link href="/bug-reports">Report a problem</Link></p>
+ <BrainLab checkpoint={expectedModel.checkpoint} portal={portalOrigin(process.env.KLIN_LAB_PORTAL)}/><p><Link href="/chat" target="_blank" rel="noopener noreferrer">Compare with regular Klin</Link> · <Link href="/bug-reports">Report a problem</Link></p>
  </main>;
 }

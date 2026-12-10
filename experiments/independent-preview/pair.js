@@ -10,15 +10,17 @@ addEventListener("message",async e=>{
   try{
    const r=await fetch("/api/pair",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({grant:data.grant,origin:e.origin})});
    if(!r.ok)return;
+   const model=await r.json();
    peer=e.source;origin=e.origin;
    status.textContent="Connected. Keep this tab open and return to your Klin testing page.";
-   peer.postMessage({kind:"klin-linked"},origin);
-  }finally{pairing=false;}
+   peer.postMessage({kind:"klin-linked",model},origin);
+  }catch{status.textContent="Cannot reach the local model. Try reconnecting.";}finally{pairing=false;}
   return;
  }
  if(!peer||e.source!==peer||e.origin!==origin)return;
  if(data?.kind==="klin-stop"&&current?.id===data.id){current.abort.abort();return;}
- if(data?.kind!=="klin-chat"||current||typeof data.id!=="string")return;
+ if(data?.kind!=="klin-chat"||typeof data.id!=="string")return;
+ if(current){peer.postMessage({kind:"klin-event",id:data.id,state:"busy"},origin);return;}
  const id=data.id,abort=new AbortController();current={id,abort};
  const start=performance.now();let first=null;
  const tell=event=>peer.postMessage({kind:"klin-event",id,...event},origin);

@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import {verifyPairing} from "../lib/klin-lab-pairing.ts";
-import {previewSystem} from "../lib/klin-preview-profiles.ts";
+import {assertLocalIdentity,ownerLabMessages,verifyLocalCheckpoint} from "../lib/klin-lab-model.ts";
+import {expectedModel,validTurns} from "../lib/klin-lab-relay.ts";
 import {createServer} from "node:http";
 import {askLocalBrain,localBrainConfig} from "../lib/klin-local-brain.ts";
 
@@ -8,7 +9,8 @@ import {askLocalBrain,localBrainConfig} from "../lib/klin-local-brain.ts";
 const localOrigin="http://127.0.0.1:3000";
 const origin=process.env.KLIN_INDEPENDENT_PREVIEW_ORIGIN??localOrigin;
 const cloudOrigin=/^https:\/\/[a-z0-9]+--3000--preview\.chatgpt\.site$/.test(origin);
-if(process.env.KLIN_INDEPENDENT_PREVIEW_ENABLED!=="true"||!localBrainConfig()||(!cloudOrigin&&origin!==localOrigin)){
+const model=localBrainConfig();
+if(process.env.KLIN_INDEPENDENT_PREVIEW_ENABLED!=="true"||!model||(!cloudOrigin&&origin!==localOrigin)){
  throw new Error("Enable and configure the isolated independent preview before starting.");
 }
 
@@ -16,9 +18,12 @@ const assets=new Map([
  ["/",["text/html; charset=utf-8",readFileSync(new URL("../experiments/independent-preview/index.html",import.meta.url))]],
  ["/chat.js",["text/javascript; charset=utf-8",readFileSync(new URL("../experiments/independent-preview/chat.js",import.meta.url))]],
 ]);
-const system=previewSystem("Check calculations and respect exact output formats.");
+const verified=!!process.env.KLIN_LAB_MODEL_FILE;
+if(verified)await verifyLocalCheckpoint(model,process.env.KLIN_LAB_MODEL_FILE);
+const pairingKey=process.env.KLIN_LAB_KEY_FILE&&readFileSync(process.env.KLIN_LAB_KEY_FILE,"utf8").trim();
+if(pairingKey&&(!verified||!cloudOrigin||!/^[a-f0-9]{64}$/.test(pairingKey)))throw Error("Pairing requires the verified checkpoint and Cloud portal");
 const usedGrants=new Map();
-if(cloudOrigin&&process.env.KLIN_LAB_KEY_FILE){
+if(pairingKey){
  assets.set("/pair",["text/html; charset=utf-8",Buffer.from('<!doctype html><meta name="viewport" content="width=device-width"><title>Connect private compute</title><main><h1>Private Klin compute</h1><p id="pair-status" role="status">Waiting for the owner testing page. Keep this tab open.</p></main><script src="/pair.js" defer></script>')]);
  assets.set("/pair.js",["text/javascript; charset=utf-8",readFileSync(new URL("../experiments/independent-preview/pair.js",import.meta.url))]);
 }
@@ -32,10 +37,7 @@ async function readConversation(request){
  }
  try{
   const {messages}=JSON.parse(Buffer.concat(chunks).toString("utf8"));
-  if(!Array.isArray(messages)||messages.length<1||messages.length>13||messages.length%2!==1)return null;
-  if(messages.some((m,i)=>m?.role!==(i%2===0?"user":"assistant")||typeof m.content!=="string"||!m.content.trim()||m.content.length>3000))return null;
-  if(messages.reduce((n,m)=>n+m.content.length,0)>10000)return null;
-  return messages;
+  return validTurns(messages)?messages:null;
  }catch{return null;}
 }
 
@@ -62,10 +64,13 @@ const server=createServer({requestTimeout:10000,headersTimeout:10000,connections
   try{
    for await(const chunk of request){bytes+=chunk.length;if(bytes>4096)return fail(413,"Too large.");body+=chunk.toString();}
    const {origin:peer,grant}=JSON.parse(body);
-   const claim=verifyPairing(grant,peer,origin,readFileSync(process.env.KLIN_LAB_KEY_FILE,"utf8").trim());
+   const claim=verifyPairing(grant,peer,origin,pairingKey);
    for(const [id,expires] of usedGrants)if(expires<=Date.now())usedGrants.delete(id);
    if(!claim||usedGrants.has(claim.id))return fail(403,"Expired or invalid pairing.");
-   usedGrants.set(claim.id,claim.expires);response.end("{}");
+   usedGrants.set(claim.id,claim.expires);
+   await assertLocalIdentity(model);
+   response.setHeader("Content-Type","application/json");
+   response.end(JSON.stringify(expectedModel));
   }catch{return fail(400,"Invalid pairing.");}
   return;
  }
@@ -85,12 +90,15 @@ const server=createServer({requestTimeout:10000,headersTimeout:10000,connections
    response.setHeader("Connection","close");
    return fail(400,"Invalid conversation.");
   }
+  if(verified)await assertLocalIdentity(model);
+  const bounded=await ownerLabMessages(model,messages,abort.signal);
+  if(!bounded)return fail(413,"The message exceeds local model context.");
   response.setHeader("Content-Type","application/x-ndjson; charset=utf-8");
   response.setHeader("X-Accel-Buffering","no");
   response.flushHeaders();
   heartbeat=setInterval(()=>{if(!response.destroyed)response.write("\n");},10000);
   const write=(event)=>{if(!response.destroyed)response.write(JSON.stringify(event)+"\n");};
-  const answer=await askLocalBrain([system,...messages],{greedy:true,maxTokens:320,signal:abort.signal,onToken:token=>write({token})});
+  const answer=await askLocalBrain(bounded,{greedy:true,maxTokens:320,signal:abort.signal,onToken:token=>write({token})});
   if(!response.destroyed)response.end(JSON.stringify({state:answer.state})+"\n");
  }catch{
   if(!response.destroyed)response.destroy();

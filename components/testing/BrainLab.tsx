@@ -6,7 +6,7 @@ async function post(body:unknown){
  const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
  return await r.json();
 }
-export default function BrainLab({portal}:{portal:string|null}){
+export default function BrainLab({portal,checkpoint}:{portal:string|null;checkpoint:string}){
  const peer=useRef<Window|null>(null),portJob=useRef(""),display=useRef(""),pending=useRef<Turn[]>([]);
  const handshake=useRef<ReturnType<typeof setInterval>|null>(null),watchdog=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [linked,setLinked]=useState(false);
@@ -17,7 +17,8 @@ export default function BrainLab({portal}:{portal:string|null}){
  async function connect(){
   if(!portal)return;
   clearTimers();
-  peer.current=window.open(portal+"/pair","klin-private-compute");
+  peer.current?.close();
+  peer.current=window.open(portal+"/pair","_blank");
   if(!peer.current){setState("Allow the private compute window to connect.");return;}
   setLinked(false);setState("Connecting to private compute");
   try{
@@ -37,7 +38,11 @@ export default function BrainLab({portal}:{portal:string|null}){
   function incoming(e:MessageEvent){
    if(!portal||e.origin!==portal||!peer.current||e.source!==peer.current)return;
    const data=e.data;
-   if(data?.kind==="klin-linked"){clearTimers();setLinked(true);setState("Private compute connected");return;}
+   if(data?.kind==="klin-linked"){
+    clearTimers();
+    const verified=data.model?.checkpoint===checkpoint;
+    setLinked(verified);setState(verified?"Private compute connected":"Checkpoint verification failed");return;
+   }
    if(data?.kind!=="klin-event"||!portJob.current||data.id!==portJob.current)return;
    if(typeof data.token==="string"&&display.current.length+data.token.length<=16000){
     display.current+=data.token;setPartial(display.current);setState("Receiving");
@@ -54,13 +59,13 @@ export default function BrainLab({portal}:{portal:string|null}){
   }
   window.addEventListener("message",incoming);
   return ()=>{clearTimers();window.removeEventListener("message",incoming);};
- },[portal]);
+ },[portal,checkpoint]);
  const [turns,setTurns]=useState<Turn[]>([]),[draft,setDraft]=useState(""),[partial,setPartial]=useState("");
  const [state,setState]=useState("Checking runtime"),[active,setActive]=useState(false);
  const [speed,setSpeed]=useState(""),job=useRef(""),generation=useRef(0);
  useEffect(()=>{
   let mounted=true;
-  fetch(path,{cache:"no-store"}).then(r=>r.json()).then(v=>{if(mounted)setState(v.state);}).catch(()=>{if(mounted)setState("unavailable");});
+  fetch(path,{cache:"no-store"}).then(r=>r.json()).then(v=>{if(mounted)setState(v.state==="unavailable"&&portal?"Relay unavailable. Select Connect private compute.":v.state);}).catch(()=>{if(mounted)setState("unavailable");});
   return ()=>{mounted=false;generation.current++;};
  },[]);
  async function send(){
@@ -81,7 +86,7 @@ export default function BrainLab({portal}:{portal:string|null}){
   }
   try{
    const queued=await post({messages:[...context,question]});
-   if(!queued.id)throw Error(queued.state||"Unavailable");
+   if(!queued.id)throw Error(portal&&queued.state==="unavailable"?"Relay unavailable. Select Connect private compute.":queued.state||"Unavailable");
    if(serial!==generation.current){await post({cancel:queued.id});return;}
    job.current=queued.id;
    const started=performance.now();
@@ -90,7 +95,7 @@ export default function BrainLab({portal}:{portal:string|null}){
     const v=await r.json();
     if(serial!==generation.current)return;
     if(!r.ok)throw Error("Connection interrupted. Your draft is available.");
-    setState(v.state);setPartial(v.text||"");
+    setState(v.state==="unavailable"&&portal?"Relay unavailable. Select Connect private compute.":v.state);setPartial(v.text||"");
     if(v.state==="ready"){
      setTurns(t=>[...t,question,{role:"assistant",content:v.text}]);setDraft("");setPartial("");
      setSpeed("First model token "+(v.firstTokenMs/1000).toFixed(2)+" s · Model response "+(v.elapsedMs/1000).toFixed(2)+" s · Including queue "+((performance.now()-started)/1000).toFixed(2)+" s");return;
@@ -107,7 +112,7 @@ export default function BrainLab({portal}:{portal:string|null}){
   const id=job.current;generation.current++;job.current="";setActive(false);setPartial("");setState("Stopped");
   if(id){try{await post({cancel:id});}catch{setState("Disconnected. The job expires automatically.");}}
  }
- return <section><p>Use fictional test data. This tab supplies recent turns. The private relay expires messages automatically.</p>
+ return <section><p>Use fictional test data. Recent turns are kept in this tab. Connect private compute if the relay is unavailable.</p>
  {portal&&<p><button disabled={active} onClick={()=>void connect()}>{linked?"Reconnect private compute":"Connect private compute"}</button> <a href={portal} target="_blank" rel="noreferrer">Open compute portal</a></p>}
  <div aria-label="Conversation">{turns.map((t,i)=><p key={i} style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}><strong>{t.role==="user"?"You":"Klin"}</strong><br/>{t.content}</p>)}</div>
  {partial&&<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{partial}</p>}
