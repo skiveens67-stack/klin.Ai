@@ -1,0 +1,28 @@
+\set ON_ERROR_STOP on
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000000001'),('00000000-0000-4000-8000-000000000002');
+do $$begin
+ if has_table_privilege('anon','public.klin_creator_groups_v2','SELECT') or has_table_privilege('authenticated','public.klin_identity_attestations_v2','SELECT') or has_function_privilege('authenticated','public.klin_cast_charity_vote_v2(uuid,text)','EXECUTE') then raise exception 'Unsafe grants';end if;
+end;$$;
+set role service_role;
+select public.klin_create_group_v2(repeat('a',32),'00000000-0000-4000-8000-000000000001','Fixture game','game',repeat('b',32),repeat('c',64));
+do $$declare i integer;begin
+ if not exists(select 1 from public.klin_creator_members_v2 where group_id=repeat('a',32) and role='owner' and status='active') then raise exception 'Owner missing';end if;
+ for i in 1..10 loop if not public.klin_group_join_limit_v2('00000000-0000-4000-8000-000000000002') then raise exception 'Premature limit';end if;end loop;
+ if public.klin_group_join_limit_v2('00000000-0000-4000-8000-000000000002') then raise exception 'Rate limit failed';end if;
+end;$$;
+reset role;
+insert into public.klin_charity_slate_v2(election_year,charity_id,name,category,draw_order,verified)
+select 2027,'c'||i,'Fixture charity '||i,case when i<10 then 'homeless' when i<20 then 'animal' else 'children' end,i,true from generate_series(0,29) i;
+insert into public.klin_identity_attestations_v2(user_id,provider_session_id,person_key,status,verified_at,expires_at)
+values('00000000-0000-4000-8000-000000000001','session1','same-person','verified',now()-interval '1 day',now()+interval '1 day'),('00000000-0000-4000-8000-000000000002','session2','same-person','verified',now()-interval '1 day',now()+interval '1 day');
+set role service_role;
+insert into public.klin_charity_ballots_v2(election_year,person_key,vote_day,charity_id) values(2027,'same-person','2027-12-22','c11');
+do $$begin
+ begin insert into public.klin_charity_ballots_v2(election_year,person_key,vote_day,charity_id) values(2027,'same-person','2027-12-22','c12');raise exception 'Duplicate vote accepted';exception when unique_violation then null;end;
+ if (select votes from public.klin_charity_rankings_v2(2027,'2027-12-22') where charity_id='c11')<>1 then raise exception 'Wrong ranking';end if;
+ if (select votes from public.klin_charity_rankings_v2(2027,'2027-12-21') where charity_id='c11')<>0 then raise exception 'Cutoff failed';end if;
+ -- Without a verified person and complete current slate the callable route must fail closed.
+ if public.klin_cast_charity_vote_v2('00000000-0000-4000-8000-000000000099','c11') then raise exception 'Unverified voter accepted';end if;
+end;$$;
+reset role;
+select 'Phase integration SQL checks passed' as result;
