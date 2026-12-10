@@ -32,7 +32,7 @@ async function readConversation(request){
  const chunks=[];
  for await(const chunk of request.iterator({destroyOnReturn:false})){
   size+=chunk.length;
-  if(size>24000)return null;
+  if(size>48000)return null;
   chunks.push(chunk);
  }
  try{
@@ -58,6 +58,16 @@ const server=createServer({requestTimeout:10000,headersTimeout:10000,connections
   response.end(asset[1]);
   return;
  }
+ if(request.method==="GET"&&request.url==="/api/runtime"){
+  response.setHeader("Content-Type","application/json");
+  try{
+   if(verified)await assertLocalIdentity(model);
+   response.end(JSON.stringify({state:verified?(running?"busy":"online"):"unverified",model:verified?expectedModel:null}));
+  }catch{
+   response.statusCode=503;response.end(JSON.stringify({state:"offline",model:null}));
+  }
+  return;
+ }
  if(request.method==="POST"&&request.url==="/api/pair"&&assets.has("/pair")){
   if(request.headers.origin!==origin||request.headers["content-type"]!=="application/json")return fail(403,"Invalid origin.");
   let body="",bytes=0;
@@ -76,7 +86,7 @@ const server=createServer({requestTimeout:10000,headersTimeout:10000,connections
  }
  if(request.method!=="POST"||request.url!=="/api/chat")return fail(404,"Unknown route.");
  if(request.headers.origin!==origin||request.headers["content-type"]!=="application/json")return fail(403,"Use the private chat page.");
- if(Number(request.headers["content-length"])>24000)return fail(413,"Conversation is too large.");
+ if(Number(request.headers["content-length"])>48000)return fail(413,"Conversation is too large.");
  if(running)return fail(429,"The local model is answering another request. Try again shortly.");
  running=true;
  const abort=new AbortController();
@@ -101,7 +111,10 @@ const server=createServer({requestTimeout:10000,headersTimeout:10000,connections
   const answer=await askLocalBrain(bounded,{greedy:true,maxTokens:320,signal:abort.signal,onToken:token=>write({token})});
   if(!response.destroyed)response.end(JSON.stringify({state:answer.state})+"\n");
  }catch{
-  if(!response.destroyed)response.destroy();
+  if(!response.destroyed){
+   if(response.headersSent)response.end(JSON.stringify({state:"unavailable"})+"\n");
+   else fail(503,"The local model is temporarily unavailable. Your draft is available.");
+  }
  }finally{
   clearInterval(heartbeat);
   response.off("close",onClose);

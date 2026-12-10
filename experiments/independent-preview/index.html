@@ -11,6 +11,9 @@
   #messages p { padding: .75rem 1rem; background: #172940; border-radius: .5rem; white-space: pre-wrap; overflow-wrap: anywhere }
   #messages p[data-role="user"] { background: #203b55 }
   form { display: grid; gap: .75rem }
+  #model, #checkpoint, #timing { color: #b5cae4; overflow-wrap: anywhere }
+  details { padding: .8rem 1rem; background: #152840; border-radius: .5rem; margin: 1rem 0 }
+  .actions { display: flex; flex-wrap: wrap; gap: .5rem }
   textarea, button { font: inherit; color: inherit; background: #152840; border: 1px solid #6a829d; border-radius: .5rem; padding: .65rem }
   textarea { width: 100%; box-sizing: border-box; resize: vertical }
   button { cursor: pointer }
@@ -20,17 +23,25 @@
 <main>
   <h1>Klin independent brain</h1>
   <p>Private test with one local model and V7 Ultra Safe policy instructions. Use fictional prompts. This page keeps chat context in this tab until you clear or reload it.</p>
+  <p id="model" aria-live="polite">Checking the local model…</p>
+  <details>
+    <summary>Checkpoint and evaluation</summary>
+    <p id="checkpoint">Verifying checkpoint…</p>
+    <p id="training" hidden>CPU fine-tune updated 2,560 weights over 406 supervised targets in 48.24 seconds.</p>
+    <p id="evaluation" hidden>Easy core probes passed. Medium scored 143/204, below the 95% gate. Hard is locked.</p>
+  </details>
   <section id="messages" aria-label="Conversation"></section>
   <form id="chat">
     <label for="prompt">Message</label>
     <textarea id="prompt" rows="3" maxlength="3000" required></textarea>
-    <div>
+    <div class="actions">
       <button id="send">Send</button>
       <button id="stop" type="button" disabled>Stop</button>
       <button id="clear" type="button">Clear conversation</button>
     </div>
   </form>
   <p id="status" role="status"></p>
+  <p id="timing"></p>
 </main>
 <script src="/chat.js" defer></script>
 </html>
