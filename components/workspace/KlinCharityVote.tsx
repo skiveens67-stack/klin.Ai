@@ -1,0 +1,11 @@
+"use client";
+import {useCallback,useEffect,useState} from "react";
+type Candidate={charity_id:string;name:string;category:string;votes:number};
+type State={enabled:boolean;eligible?:boolean;open:boolean;identity?:{status?:string};candidates:Candidate[];note?:string};
+export default function KlinCharityVote(){
+ const [state,setState]=useState<State|null>(null),[choice,setChoice]=useState(""),[busy,setBusy]=useState(false),[error,setError]=useState(""),[notice,setNotice]=useState("");
+ const load=useCallback(async()=>{try{const r=await fetch("/api/gives-back/vote",{cache:"no-store"}),d=await r.json();if(!r.ok)throw Error(d.error||"Voting unavailable.");setState(d);}catch(e){setError(e instanceof Error?e.message:"Voting unavailable.");}},[]);
+ useEffect(()=>{void load()},[load]);
+ async function vote(e:React.FormEvent){e.preventDefault();if(busy||!choice||!state?.open||!state.eligible)return;setBusy(true);setError("");setNotice("");try{const r=await fetch("/api/gives-back/vote",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({charityId:choice})}),d=await r.json();if(!r.ok)throw Error(d.error||"Vote not recorded.");setNotice("Your vote was recorded.");setChoice("");await load();}catch(e){setError(e instanceof Error?e.message:"Vote not recorded.");}finally{setBusy(false);}}
+ return <section className="klin-guide-panel"><h2>Charity voting</h2><p>{state?.note??"Checking availability…"}</p><p>Identity: {state?.identity?.status??"Unknown"} · Voting: {state?.open?"Open":"Closed"}</p><button className="klin-guide-secondary" onClick={()=>void load()}>Refresh</button>{error&&<p role="alert">{error}</p>}{notice&&<p role="status">{notice}</p>}<form onSubmit={vote}>{["homeless","animal","children"].map(c=><fieldset key={c}><legend>{c==="homeless"?"Homeless shelters":c==="animal"?"Animal shelters":"Children’s charities"}</legend>{state?.candidates.filter(x=>x.category===c).map(x=><label key={x.charity_id}><input type="radio" name="charity" value={x.charity_id} checked={choice===x.charity_id} onChange={()=>setChoice(x.charity_id)} disabled={!state.open||!state.eligible}/>{x.name} · {x.votes} votes</label>)}</fieldset>)}<button className="klin-guide-primary" disabled={busy||!choice||!state?.open||!state.eligible}>Submit daily vote</button></form></section>
+}
