@@ -33,14 +33,23 @@ function key(k:string){
 }
 // Accept normal dashboard copy formats while keeping the destination restricted
 // to the provider's HTTPS REST root. A Redis TCP URL is not an HTTP endpoint.
+function redisSetting(configured:string,name:"UPSTASH_REDIS_REST_URL"|"UPSTASH_REDIS_REST_TOKEN"){
+ const value=configured.trim().replace(new RegExp("^"+name+"\\s*=\\s*"),"");
+ if((value.startsWith('"')&&value.endsWith('"'))||(value.startsWith("'")&&value.endsWith("'")))return value.slice(1,-1).trim();
+ return value;
+}
 export function redisRestEndpoint(configured:string):URL|null{
- let value=configured.trim().replace(/^UPSTASH_REDIS_REST_URL\s*=\s*/,"");
- if((value.startsWith('"')&&value.endsWith('"'))||(value.startsWith("'")&&value.endsWith("'")))value=value.slice(1,-1);
+ let value=redisSetting(configured,"UPSTASH_REDIS_REST_URL");
  if(/^[a-z0-9-]+\.upstash\.io\/?$/i.test(value))value="https://"+value;
  try{
   const url=new URL(value);
   return /^https:\/\/[a-z0-9-]+\.upstash\.io\/$/.test(url.href)?url:null;
  }catch{return null;}
+}
+
+export function redisRestToken(configured:string){
+ const value=redisSetting(configured,"UPSTASH_REDIS_REST_TOKEN").replace(/^Bearer +/i,"");
+ return /^[A-Za-z0-9+/._~=-]{16,2048}$/.test(value)?value:null;
 }
 
 async function command(...args:(string|number)[]){
@@ -49,8 +58,8 @@ async function command(...args:(string|number)[]){
  if(!configured)throw Error("missing-url");
  const url=redisRestEndpoint(configured);
  if(!url)throw Error("malformed-url");
- const token=process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
- if(!token)throw Error("configuration");
+ const token=redisRestToken(process.env.UPSTASH_REDIS_REST_TOKEN??"");
+ if(!token)throw Error("malformed-token");
  const r=await fetch(url,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},
   body:JSON.stringify(args),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)}).catch(e=>{
   if(e?.name==="TimeoutError")throw Error("redis-timeout");
