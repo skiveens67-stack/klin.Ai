@@ -8,6 +8,9 @@ type EmailDomain = { id: string; domain: string; status: string; dns_records: Ar
 
 export default function DomainEmailWorkspace() {
   const [query, setQuery] = useState("");
+  const [costSort,setCostSort]=useState<"upfront"|"three-year">("upfront");
+  const [budget,setBudget]=useState("");
+  const [resultSort,setResultSort]=useState<"upfront"|"three-year">("upfront");
   const [results, setResults] = useState<DomainResult[]>([]);
   const [searching, setSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
@@ -36,10 +39,10 @@ export default function DomainEmailWorkspace() {
     event.preventDefault();
     setSearching(true); setSearchError(""); setResults([]);
     try {
-      const response = await fetch("/api/domains/search", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: query }) });
+      const response = await fetch("/api/domains/search", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: query,sort:costSort,...(budget.trim()?{budgetCents:Math.round(Number(budget)*100)}:{}) }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error || "Search failed.");
-      setResults(data.results ?? []); setSourceNote(data.note ?? "");
+      setResultSort(costSort);setResults(data.results ?? []); setSourceNote(data.note ?? "");
     } catch (error) { setSearchError(error instanceof Error ? error.message : "Search failed."); }
     finally { setSearching(false); }
   };
@@ -91,13 +94,14 @@ export default function DomainEmailWorkspace() {
         <div className="klin-domain-section-title"><Globe2 size={19} /><div><h2>Find an affordable domain</h2><p>Search GoDaddy and compare the lowest upfront price with renewal costs.</p></div></div>
         <form className="klin-domain-search" onSubmit={search}>
           <input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Enter a name, e.g. mybusiness" maxLength={60} required />
+          <label>Sort by<select value={costSort} onChange={e=>setCostSort(e.target.value==="three-year"?"three-year":"upfront")}><option value="upfront">Lowest upfront price</option><option value="three-year">Estimated three-year cost</option></select></label><label>Maximum upfront USD (optional)<input type="number" min="0" step="0.01" value={budget} onChange={e=>setBudget(e.target.value)} /></label>
           <button type="submit" disabled={searching}><Search size={16} /> {searching ? "Searching…" : "Find domains"}</button>
         </form>
         {searchError && <p className="klin-domain-error">{searchError}</p>}
         {results.length > 0 && <div className="klin-domain-results">
           <div className="klin-domain-result-head"><span>DOMAIN</span><span>FIRST TERM</span><span>RENEWAL</span><span>STATUS</span></div>
           {results.map((item) => <div className="klin-domain-result" key={item.domain}>
-            <strong>{item.domain}{item === results.find(r => r.available && r.registrationPrice !== null) && <small> · Lowest upfront price</small>}</strong><span>{item.available ? money(item.registrationPrice, item.years) : "—"}</span><span>{item.available ? money(item.renewalPrice, 1) : "—"}</span>
+            <strong>{item.domain}{item === results.find(r => r.available && r.registrationPrice !== null) && <small> · {resultSort==="upfront"?"Lowest upfront quote":"Top ranked estimate"}</small>}</strong><span>{item.available ? money(item.registrationPrice, item.years) : "—"}</span><span>{item.available ? money(item.renewalPrice, 1) : "—"}</span>
             <span className={item.available ? "is-available" : "is-taken"}>{item.available ? item.premium ? "Premium" : "Available" : "Taken"}{item.available && <><br/><a href={"https://www.godaddy.com/domainsearch/find?domainToCheck="+encodeURIComponent(item.domain)} target="_blank" rel="noopener noreferrer">Check at GoDaddy</a><br/><button type="button" onClick={()=>{setDomainInput(item.domain);document.getElementById("klin-connect-domain")?.scrollIntoView({behavior:"smooth"});}}>Use after purchase</button></>}</span>
           </div>)}
           <p className="klin-domain-source">{sourceNote}</p>
