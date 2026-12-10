@@ -2,12 +2,15 @@
 import {useEffect,useRef,useState} from "react";
 import {voicePlainText} from "@/lib/klin-voice-text";
 import {Mic,MicOff,PhoneOff,Square} from "lucide-react";
-type Props={language:string;voice:string;freeMessages?:boolean;onTurn:(text:string)=>Promise<string|null>;onEnd:()=>void;};
+import KlinFaceStage from "./KlinFaceStage";
+import {faceCommand,type FaceCommand} from "@/lib/klin-face-call";
+type Props={language:string;voice:string;freeMessages?:boolean;onTurn:(text:string)=>Promise<string|null>;onView:(file:File,signal:AbortSignal)=>Promise<string|null>;onEnd:()=>void;};
 type Phase="connecting"|"listening"|"thinking"|"speaking"|"muted"|"paused";
-export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,onEnd}:Props){
+export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,onView,onEnd}:Props){
  const [phase,setPhase]=useState<Phase>("connecting"),[error,setError]=useState(""),[last,setLast]=useState(""),[muted,setMuted]=useState(false);
- const turn=useRef(onTurn);turn.current=onTurn;
- const actions=useRef<{mute:(v:boolean)=>void;interrupt:()=>void;resume:()=>void}>({mute:()=>{},interrupt:()=>{},resume:()=>{}});
+ const turn=useRef(onTurn);turn.current=onTurn;const view=useRef(onView);view.current=onView;
+ const [command,setCommand]=useState<{name:FaceCommand;id:number}|null>(null);
+ const actions=useRef<{mute:(v:boolean)=>void;interrupt:()=>void;resume:()=>void;show:(file:File)=>Promise<void>}>({mute:()=>{},interrupt:()=>{},resume:()=>{},show:async()=>{throw Error("Call not ready")}});
  useEffect(()=>{
   let alive=true,paused=false,busy=false,generation=0;let media:MediaStream|null=null,ctx:AudioContext|null=null,recorder:MediaRecorder|null=null,player:HTMLAudioElement|null=null,objectUrl="",timer=0,levelTimer=0,timeout=0;let controller:AbortController|null=null;let audioSource:MediaStreamAudioSourceNode|null=null;let finishSpeech:(()=>void)|null=null;
   function clearRecording(){audioSource?.disconnect();audioSource=null;window.clearInterval(levelTimer);window.clearTimeout(timer);levelTimer=0;timer=0;if(recorder&&recorder.state!=="inactive"){recorder.onstop=null;recorder.stop()}recorder=null;if(media)media.getAudioTracks().forEach(t=>t.enabled=false);}
@@ -35,7 +38,7 @@ export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,
     const res=await fetch("/api/voice/transcribe",{method:"POST",credentials:"same-origin",body:form,signal:controller.signal});const data=await res.json() as {transcript?:string;error?:string};
     if(!alive||paused||epoch!==generation)return;
     if(!res.ok){if(res.status===422){return;}throw Error(data.error||"Voice recognition failed.");}
-    const text=data.transcript?.trim();if(!text)return;setLast(text);const reply=await turn.current(text);
+    const text=data.transcript?.trim();if(!text)return;setLast(text);const local=faceCommand(text);if(local)setCommand({name:local,id:Date.now()});const reply=local?(local==="hands"?"Choose rock, paper or scissors on the screen.":local==="hide"?"I am hiding in the virtual room. Try to find me.":"Okay, I changed my virtual view."):await turn.current(text);
     if(!alive||paused||epoch!==generation)return;
     if(!reply){paused=true;setPhase("paused");setError("No reply received. Check chat or your Gem balance, then resume.");return;}
     const spoken=voicePlainText(reply);setLast(spoken||"Reply received.");if(spoken)await speak(spoken,epoch);
@@ -69,6 +72,7 @@ export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,
    timer=window.setTimeout(()=>finish(heard),30000);
   }
   actions.current={
+   async show(file){if(!alive||paused||busy||!media)throw Error("Wait until Klin is listening.");clearRecording();const epoch=++generation;busy=true;setPhase("thinking");controller=new AbortController();try{const result=await view.current(file,controller.signal);if(!alive||paused||epoch!==generation)return;if(!result)throw Error("No visual reply received. Try again.");const spoken=voicePlainText(result);setLast(spoken||"Picture shared.");if(spoken)await speak(spoken,epoch)}finally{busy=false;controller=null;if(alive&&!paused)listen()}},
    mute(v){paused=v;generation++;if(v){clearRecording();controller?.abort();stopSpeech();setPhase("muted");}else if(!busy){setError("");listen();}else{setPhase("thinking");}},
    interrupt(){if(busy){generation++;controller?.abort();stopSpeech();paused=true;setPhase("paused");setError("Reply interrupted. Tap Resume to speak.");}},
    resume(){if(!alive||busy||!media||!ctx){setError("End the call and try again if microphone access failed.");return;}paused=false;setMuted(false);setError("");void ctx.resume().then(()=>listen()).catch(()=>setError("Could not resume microphone."));}
@@ -79,5 +83,5 @@ export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,
   return()=>{alive=false;generation++;document.removeEventListener("visibilitychange",hidden);controller?.abort();clearRecording();stopSpeech();media?.getTracks().forEach(t=>t.stop());void ctx?.close().catch(()=>{});};
  },[language,voice]);
  const status=phase==="connecting"?"Connecting microphone…":phase==="listening"?"Listening…":phase==="thinking"?"Thinking…":phase==="speaking"?"Speaking…":phase==="muted"?"Microphone muted":"Paused";
- return <section className="klin-live-call" role="dialog" aria-modal="true" aria-label="Klinie voice call"><header><strong>Klinie Voice</strong><small>{freeMessages?"Free preview messages":"0.7 Gems per answered message"}</small></header><div className="klin-live-center"><div className={"klin-live-orb "+phase} aria-hidden="true"><div/><div/><div/></div><h2 aria-live="polite">{status}</h2><p className="klin-live-transcript" aria-live="polite">{last||"Speak naturally. Klinie listens for a pause before replying."}</p>{error&&<p role="alert" className="klin-live-error">{error}</p>}{phase==="paused"&&<button className="klin-live-resume" onClick={()=>actions.current.resume()}>Resume</button>}</div><footer><button className="klin-live-control" onClick={()=>{setMuted(!muted);actions.current.mute(!muted)}} aria-label={muted?"Unmute":"Mute"}>{muted?<MicOff/>:<Mic/>}<span>{muted?"Unmute":"Mute"}</span></button><button className="klin-live-control" disabled={phase!=="speaking"&&phase!=="thinking"} onClick={()=>actions.current.interrupt()} aria-label="Interrupt reply"><Square/><span>Interrupt</span></button><button className="klin-live-control klin-live-end" onClick={onEnd} aria-label="End voice call"><PhoneOff/><span>End</span></button></footer><small className="klin-live-note">Microphone audio is transcribed by the configured service. Voice turns are saved in chat.</small></section>
+ return <section className="klin-live-call" role="dialog" aria-modal="true" aria-label="Klin Face Call"><header><strong>Klin Face Call</strong><small>{freeMessages?"Free preview messages":"0.7 Gems per answered message"}</small></header><div className="klin-live-center"><KlinFaceStage phase={phase} command={command} onShare={file=>actions.current.show(file)}/><h2 aria-live="polite">{status}</h2><p className="klin-live-transcript" aria-live="polite">{last||"Talk naturally, turn on your camera, or ask Klin to play a game."}</p>{error&&<p role="alert" className="klin-live-error">{error}</p>}{phase==="paused"&&<button className="klin-live-resume" onClick={()=>actions.current.resume()}>Resume</button>}</div><footer><button className="klin-live-control" onClick={()=>{setMuted(!muted);actions.current.mute(!muted)}} aria-label={muted?"Unmute":"Mute"}>{muted?<MicOff/>:<Mic/>}<span>{muted?"Unmute":"Mute"}</span></button><button className="klin-live-control" disabled={phase!=="speaking"&&phase!=="thinking"} onClick={()=>actions.current.interrupt()} aria-label="Interrupt reply"><Square/><span>Interrupt</span></button><button className="klin-live-control klin-live-end" onClick={onEnd} aria-label="End face call"><PhoneOff/><span>End</span></button></footer><small className="klin-live-note">Camera preview stays on your device. Only pictures you choose to share are sent to Klin. Voice turns are saved in chat.</small></section>
 }
