@@ -373,3 +373,48 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 .klin-clean-drawer:has(.klin-simple-nav){background:#111c30;}
 .klin-simple-nav a[aria-current=page],.klin-simple-nav a:hover{background:#253753!important;}
 @media(max-width:600px){.klin-simple-tool{min-height:84px;}.klin-simple-tool .klin-feature-icon{width:48px!important;height:48px!important}}
+
+/* Room to use the actual tools: scoped to non-chat pages. */
+.klin-clean-shell:not(.klin-clean-chat-shell) .klin-clean-content{overscroll-behavior:contain}
+.klin-inside-back{width:min(100%,1000px);margin:0 auto;padding:16px clamp(16px,4vw,36px) 0;box-sizing:border-box}
+.klin-inside-back a{display:inline-flex;align-items:center;min-height:44px;color:#bed5ff;font-size:15px;text-decoration:none}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-page{height:auto;min-height:0;overflow:visible;background:transparent!important;padding:18px clamp(16px,4vw,36px) 42px;box-sizing:border-box}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-header{gap:16px;align-items:flex-start;margin-bottom:22px}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-header p{font-size:15px;color:#c4d0e3;line-height:1.6}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-card,.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-panel{min-width:0;background:#142138!important;border:1px solid #304461!important;border-radius:18px;padding:20px!important;margin-top:16px;box-sizing:border-box;overflow-wrap:anywhere}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-card h2,.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-panel h2{font-size:19px;line-height:1.35;margin:0 0 12px;color:#f0f5ff}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-card-title h2{margin:0}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-form{grid-template-columns:minmax(0,1fr);gap:20px}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-field{gap:9px}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-field label,.klin-clean-shell:not(.klin-clean-chat-shell) .module-checkbox-field label{font-size:15px;line-height:1.45}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-field small,.klin-clean-shell:not(.klin-clean-chat-shell) .offline-drafts-copy,.klin-clean-shell:not(.klin-clean-chat-shell) .offline-privacy-note{font-size:14px;line-height:1.6;color:#c4d0e3}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-card input:not([type=checkbox]):not([type=radio]):not([type=range]),.klin-clean-shell:not(.klin-clean-chat-shell) .module-card select,.klin-clean-shell:not(.klin-clean-chat-shell) .module-card textarea,.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-panel input:not([type=checkbox]):not([type=radio]):not([type=range]),.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-panel select{min-height:48px;font-size:16px;max-width:100%;box-sizing:border-box}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-card textarea{min-height:130px}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-submit,.klin-clean-shell:not(.klin-clean-chat-shell) .module-refresh,.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-primary,.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-secondary{min-height:46px;font-size:14px;line-height:1.4;white-space:normal}
+.klin-inside-primary{display:flex;align-items:center;justify-content:center;min-height:50px;padding:12px 16px;border-radius:12px;background:#3069c7;color:white!important;font-weight:650;text-decoration:none;box-sizing:border-box;margin:10px 0}
+.klin-inside-details{width:100%;min-width:0;box-sizing:border-box;border:1px solid #344965;background:#111c30;border-radius:14px;padding:0 16px;margin:12px 0;grid-column:1/-1}
+.klin-inside-details>summary,.klin-record-details>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;cursor:pointer;list-style:none;font-size:15px;font-weight:600;color:#e5edff;overflow-wrap:anywhere}
+.klin-inside-details>summary::-webkit-details-marker,.klin-record-details>summary::-webkit-details-marker{display:none}
+.klin-inside-details>summary span:first-child{min-width:0}
+.klin-inside-details>summary span:last-child{flex-shrink:0;max-width:40%;font-size:14px;color:#c1d4fb}
+.klin-inside-chevron{font-size:22px!important}
+.klin-inside-details[open]>summary .klin-inside-chevron{transform:rotate(180deg)}
+.klin-inside-detail-content{padding:4px 0 18px;display:grid;gap:12px;min-width:0}
+.klin-inside-detail-content>.module-card,.klin-inside-detail-content>.klin-guide-panel{margin:0!important;padding:12px 0!important;background:transparent!important;border:0!important}
+.klin-clean-shell:not(.klin-clean-chat-shell) .module-note,.klin-clean-shell:not(.klin-clean-chat-shell) .module-alert{font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.klin-readable-record{padding:16px;min-width:0;background:#101c2e!important;border-color:#354865!important}
+.klin-readable-record .module-record-title{font-size:17px;margin:0 0 8px}
+.klin-record-description{white-space:pre-wrap;overflow-wrap:anywhere;color:#cedaf0;font-size:15px;line-height:1.55;margin:8px 0}
+.klin-record-details{border-top:1px solid #ffffff18;margin-top:10px}
+.klin-record-details>summary{font-size:13px;min-height:44px;color:#bdd4ff;justify-content:flex-start}
+.klin-record-details>summary:before{content:"＋";font-weight:400}
+.klin-record-details[open]>summary:before{content:"−"}
+.klin-record-details dl{padding-bottom:10px}
+.klin-record-details dt,.klin-record-details dd{font-size:13px!important}
+.klin-inside-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.klin-inside-tabs button{min-height:48px;white-space:normal;font-size:15px}
+.klin-inside-avatar-preview{display:flex;flex-wrap:wrap;align-items:center;gap:20px;background:#142d49;border:1px solid #426b92;border-radius:16px;padding:16px}
+.klin-inside-avatar section{min-width:0;overflow-wrap:anywhere}
+.klin-inside-avatar button:not([aria-label^="Color "]){min-height:44px}
+.klin-inside-details summary:focus-visible,.klin-record-details summary:focus-visible,.klin-inside-primary:focus-visible,.klin-inside-back a:focus-visible{outline:2px solid #b6d2ff;outline-offset:3px}
+@media(max-width:600px){.klin-clean-shell:not(.klin-clean-chat-shell) .module-header{flex-wrap:wrap}.klin-clean-shell:not(.klin-clean-chat-shell) .module-grid,.klin-clean-shell:not(.klin-clean-chat-shell) .module-record dl{grid-template-columns:minmax(0,1fr)}.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-hero{flex-wrap:wrap;gap:10px}.klin-clean-shell:not(.klin-clean-chat-shell) .module-submit{width:100%}.klin-inside-details{padding:0 12px}.klin-clean-shell:not(.klin-clean-chat-shell) .module-card,.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-panel{padding:16px!important}.klin-inside-avatar-preview{justify-content:center}}

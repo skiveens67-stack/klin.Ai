@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import SimpleSection from "@/components/ui/SimpleSection";
 import MediaCreator from "@/components/workspace/MediaCreator";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { FileImage, FilePlus2, RefreshCw } from "lucide-react";
@@ -99,19 +100,18 @@ export default function MediaLibrary() {
   return (
     <main className="module-page">
       <header className="module-header">
-        <div><div className="module-eyebrow">KLIN WORKSPACE</div><h1>Creative Studio</h1><p>Manage private media assets for your projects. Create AI images and short videos, and manage private media assets.</p></div>
+        <div><h1>Pictures and videos</h1><p>Make something new or find your saved creations.</p></div>
         <button type="button" className="module-refresh" onClick={() => void loadAssets()} disabled={loading || uploading}><RefreshCw size={15} /> Refresh</button>
       </header>
 
-      <div className="module-note">Private uploads only. Supported types: JPEG, PNG, WebP, GIF, MP4, WebM, MP3, WAV, M4A, and PDF. Maximum file size: 100 MB.</div>
-
       <MediaCreator/>
-      <div className="module-alert module-alert-warning">Upload confirmation checks the stored size and content type. File-signature inspection, malware scanning, media re-encoding, and moderation are not yet enabled. Do not upload sensitive or untrusted files.</div>
+      <SimpleSection title="Upload your own files"><div className="module-note">Private uploads only. Supported types: JPEG, PNG, WebP, GIF, MP4, WebM, MP3, WAV, M4A, and PDF. Maximum file size: 100 MB.</div>
+      <div className="module-alert module-alert-warning">Files are not fully scanned for harmful content yet. Only upload files you trust, and avoid sensitive personal information.</div>
       {error && <div className="module-alert module-alert-error" role="alert">{error}</div>}
       {notice && <div className="module-alert module-alert-info" role="status">{notice}</div>}
 
       <section className="module-card media-upload-card">
-        <div className="module-card-title"><FilePlus2 size={17} /><h2>Upload an asset</h2></div>
+        <div className="module-card-title"><FilePlus2 size={17} /><h2>Choose a file</h2></div>
         <label className="media-file-picker" htmlFor="media-file">
           <FileImage size={22} />
           <span>{file ? file.name : "Choose a file from your device"}</span>
@@ -119,27 +119,27 @@ export default function MediaLibrary() {
         </label>
         <input id="media-file" className="media-file-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm,audio/mpeg,audio/wav,audio/mp4,application/pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} />
         <button className="module-submit" type="button" disabled={!file || uploading} onClick={() => void uploadFile()}>{uploading ? "Uploading and confirming…" : "Upload privately"}</button>
-      </section>
+      </section></SimpleSection>
 
-      <section className="module-card">
-        <div className="module-card-title"><h2>Your media assets</h2><span className="module-count">{assets.length}</span></div>
+      <SimpleSection title="My uploaded files"><section className="module-card">
+        <div className="module-card-title"><h2>Your files</h2><span className="module-count">{assets.length}</span></div>
         {loading ? <p className="module-empty">Loading assets…</p> : assets.length === 0 ? <p className="module-empty">No media assets uploaded yet.</p> : (
           <div className="module-record-list">
             {assets.map((asset) => (
               <article className="module-record" key={asset.id}>
                 <div className="module-record-title">{asset.asset_type} asset</div>
-                <dl>
+                <details className="klin-record-details"><summary>File details</summary><dl>
                   <div><dt>Content type</dt><dd>{asset.content_type}</dd></div>
                   <div><dt>Size</dt><dd>{formatSize(asset.size_bytes)}</dd></div>
                   <div><dt>Status</dt><dd>{asset.status}</dd></div>
                   <div><dt>Created</dt><dd>{new Date(asset.created_at).toLocaleString()}</dd></div>
                   <div><dt>Asset ID</dt><dd>{asset.id}</dd></div>
-                </dl>
+                </dl></details>
               </article>
             ))}
           </div>
         )}
-      </section>
+      </section></SimpleSection>
     </main>
   );
 }

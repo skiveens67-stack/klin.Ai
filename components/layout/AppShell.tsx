@@ -76,7 +76,7 @@ export default function AppShell({userEmail,children}:{userEmail:string;children
  {showCompanion&&(chat||guide)&&<div className={"klin-companion-header"+(companionExpanded||guide?"":" is-collapsed")}><div className="klin-companion-label"><strong>Klinie &amp; companion</strong><small>{guide?guide.phase===1?"Heading to the menu…":guide.phase===2?"Opening "+guide.label+"…":"Here it is!":"Your AI helper"}</small><button type="button" className="klin-companion-toggle" aria-expanded={!!(companionExpanded||guide)} onClick={()=>setCompanionExpanded(v=>!v)}>{companionExpanded?"Minimize":"Expand"}</button></div>{(companionExpanded||guide)&&<div className="klin-companion-dock-fit"><CompanionDock guide={guide} mood={chatMood} reaction={chatReaction}/></div>}</div>}
  <OfflineSupport/>
  <SectionAdBanner pathname={pathname}/>
- <div className="klin-clean-content"><PreviewTermsGate>{children}</PreviewTermsGate></div>
+ <div className="klin-clean-content"><PreviewTermsGate>{!chat&&pathname!=="/work"&&<div className="klin-inside-back"><Link href="/work">← All tools</Link></div>}{children}</PreviewTermsGate></div>
  </div>
  </div>
 }

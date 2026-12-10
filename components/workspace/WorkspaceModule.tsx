@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import OfflineProjectDrafts from "@/components/offline/OfflineProjectDrafts";
 import BuildEstimator from "@/components/projects/BuildEstimator";
+import SimpleSection from "@/components/ui/SimpleSection";
+import Link from "next/link";
 import { CheckCheck, Plus, RefreshCw } from "lucide-react";
 
 export type ModuleKey =
@@ -33,8 +35,8 @@ type ModuleConfig = {
 
 const configs: Record<ModuleKey, ModuleConfig> = {
   projects: {
-    title: "Projects",
-    description: "Create and organize your websites, apps, games, and other creator projects.",
+    title: "My projects",
+    description: "Find your saved creations or start a new one.",
     endpoint: "/api/projects",
     collection: "projects",
     fields: [
@@ -101,7 +103,7 @@ const configs: Record<ModuleKey, ModuleConfig> = {
   },
   family: {
     title: "Family Hub",
-    description: "Create your family space. Managed profiles and trusted membership are controlled by account ownership.",
+    description: "Keep your family space and members together.",
     endpoint: "/api/family",
     collection: "families",
     fields: [{ name: "name", label: "Family name", required: true, placeholder: "The family" }],
@@ -278,18 +280,19 @@ export default function WorkspaceModule({ module, ownerId }: { module: ModuleKey
   return (
     <main className="module-page">
       <header className="module-header">
-        <div><div className="module-eyebrow">KLIN WORKSPACE</div><h1>{config.title}</h1><p>{config.description}</p></div>
+        <div><h1>{config.title}</h1><p>{config.description}</p></div>
         <button type="button" className="module-refresh" onClick={() => void load()} disabled={loading || busy}><RefreshCw size={15} /> Refresh</button>
       </header>
 
       {config.note && <div className="module-note">{config.note}</div>}
-      {module === "projects" && <><BuildEstimator />{ownerId && <OfflineProjectDrafts key={ownerId} ownerId={ownerId} />}</>}
+      {module === "projects" && <Link href="/builder" className="klin-inside-primary">Make something new</Link>}
       {error && <div className="module-alert module-alert-error" role="alert">{error}</div>}
       {notice && <div className="module-alert module-alert-info" role="status">{notice}</div>}
 
-      {config.fields && (
+      {config.fields && !(module === "family" && (rows.length > 0 || loading)) && (
+        <SimpleSection title={module==="projects"?"Save a project idea":module==="family"?"Create your family":config.formMethod==="PUT"?"Change settings":"Add new"}>
         <section className="module-card">
-          <div className="module-card-title"><Plus size={17} /><h2>{module === "learning" || module === "communications" ? "Update record" : "Create new"}</h2></div>
+          <div className="module-card-title"><Plus size={17} /><h2>{module === "learning" || module === "communications" ? "Save your changes" : module==="family"?"Your family name":"Add details"}</h2></div>
           <form className="module-form" onSubmit={submit}>
             {config.fields.map((field) => (
               <div className={field.type === "checkbox" ? "module-checkbox-field" : "module-field"} key={field.name}>
@@ -312,9 +315,9 @@ export default function WorkspaceModule({ module, ownerId }: { module: ModuleKey
                 )}
               </div>
             ))}
-            <button type="submit" className="module-submit" disabled={busy}>{busy ? "Saving…" : config.formMethod === "PUT" ? "Save changes" : "Create draft"}</button>
+            <button type="submit" className="module-submit" disabled={busy}>{busy ? "Saving…" : config.formMethod === "PUT" ? "Save changes" : module==="family"?"Create family":"Save"}</button>
           </form>
-        </section>
+        </section></SimpleSection>
       )}
 
       {module === "notifications" && rows.length > 0 && rows.some((row) => !row.read_at) && (
@@ -326,32 +329,36 @@ export default function WorkspaceModule({ module, ownerId }: { module: ModuleKey
           <section className="module-balance-card"><span>Total Gems</span><strong>{pretty(wallet?.balance_gems ?? 0)} <small>GEMS</small></strong><p>Combined wallet balance</p></section>
           <section className="module-balance-card"><span>Purchased Gems</span><strong>{pretty(wallet?.purchased_gems ?? 0)} <small>GEMS</small></strong><p>Available for eligible Klin Store purchases</p></section>
           <section className="module-balance-card"><span>Subscription Gems</span><strong>{pretty(wallet?.subscription_gems ?? 0)} <small>GEMS</small></strong><p>For eligible AI and Klin features; not spendable in the Store</p></section>
-          <section className="module-card"><div className="module-card-title"><h2>Subscriptions</h2></div>{subscriptions.length === 0 ? <p className="module-empty">No subscription records yet.</p> : <RecordList rows={subscriptions} />}</section>
+          <section className="module-card"><div className="module-card-title"><h2>Subscriptions</h2></div>{subscriptions.length === 0 ? <p className="module-empty">No subscription records yet.</p> : <RecordList rows={subscriptions} module="wallet" />}</section>
         </>
       )}
 
       <section className="module-card">
-        <div className="module-card-title"><h2>{module === "wallet" ? "Recent transactions" : module === "notifications" ? "Your notifications" : "Saved records"}</h2><span className="module-count">{rows.length}</span></div>
-        {loading ? <p className="module-empty">Loading…</p> : rows.length === 0 ? <p className="module-empty">Nothing here yet.</p> : <RecordList rows={rows} />}
+        <div className="module-card-title"><h2>{module === "wallet" ? "Recent transactions" : module === "notifications" ? "Your notifications" : module==="projects"?"Saved projects":module==="family"?"Your family":"Saved items"}</h2><span className="module-count">{rows.length}</span></div>
+        {loading ? <p className="module-empty">Loading…</p> : rows.length === 0 ? <p className="module-empty">Nothing here yet.</p> : <RecordList rows={rows} module={module} />}
       </section>
+      {module==="projects"&&<><SimpleSection title="Estimate time and cost"><BuildEstimator/></SimpleSection>{ownerId&&<SimpleSection title="Offline drafts"><OfflineProjectDrafts key={ownerId} ownerId={ownerId}/></SimpleSection>}</>}
     </main>
   );
 }
 
-function RecordList({ rows }: { rows: Row[] }) {
-  return (
-    <div className="module-record-list">
-      {rows.map((row, index) => {
-        const id = typeof row.id === "string" ? row.id : String(index);
-        const title = String(row.title ?? row.name ?? row.display_name ?? row.course_key ?? row.category ?? row.transaction_type ?? row.channel ?? row.id ?? "Record");
-        const entries = Object.entries(row).filter(([key]) => !["id", "metadata", "rule_config", "controls"].includes(key));
-        return (
-          <article className="module-record" key={id}>
-            <div className="module-record-title">{title}</div>
-            <dl>{entries.slice(0, 8).map(([key, value]) => <div key={key}><dt>{key.replaceAll("_", " ")}</dt><dd>{pretty(value)}</dd></div>)}</dl>
-          </article>
-        );
-      })}
-    </div>
-  );
+const recordFields:Record<ModuleKey,string[]>={
+ projects:["project_type","status","visibility","updated_at"],marketplace:["listing_type","price_minor","currency","status"],social:["visibility","status","created_at"],learning:["progress_percent","score","updated_at"],wallet:["amount_gems","amount","gems","status","created_at","plan_code","current_period_end","description"],notifications:["created_at","read_at"],family:["created_at"],devices:["device_type","status","created_at"],communications:["channel","permission_tier","enabled"],checkins:["cadence_minutes","status","created_at"],"trusted-contacts":["channel","is_emergency","priority","status"]
+};
+const labels:Record<string,string>={project_type:"Type",listing_type:"Listing type",price_minor:"Price (minor units)",updated_at:"Last updated",created_at:"Date",read_at:"Read on",plan_code:"Plan",current_period_end:"Renewal date",progress_percent:"Progress (%)",permission_tier:"Permission",cadence_minutes:"Every (minutes)",is_emergency:"Emergency contact",amount_gems:"Gems",device_type:"Device type"};
+function readable(key:string,value:unknown){if(value===null||value===undefined)return "";if(typeof value==="object")return "";if(key.endsWith("_at")||key==="current_period_end"){const d=new Date(String(value));if(!Number.isNaN(d.getTime()))return d.toLocaleDateString()}return typeof value==="string"&&["status","project_type","listing_type","visibility","permission_tier","device_type","plan_code"].includes(key)?value.replaceAll("_"," "):pretty(value)}
+function RecordList({rows,module}:{rows:Row[];module:ModuleKey}){
+ return <div className="module-record-list">{rows.map((row,index)=>{
+ const id=typeof row.id==="string"?row.id:String(index);
+ const title=String(row.title??row.name??row.display_name??row.course_key??row.category??row.transaction_type??row.channel??"Saved item").replaceAll("_"," ");
+ const description=module==="projects"?row.description:module==="notifications"||module==="social"?row.body:null;
+ const members=Array.isArray(row.family_members)?row.family_members:[],profiles=Array.isArray(row.managed_profiles)?row.managed_profiles:[];
+ const fields=recordFields[module].filter(key=>row[key]!==null&&row[key]!==undefined&&readable(key,row[key])!=="");
+ return <article className="module-record klin-readable-record" key={id}><div className="module-record-title">{title}</div>
+ {typeof description==="string"&&description&&<p className="klin-record-description">{description}</p>}
+ {module==="family"&&<div className="klin-family-summary"><p>{members.filter(m=>m&&typeof m==="object"&&m.status==="active").length} active members</p>{profiles.map((p,i)=>p&&typeof p==="object"&&typeof p.display_name==="string"?<p key={String(p.id??i)}>{p.display_name}</p>:null)}</div>}
+ {module==="notifications"&&!row.read_at&&<small>Unread</small>}
+ {(fields.length>0||module==="projects"||module==="trusted-contacts")&&<details className="klin-record-details"><summary>More details</summary><dl>{fields.map(key=><div key={key}><dt>{labels[key]??key.replaceAll("_"," ")}</dt><dd>{readable(key,row[key])}</dd></div>)}{(module==="projects"||module==="trusted-contacts")&&typeof row.id==="string"&&<div><dt>{module==="projects"?"Project ID":"Contact ID"}</dt><dd>{row.id}</dd></div>}</dl></details>}
+ </article>
+ })}</div>
 }

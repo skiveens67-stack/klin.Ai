@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import SimpleSection from "@/components/ui/SimpleSection";
 import { Bot, CheckCircle2, CircleDollarSign, Clock3, Code2, Film, Gauge, Layers3, ShieldCheck, Workflow } from "lucide-react";
 
 type Estimate = {
@@ -207,58 +208,23 @@ export default function AutonomousBuilder() {
     <main className="module-page">
       <header className="module-header">
         <div>
-          <div className="module-eyebrow">KLIN AUTONOMOUS STUDIO</div>
-          <h1>Autonomous Builder</h1>
-          <p>Plan, build, test and package complete digital products with coordinated specialist agents.</p>
+          <h1>Make something</h1>
+          <p>Tell Klin what you want to make. Start with a name and your idea.</p>
         </div>
       </header>
 
       <section className="module-card">
-        <div className="module-card-title"><Workflow size={18} /><h2>What Klin can build</h2></div>
-        <div className="module-grid">
-          {deliverables.map((item, index) => (
-            <div className="module-list-item" key={item}>
-              {index === 0 ? <Code2 size={17} /> : index === 1 ? <Film size={17} /> : index === 2 ? <Layers3 size={17} /> : <CircleDollarSign size={17} />}
-              <span>{item}</span>
-            </div>
-          ))}
-        </div>
-        <p className="offline-privacy-note">Klin delivers digital infrastructure and setup instructions. It does not register legal entities, open bank accounts, or perform other offline legal or physical actions.</p>
-      </section>
-
-      <section className="module-card">
-        <div className="module-card-title"><Bot size={18} /><h2>Build team and plan limits</h2></div>
-        <p className="offline-drafts-copy">Choose the plan you intend to use. The server must verify your actual active subscription before it can authorize a build; selecting a plan here does not unlock capacity.</p>
-        <div className="module-grid">
-          {plans.map((item) => (
-            <button type="button" key={item.name} onClick={() => { setPlan(item.name); setEstimate(null); }} className={`module-plan-card ${plan === item.name ? "module-plan-card-selected" : ""}`} aria-pressed={plan === item.name}>
-              <strong>{item.name}</strong><b>{item.price}</b><span>{item.agents} · {item.duration}</span><small>{item.discount}</small><small>{item.roles}</small>
-            </button>
-          ))}
-        </div>
-        <button type="button" className="module-submit" disabled={checkoutLoading || selectedPlan.code === "free" || !enabledPlanCodes.includes(selectedPlan.code)} onClick={() => void subscribeToSelectedPlan()}>{checkoutLoading ? "Opening secure checkout…" : selectedPlan.code === "free" ? "Free plan selected" : enabledPlanCodes.includes(selectedPlan.code) ? `Subscribe to ${selectedPlan.name} · ${selectedPlan.price}` : "Builder checkout coming soon"}</button>
-        <div className="module-alert module-alert-info mt-3"><strong>Klin V6 Ultra Smart — separate paid intelligence plan</strong><br />Unlocks the V6 Ultra Smart model level as an add-on to your current builder capacity. Its price is controlled by Klin&apos;s Stripe configuration and is not guessed here. <button type="button" className="mt-2 rounded-lg border border-cyan-300/30 px-3 py-2 text-xs text-cyan-100" disabled={v6CheckoutLoading || !enabledPlanCodes.includes("klin_v6_ultra")} onClick={() => void subscribeToV6Ultra()}>{v6CheckoutLoading ? "Opening V6 checkout…" : enabledPlanCodes.includes("klin_v6_ultra") ? "Subscribe to V6 Ultra Smart" : "V6 Ultra Smart coming soon"}</button></div>
-        <div className="module-alert module-alert-info mt-2"><strong>Klin V7 Ultra Safe — Free and always active</strong><br />Automatic privacy, safety and Dignity Shield checks apply to every module and every plan. No upgrade or activation is required.</div>
-        {checkoutError && <div className="module-alert module-alert-error" role="alert">{checkoutError}</div>}
-        <div className="module-card-title"><ShieldCheck size={17} /><h3>Specialist roles</h3></div>
-        <div className="module-grid">
-          {["Klin Tester — QA, security and functionality", "Klin Builder — websites, apps and software", "Klin Animator — animation and video workflows", "Klin Calculator — estimates, deposits and invoices", "Klin Helper — user support and coordination", "Klin Safety & Law — privacy, safety and compliance review"].map((role) => <div className="module-list-item" key={role}><CheckCircle2 size={16} /><span>{role}</span></div>)}
-        </div>
-        <Link href="/agents/modules" className="mt-3 inline-flex rounded-lg border border-cyan-300/20 px-3 py-2 text-xs text-cyan-100">Configure and copy Klin Modules</Link>
-        <p className="offline-privacy-note">Plan capacity and module-level ceilings are verified by the server for individual module requests. Parallel worker scheduling and isolated project execution are not connected yet.</p>
-      </section>
-
-      <section className="module-card">
-        <div className="module-card-title"><Gauge size={18} /><h2>Prepare a locked build quote</h2></div>
-        <p className="offline-drafts-copy">Describe the work first. Klin estimates time and cost before any build starts. No agents are started and no payment is taken by this quote calculator.</p>
+        <div className="module-card-title"><Gauge size={18} /><h2>Your idea</h2></div>
+        <p className="offline-drafts-copy">Get an estimated time and cost first. This step does not start a build or charge you.</p>
         <div className="module-form">
           <div className="module-field"><label htmlFor="builder-title">Project name</label><input id="builder-title" maxLength={120} value={title} onChange={(event) => { setTitle(event.target.value); setSavedQuote(null); }} placeholder="e.g. My video platform" /></div>
-          <div className="module-field"><label htmlFor="builder-type">Product type</label><select id="builder-type" value={projectType} onChange={(event) => { setProjectType(event.target.value); setEstimate(null); }}><option value="website">Website</option><option value="video_app">Video application</option><option value="mobile_app">Mobile app</option><option value="game">Game</option><option value="business">Digital business kit / platform</option><option value="other">Other software</option></select></div>
-          <div className="module-field"><label htmlFor="builder-description">What should it do?</label><textarea id="builder-description" rows={5} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setSavedQuote(null); }} placeholder="Describe the users, main features, pages, workflows, integrations and expected result." /></div>
-          <div className="module-field"><label htmlFor="builder-features">Feature count</label><input id="builder-features" type="number" min={0} max={100} value={features} onChange={(event) => { setFeatures(Number(event.target.value)); setEstimate(null); setSavedQuote(null); }} /></div>
-          <div className="module-field"><label htmlFor="builder-integrations">External integrations</label><input id="builder-integrations" type="number" min={0} max={100} value={integrations} onChange={(event) => { setIntegrations(Number(event.target.value)); setEstimate(null); setSavedQuote(null); }} /></div>
-          <div className="module-field"><label htmlFor="builder-assets">Media/assets</label><input id="builder-assets" type="number" min={0} max={100} value={assets} onChange={(event) => { setAssets(Number(event.target.value)); setEstimate(null); setSavedQuote(null); }} /></div>
-          <button type="button" className="module-submit" disabled={loading || !title.trim() || !description.trim() || [features, integrations, assets].some((value) => !Number.isInteger(value) || value < 0 || value > 100)} onClick={() => void createQuote()}>{loading ? "Preparing quote…" : "Calculate locked build quote"}</button>
+          <div className="module-field"><label htmlFor="builder-type">What are you making?</label><select id="builder-type" value={projectType} onChange={(event) => { setProjectType(event.target.value); setEstimate(null); }}><option value="website">Website</option><option value="video_app">Video application</option><option value="mobile_app">Mobile app</option><option value="game">Game</option><option value="business">Digital business kit / platform</option><option value="other">Other software</option></select></div>
+          <div className="module-field"><label htmlFor="builder-description">What should it do?</label><textarea id="builder-description" rows={5} maxLength={5000} value={description} onChange={(event) => { setDescription(event.target.value); setSavedQuote(null); }} placeholder="For example: a website about my pets, with pictures and a quiz." /></div>
+          <SimpleSection title="Optional build details"><div className="module-field"><label htmlFor="builder-features">Number of features</label><input id="builder-features" type="number" min={0} max={100} value={features} onChange={(event) => { setFeatures(Number(event.target.value)); setEstimate(null); setSavedQuote(null); }} /></div>
+          <div className="module-field"><label htmlFor="builder-integrations">Number of connected services</label><input id="builder-integrations" type="number" min={0} max={100} value={integrations} onChange={(event) => { setIntegrations(Number(event.target.value)); setEstimate(null); setSavedQuote(null); }} /></div>
+          <div className="module-field"><label htmlFor="builder-assets">Number of pictures or other files</label><input id="builder-assets" type="number" min={0} max={100} value={assets} onChange={(event) => { setAssets(Number(event.target.value)); setEstimate(null); setSavedQuote(null); }} /></div>
+          </SimpleSection>
+          <button type="button" className="module-submit" disabled={loading || !title.trim() || !description.trim() || [features, integrations, assets].some((value) => !Number.isInteger(value) || value < 0 || value > 100)} onClick={() => void createQuote()}>{loading ? "Preparing quote…" : "Get time and cost estimate"}</button>
         </div>
         {error && <div className="module-alert module-alert-error" role="alert">{error}</div>}
         {estimate && quote && (
@@ -281,7 +247,44 @@ export default function AutonomousBuilder() {
         )}
       </section>
 
-      <section className="module-card">
+<SimpleSection title="What can I make?">      <section className="module-card">
+        <div className="module-card-title"><Workflow size={18} /><h2>What Klin can build</h2></div>
+        <div className="module-grid">
+          {deliverables.map((item, index) => (
+            <div className="module-list-item" key={item}>
+              {index === 0 ? <Code2 size={17} /> : index === 1 ? <Film size={17} /> : index === 2 ? <Layers3 size={17} /> : <CircleDollarSign size={17} />}
+              <span>{item}</span>
+            </div>
+          ))}
+        </div>
+        <p className="offline-privacy-note">Klin delivers digital infrastructure and setup instructions. It does not register legal entities, open bank accounts, or perform other offline legal or physical actions.</p>
+      </section>
+
+</SimpleSection>
+<SimpleSection title="Build plans and advanced tools">      <section className="module-card">
+        <div className="module-card-title"><Bot size={18} /><h2>Build team and plan limits</h2></div>
+        <p className="offline-drafts-copy">Choose the plan you intend to use. The server must verify your actual active subscription before it can authorize a build; selecting a plan here does not unlock capacity.</p>
+        <div className="module-grid">
+          {plans.map((item) => (
+            <button type="button" key={item.name} onClick={() => { setPlan(item.name); setEstimate(null); }} className={`module-plan-card ${plan === item.name ? "module-plan-card-selected" : ""}`} aria-pressed={plan === item.name}>
+              <strong>{item.name}</strong><b>{item.price}</b><span>{item.agents} · {item.duration}</span><small>{item.discount}</small><small>{item.roles}</small>
+            </button>
+          ))}
+        </div>
+        <button type="button" className="module-submit" disabled={checkoutLoading || selectedPlan.code === "free" || !enabledPlanCodes.includes(selectedPlan.code)} onClick={() => void subscribeToSelectedPlan()}>{checkoutLoading ? "Opening secure checkout…" : selectedPlan.code === "free" ? "Free plan selected" : enabledPlanCodes.includes(selectedPlan.code) ? `Subscribe to ${selectedPlan.name} · ${selectedPlan.price}` : "Builder checkout coming soon"}</button>
+        <div className="module-alert module-alert-info mt-3"><strong>Klin V6 Ultra Smart — separate paid intelligence plan</strong><br />Unlocks the V6 Ultra Smart model level as an add-on to your current builder capacity. Check the approved price before subscribing. <button type="button" className="mt-2 rounded-lg border border-cyan-300/30 px-3 py-2 text-xs text-cyan-100" disabled={v6CheckoutLoading || !enabledPlanCodes.includes("klin_v6_ultra")} onClick={() => void subscribeToV6Ultra()}>{v6CheckoutLoading ? "Opening V6 checkout…" : enabledPlanCodes.includes("klin_v6_ultra") ? "Subscribe to V6 Ultra Smart" : "V6 Ultra Smart coming soon"}</button></div>
+        <div className="module-alert module-alert-info mt-2"><strong>Klin V7 Ultra Safe — Free and always active</strong><br />Automatic privacy, safety and Dignity Shield checks apply to every module and every plan. No upgrade or activation is required.</div>
+        {checkoutError && <div className="module-alert module-alert-error" role="alert">{checkoutError}</div>}
+        <div className="module-card-title"><ShieldCheck size={17} /><h3>Specialist roles</h3></div>
+        <div className="module-grid">
+          {["Klin Tester — QA, security and functionality", "Klin Builder — websites, apps and software", "Klin Animator — animation and video workflows", "Klin Calculator — estimates, deposits and invoices", "Klin Helper — user support and coordination", "Klin Safety & Law — privacy, safety and compliance review"].map((role) => <div className="module-list-item" key={role}><CheckCircle2 size={16} /><span>{role}</span></div>)}
+        </div>
+        <Link href="/agents/modules" className="mt-3 inline-flex rounded-lg border border-cyan-300/20 px-3 py-2 text-xs text-cyan-100">Configure and copy Klin Modules</Link>
+        <p className="offline-privacy-note">Plan capacity and module-level ceilings are verified by the server for individual module requests. Parallel worker scheduling and isolated project execution are not connected yet.</p>
+      </section>
+
+</SimpleSection>
+<SimpleSection title="How builds are checked">      <section className="module-card">
         <div className="module-card-title"><ShieldCheck size={18} /><h2>Build safety and delivery gates</h2></div>
         <ol className="module-ordered-list">
           <li>Planner creates milestones and assigns non-overlapping work areas.</li>
@@ -290,8 +293,9 @@ export default function AutonomousBuilder() {
           <li>At the selected 5%–10% checkpoints, Klin saves a version, reports progress and waits for user review.</li>
           <li>At 100%, the reviewed product is packaged in a watermarked sandbox. Publishing and source export remain locked until payment clears.</li>
         </ol>
-        <p className="offline-privacy-note">Primary build strategy: Klin&apos;s own builder and Unity for game execution. Grok coding assistance is a gated backup, not an execution engine. <a href="https://grok.com/" target="_blank" rel="noopener noreferrer">Open Grok separately</a>. Automatic heartbeat monitoring, two-minute offline pause, durable cloud snapshots, real multi-agent execution, generated-project QA, watermark enforcement and pay-to-publish are planned but not operational. Do not treat this page as proof that these controls are running.</p>
+        <p className="offline-privacy-note">Builds will use supported creation and testing tools. Automatic heartbeat monitoring, two-minute offline pause, durable cloud snapshots, real multi-agent execution, generated-project QA, watermark enforcement and pay-to-publish are planned but not operational. Do not treat this page as proof that these controls are running.</p>
       </section>
-    </main>
+    </SimpleSection>
+</main>
   );
 }
