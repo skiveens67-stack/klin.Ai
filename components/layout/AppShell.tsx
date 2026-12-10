@@ -46,7 +46,7 @@ export default function AppShell({userEmail,children}:{userEmail:string;children
  useEffect(()=>{setOpen(false)},[pathname]);
  useEffect(()=>{let active=true;fetch("/api/account/profile",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(active&&d?.profile?.username)setName(d.profile.username)}).catch(()=>{});return()=>{active=false}},[]);
  useEffect(()=>{if(!open)return;const key=(e:KeyboardEvent)=>{if(e.key==="Escape")setOpen(false)};window.addEventListener("keydown",key);return()=>window.removeEventListener("keydown",key)},[open]);
- async function signOut(){setSigningOut(true);setError("");try{const r=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});if(!r.ok)throw new Error("Sign out failed.");window.location.assign("/login")}catch(e){setError(e instanceof Error?e.message:"Sign out failed.");setSigningOut(false)}}
+ async function signOut(){setSigningOut(true);setError("");try{const r=await fetch("/api/auth/logout",{method:"POST",credentials:"same-origin"});if(!r.ok)throw new Error("Sign out failed.");window.dispatchEvent(new Event("klin:session-ended"));try{localStorage.setItem("klin-offline-session-ended",crypto.randomUUID())}catch{/* optional cross-tab signal */}window.location.assign("/login")}catch(e){setError(e instanceof Error?e.message:"Sign out failed.");setSigningOut(false)}}
  function chatAction(action:string){setOpen(false);window.dispatchEvent(new Event("klin:chat:"+action))}
  return <div ref={shellRef} className={"klin-clean-shell"+(chat?" klin-clean-chat-shell":"")}>
  {open&&<button className="klin-clean-scrim" aria-label="Close navigation" onClick={()=>setOpen(false)}/>}
