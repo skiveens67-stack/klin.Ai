@@ -42,3 +42,13 @@ test("private compute grants bind owner preview, destination and expiry",async()
  assert.equal(verifyPairing(g+"x",a,portal,key),null);
  assert.equal(verifyPairing(g,a,portal,"a".repeat(64)),null);
 });
+
+test("Redis accepts dashboard copy formats and rejects other destinations",async()=>{
+ const {redisRestEndpoint}=await import("../lib/klin-lab-relay.ts");
+ for(const value of ["https://sample-123.upstash.io/","sample-123.upstash.io","UPSTASH_REDIS_REST_URL='https://sample-123.upstash.io'"]){
+  assert.equal(redisRestEndpoint(value)?.href,"https://sample-123.upstash.io/");
+ }
+ for(const value of ["https://sample.upstash.io@host.invalid/","redis://sample.upstash.io:6379","https://sample.upstash.io/command","https://sample.upstash.io/?secret=1","https://upstash.io.evil.invalid","https://sample.upstash.io:444/","127.0.0.1"]){
+  assert.equal(redisRestEndpoint(value),null);
+ }
+});

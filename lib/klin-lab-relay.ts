@@ -31,14 +31,27 @@ function key(k:string){
  const tenant=createHash("sha256").update(encryptionKey()).update(process.env.VERCEL_URL??"local").digest("hex").slice(0,24);
  return "klin:lab:{"+tenant+"}:"+k;
 }
+// Accept normal dashboard copy formats while keeping the destination restricted
+// to the provider's HTTPS REST root. A Redis TCP URL is not an HTTP endpoint.
+export function redisRestEndpoint(configured:string):URL|null{
+ let value=configured.trim().replace(/^UPSTASH_REDIS_REST_URL\s*=\s*/,"");
+ if((value.startsWith('"')&&value.endsWith('"'))||(value.startsWith("'")&&value.endsWith("'")))value=value.slice(1,-1);
+ if(/^[a-z0-9-]+\.upstash\.io\/?$/i.test(value))value="https://"+value;
+ try{
+  const url=new URL(value);
+  return /^https:\/\/[a-z0-9-]+\.upstash\.io\/$/.test(url.href)?url:null;
+ }catch{return null;}
+}
+
 async function command(...args:(string|number)[]){
  if(!labEnabled())throw Error("Disabled");
  const configured=process.env.UPSTASH_REDIS_REST_URL?.trim();
  if(!configured)throw Error("missing-url");
- let url:URL;
- try{url=new URL(configured);}catch{throw Error("malformed-url");}
- if(!/^https:\/\/[a-z0-9-]+\.upstash\.io\/$/.test(url.href)||!process.env.UPSTASH_REDIS_REST_TOKEN?.trim())throw Error("configuration");
- const r=await fetch(url,{method:"POST",headers:{authorization:"Bearer "+process.env.UPSTASH_REDIS_REST_TOKEN!.trim(),"content-type":"application/json"},
+ const url=redisRestEndpoint(configured);
+ if(!url)throw Error("malformed-url");
+ const token=process.env.UPSTASH_REDIS_REST_TOKEN?.trim();
+ if(!token)throw Error("configuration");
+ const r=await fetch(url,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},
   body:JSON.stringify(args),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)}).catch(e=>{
   if(e?.name==="TimeoutError")throw Error("redis-timeout");
   throw Error("redis-network");
