@@ -62,6 +62,8 @@ export default function SettingsPanel({ email }: { email: string }) {
     return () => { cancelled = true; };
   }, []);
 
+  useEffect(()=>{const openSection=()=>{const id=window.location.hash.slice(1);if(!["email","profile","passkeys","security"].includes(id))return;const panel=document.getElementById(id);if(panel instanceof HTMLDetailsElement){panel.open=true;panel.scrollIntoView({block:"nearest"});}};openSection();window.addEventListener("hashchange",openSection);return()=>window.removeEventListener("hashchange",openSection)},[]);
+
   const updateProfile = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setSavingProfile(true);
