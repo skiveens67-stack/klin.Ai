@@ -127,7 +127,7 @@ alter table public.klin_group_projects_v2 enable row level security;
 revoke all on public.klin_group_projects_v2 from public,anon,authenticated,service_role;
 grant select,insert,delete on public.klin_group_projects_v2 to service_role;
 create function public.klin_group_link_project_v2(p_user uuid,p_group text,p_project uuid) returns boolean
-language plpgsql security invoker set search_path='' as $
+language plpgsql security invoker set search_path='' as $$
 declare n integer;
 begin
  perform 1 from public.klin_creator_groups_v2 g join public.klin_creator_members_v2 m on m.group_id=g.id where g.id=p_group and g.owner_id=p_user and m.user_id=p_user and m.status='active' and m.role='owner' for share of g,m;
@@ -136,13 +136,13 @@ begin
  if not found then return false;end if;
  insert into public.klin_group_projects_v2(group_id,project_id) values(p_group,p_project) on conflict do nothing;
  get diagnostics n=row_count;return n=1;
-end;$;
+end;$$;
 create function public.klin_group_list_projects_v2(p_user uuid,p_group text) returns table(id uuid,title text,description text,project_type text,updated_at timestamptz)
-language sql stable security invoker set search_path='' as $
+language sql stable security invoker set search_path='' as $$
  select p.id,p.title,p.description,p.project_type,p.updated_at from public.klin_group_projects_v2 l join public.klin_creator_groups_v2 g on g.id=l.group_id join public.klin_creator_members_v2 m on m.group_id=g.id join public.creator_projects p on p.id=l.project_id and p.owner_user_id=g.owner_id where l.group_id=p_group and m.user_id=p_user and m.status='active' and p.status='draft' order by p.updated_at desc limit 100;
-$;
+$$;
 create function public.klin_group_edit_project_v2(p_user uuid,p_group text,p_project uuid,p_title text,p_description text,p_expected timestamptz) returns boolean
-language plpgsql security invoker set search_path='' as $
+language plpgsql security invoker set search_path='' as $$
 declare n integer; o uuid;
 begin
  if p_expected is null or (p_title is null and p_description is null) or (p_title is not null and char_length(btrim(p_title)) not between 1 and 120) or (p_description is not null and char_length(p_description)>5000) then return false;end if;
@@ -150,16 +150,16 @@ begin
  if not found then return false;end if;
  update public.creator_projects set title=coalesce(btrim(p_title),title),description=coalesce(btrim(p_description),description),updated_at=clock_timestamp() where id=p_project and owner_user_id=o and status='draft' and updated_at=p_expected;
  get diagnostics n=row_count;return n=1;
-end;$;
+end;$$;
 create function public.klin_group_unlink_project_v2(p_user uuid,p_group text,p_project uuid) returns boolean
-language plpgsql security invoker set search_path='' as $
+language plpgsql security invoker set search_path='' as $$
 declare n integer;
 begin
  perform 1 from public.klin_creator_groups_v2 where id=p_group and owner_id=p_user for share;
  if not found then return false;end if;
  delete from public.klin_group_projects_v2 where group_id=p_group and project_id=p_project;
  get diagnostics n=row_count;return n=1;
-end;$;
+end;$$;
 revoke all on function public.klin_group_link_project_v2(uuid,text,uuid),public.klin_group_list_projects_v2(uuid,text),public.klin_group_edit_project_v2(uuid,text,uuid,text,text,timestamptz),public.klin_group_unlink_project_v2(uuid,text,uuid) from public,anon,authenticated,service_role;
 grant execute on function public.klin_group_link_project_v2(uuid,text,uuid),public.klin_group_list_projects_v2(uuid,text),public.klin_group_edit_project_v2(uuid,text,uuid,text,text,timestamptz),public.klin_group_unlink_project_v2(uuid,text,uuid) to service_role;
 commit;
