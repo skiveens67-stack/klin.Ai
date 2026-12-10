@@ -18,7 +18,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 22
-      - run: node --experimental-strip-types --test tests/klin-five-phase-foundations.test.mjs tests/klin-next-five-foundations.test.mjs tests/klin-third-five-foundations.test.mjs tests/klin-membership-allowance.test.mjs
+      - run: node --experimental-strip-types --test tests/klin-five-phase-foundations.test.mjs tests/klin-next-five-foundations.test.mjs tests/klin-third-five-foundations.test.mjs tests/klin-membership-allowance.test.mjs tests/klin-charity-results.test.mjs
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -34,6 +34,18 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
+      - name: Nonpayment HTTP access control smoke test
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: http://127.0.0.1:3198
+          NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: fixture-only-not-a-real-key
+          KLIN_EARLY_ACCESS_ENABLED: 'false'
+          KLIN_PHASE_INTEGRATION_ENABLED: 'false'
+          NEXT_TELEMETRY_DISABLED: '1'
+        run: |
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3197 > /tmp/klin-smoke.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node qa/klin-nonpayment-smoke.mjs || { cat /tmp/klin-smoke.log; exit 1; }
   database:
     runs-on: ubuntu-latest
     timeout-minutes: 5
