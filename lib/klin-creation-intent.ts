@@ -10,7 +10,8 @@ function normalizeCreationPrefix(value:string){
 }
 
 export function creationIntent(text:string,previous?:CreationRequest):CreationRequest|null{
- const clean=normalizeCreationPrefix(text.trim().replace(/^(?:(?:hi|hey|hello|yo)[,!.]?\s+)+(?=(?:please\s+)?(?:make|create|generate|draw|build|design|develop|produce|can|could|would|i\s+(?:want|need|would like))\b)/i,"")).replace(/^(?:yes|yeah|yep|ys|okay|ok|sure)[,!.]?\s+(?=(?:please\s+)?(?:make|create|generate|draw|build|design)\b)/i,"");
+ const command=text.trim().replace(/^((?:please\s+)?(?:make|create|generate|draw|design)\s+(?:me|us))[.!,:]+\s+(?=(?:a\s+|an\s+)?(?:image|picture|pic|photo|video)\b)/i,"$1 ");
+ const clean=normalizeCreationPrefix(command.replace(/^(?:(?:hi|hey|hello|yo)[,!.]?\s+)+(?=(?:please\s+)?(?:make|create|generate|draw|build|design|develop|produce|can|could|would|i\s+(?:want|need|would like))\b)/i,"")).replace(/^(?:yes|yeah|yep|ys|okay|ok|sure)[,!.]?\s+(?=(?:please\s+)?(?:make|create|generate|draw|build|design)\b)/i,"");
  if(!clean||clean.length>3000)return null;
  if(previous?.prompt&&["image","video"].includes(previous.kind)&&/^(?:please\s+)?(?:try again|retry|make (?:it|the (?:image|picture|video))|create it|generate it|do it|okay make it)[.!]?$/i.test(clean))return previous;
  if(previous&&!previous.prompt&&!/^(?:no|cancel|stop|never mind|actually|what|why|how|can you|can u|do you|tell me)\b/i.test(clean)&&! /\?$/.test(clean)&&! /^(?:create|make|build|generate|design)\b/i.test(clean))return {kind:previous.kind,prompt:clean};

@@ -13,3 +13,5 @@ test("requests to draw a new subject preserve it and bypass unrelated saved artw
   assert.equal(creationIntent(text),null);
  }
 });
+
+test("reported punctuation and barking-dog request resolve to the right saved illustration",()=>{for(const ask of ["Make me. Image of a dog barking","Make me a image of a dog barking","Make me an image of a barking dog"]){const request=creationIntent(ask);assert.equal(request?.kind,"image");assert.equal(savedLibraryMatch(request.prompt),"barking-dog-fresh");}const drawing=librarySvg("barking-dog-fresh");assert.ok(drawing.includes('rx="18" ry="23"'));assert.ok(drawing.includes("M335 252L366 241"));assert.notEqual(drawing,librarySvg("dog-fresh"));assert.equal(savedLibraryMatch("a realistic dog barking at a child"),null);assert.equal(creationIntent("Make me. Happy"),null);});
