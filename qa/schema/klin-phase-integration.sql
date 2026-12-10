@@ -105,7 +105,7 @@ grant execute on function public.klin_create_group_v2(text,uuid,text,text,text,t
 create table public.klin_chat_plugin_v2(
  id uuid primary key,
  owner_id uuid not null references auth.users(id) on delete cascade,
- conversation_id uuid not null,
+ conversation_id uuid not null references public.conversations(id) on delete cascade,
  provider text not null check(provider='github'),
  envelope jsonb,
  revoked_at timestamptz,
