@@ -319,3 +319,37 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 .klin-companion-dock-fit{height:76px;overflow:hidden}.klin-companion-dock-fit>.klin-companion-dock{top:0;transform:scale(.73);transform-origin:100% 0}
 @media(max-width:700px){.klin-companion-dock-fit{height:72px}.klin-companion-dock-fit>.klin-companion-dock{top:0;transform:scale(.69);transform-origin:100% 0}}
 @media(max-width:340px){.klin-companion-dock-fit>.klin-companion-dock{transform:scale(.68)}}
+
+
+/* Simple interface: mobile-first, progressive disclosure. Chat composer and messages unchanged. */
+.klin-simple-work{max-width:960px;padding:clamp(20px,5vw,44px) clamp(16px,4vw,36px) max(36px,env(safe-area-inset-bottom));}
+.klin-simple-work .klin-clean-work-heading h1{font-size:clamp(25px,5vw,36px);line-height:1.2;overflow-wrap:anywhere;}
+.klin-simple-work .klin-clean-work-heading p{font-size:16px;line-height:1.55;margin-bottom:22px;color:#c3c3cb}
+.klin-simple-work .klin-clean-search{min-height:52px}
+.klin-simple-main,.klin-simple-more{margin-top:28px}
+.klin-simple-main h2,.klin-simple-more h2{font-size:18px;font-weight:650;color:#f2f2f5;margin:0 0 14px}
+.klin-simple-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.klin-simple-tool{display:flex;align-items:center;gap:14px;min-width:0;min-height:98px;padding:16px;background:#191b20;border:1px solid #ffffff20;border-radius:16px;color:#f4f4f6;text-decoration:none;box-sizing:border-box}
+.klin-simple-tool>svg:first-child{flex:none;color:#9ebeff}
+.klin-simple-tool>svg:last-child{flex:none;color:#a1a7b3}
+.klin-simple-tool>span{display:grid;gap:6px;min-width:0;flex:1}
+.klin-simple-tool strong{font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.klin-simple-tool small{font-size:14px;line-height:1.45;color:#c1c3cc;overflow-wrap:anywhere}
+.klin-simple-tool:hover{background:#242830;border-color:#ffffff40;color:#fff}
+.klin-simple-more details{border-bottom:1px solid #ffffff20;margin:0 0 8px}
+.klin-simple-more summary,.klin-simple-nav-group summary{display:flex;justify-content:space-between;align-items:center;gap:12px;cursor:pointer;min-height:54px;font-size:16px;font-weight:600;list-style:none;color:#e7e8ee}
+.klin-simple-more summary::-webkit-details-marker,.klin-simple-nav-group summary::-webkit-details-marker{display:none}
+.klin-simple-more summary svg,.klin-simple-nav-group summary svg{flex:none;color:#aeb4c0}
+.klin-simple-more details[open]>summary svg,.klin-simple-nav-group[open]>summary svg{transform:rotate(180deg)}
+.klin-simple-more details .klin-simple-grid{padding:4px 0 16px}
+.klin-simple-more h3{font-size:16px;color:#c2c5ce;margin:22px 0 12px}
+.klin-simple-help{font-size:14px;line-height:1.6;color:#c1c3cc;margin:28px 0 0}
+.klin-simple-help a{color:#a7c5ff;text-decoration:underline}
+.klin-simple-nav{gap:5px;padding-bottom:10px}
+.klin-simple-nav>a,.klin-simple-nav>button{min-height:48px}
+.klin-simple-nav a>svg,.klin-simple-nav button>svg{flex:none}
+.klin-simple-nav-group{margin-top:8px;border-top:1px solid #ffffff18}
+.klin-simple-nav-group summary{padding:10px;font-size:15px}
+.klin-simple-nav-group a{padding-left:18px!important;font-size:14px;min-height:46px}
+.klin-simple-nav a:focus-visible,.klin-simple-nav button:focus-visible,.klin-simple-nav summary:focus-visible,.klin-simple-work a:focus-visible,.klin-simple-work summary:focus-visible,.klin-simple-work input:focus-visible{outline:2px solid #a9c7ff!important;outline-offset:2px}
+@media(max-width:600px){.klin-simple-grid{grid-template-columns:minmax(0,1fr);gap:10px}.klin-simple-tool{min-height:78px;padding:14px}.klin-simple-main,.klin-simple-more{margin-top:24px}}
