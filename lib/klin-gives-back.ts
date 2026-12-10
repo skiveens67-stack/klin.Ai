@@ -42,11 +42,11 @@ const cents=(n:number)=>Number.isSafeInteger(n)&&n>=0;
 // Exact integer cents. Allocate rounding remainder to recipient; no money is moved.
 export function donationQuote(amountCents:number){
  if(!cents(amountCents)||amountCents<1)throw Error("Invalid donation");
- const handlingCents=Number(BigInt(amountCents)*5n/100n);return {charityCents:amountCents-handlingCents,handlingCents,amountCents};
+ const handlingCents=Number(BigInt(amountCents)*BigInt(5)/BigInt(100));return {charityCents:amountCents-handlingCents,handlingCents,amountCents};
 }
 export function annualGiving(profitCents:number){
  if(!Number.isSafeInteger(profitCents))throw Error("Invalid profit");
- const p=BigInt(Math.max(0,profitCents)),fund=p*20n/100n,first=fund*50n/100n,second=fund*30n/100n,third=fund-first-second,trees=p*2n/100n;
+ const p=BigInt(Math.max(0,profitCents)),fund=p*BigInt(20)/BigInt(100),first=fund*BigInt(50)/BigInt(100),second=fund*BigInt(30)/BigInt(100),third=fund-first-second,trees=p*BigInt(2)/BigInt(100);
  return {first:Number(first),second:Number(second),third:Number(third),trees:Number(trees),retained:Number(p-fund-trees),treeTarget:100,christmasSeparate:true};
 }
 // Only verified settled payment events enter this synthetic idempotency ledger.
