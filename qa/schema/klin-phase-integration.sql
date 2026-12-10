@@ -101,4 +101,20 @@ grant select on public.klin_identity_attestations_v2,public.klin_charity_slate_v
 grant select,insert on public.klin_charity_ballots_v2 to service_role;
 revoke all on function public.klin_create_group_v2(text,uuid,text,text,text,text),public.klin_group_join_limit_v2(uuid),public.klin_cast_charity_vote_v2(uuid,text),public.klin_charity_rankings_v2(integer,date) from public,anon,authenticated,service_role;
 grant execute on function public.klin_create_group_v2(text,uuid,text,text,text,text),public.klin_group_join_limit_v2(uuid),public.klin_cast_charity_vote_v2(uuid,text),public.klin_charity_rankings_v2(integer,date) to service_role;
+-- New chat-scoped credentials. No reactivation of retired global plugins.
+create table public.klin_chat_plugin_v2(
+ id uuid primary key,
+ owner_id uuid not null references auth.users(id) on delete cascade,
+ conversation_id uuid not null,
+ provider text not null check(provider='github'),
+ envelope jsonb,
+ revoked_at timestamptz,
+ last_test_at timestamptz,
+ created_at timestamptz not null default now(),
+ check ((revoked_at is null and envelope is not null) or (revoked_at is not null and envelope is null))
+);
+create unique index klin_chat_plugin_one_active_v2 on public.klin_chat_plugin_v2(owner_id,conversation_id,provider) where revoked_at is null;
+alter table public.klin_chat_plugin_v2 enable row level security;
+revoke all on public.klin_chat_plugin_v2 from public,anon,authenticated,service_role;
+grant select,insert,update on public.klin_chat_plugin_v2 to service_role;
 commit;
