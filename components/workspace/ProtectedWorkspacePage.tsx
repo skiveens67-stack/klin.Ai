@@ -4,5 +4,5 @@ import { requireAuthenticatedUser } from "@/lib/supabase/require-user";
 
 export default async function ProtectedWorkspacePage({ module }: { module: ModuleKey }) {
   const user = await requireAuthenticatedUser();
-  return <AppShell userEmail={user.email ?? ""}><WorkspaceModule module={module} /></AppShell>;
+  return <AppShell userEmail={user.email ?? ""}><WorkspaceModule module={module} ownerId={user.id} /></AppShell>;
 }
