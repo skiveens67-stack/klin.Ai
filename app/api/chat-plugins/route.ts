@@ -2,6 +2,7 @@ import {NextResponse} from "next/server";
 import {randomUUID} from "node:crypto";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {createSupabaseAdminClient} from "@/lib/supabase/admin";
+import {repositoryReadUrl,repositoryMetadata} from "@/lib/klin-github-repository-read";
 import {hasTrustedOrigin,readLimitedJson} from "@/lib/request-security";
 import {sealPluginCredential,openPluginCredential,pluginActionAllowed,type PluginScope,type PluginEnvelope} from "@/lib/klin-chat-plugin-policy";
 export const dynamic="force-dynamic";
@@ -32,21 +33,23 @@ export async function POST(request:Request){if(!hasTrustedOrigin(request))return
   const {data,error}=await db.from("klin_chat_plugin_v2").insert({id,owner_id:user.id,conversation_id:b.chatId,provider:"github",envelope}).select(fields).single();
   if(error?.code==="23505")return reply({error:"Revoke the existing connection before adding another."},409);if(error)throw Error();return reply({connection:data},201);
  }
- if(!uuid(b.id)||Object.keys(b).some(k=>!["action","chatId","id"].includes(k)))return reply({error:"Invalid connection request."},400);
+ if(!uuid(b.id)||Object.keys(b).some(k=>!(b.action==="read-repository"?["action","chatId","id","owner","repository"]:["action","chatId","id"]).includes(k)))return reply({error:"Invalid connection request."},400);
  if(b.action==="revoke"){
   const {data,error}=await db.from("klin_chat_plugin_v2").update({revoked_at:new Date().toISOString(),envelope:null}).eq("id",b.id).eq("owner_id",user.id).eq("conversation_id",b.chatId).is("revoked_at",null).select("id").maybeSingle();
   if(error)throw Error();if(!data)return reply({error:"Active connection not found."},404);return reply({revoked:true});
  }
- if(b.action==="test"){
+ if(b.action==="test"||b.action==="read-repository"){
+  const readRepo=b.action==="read-repository";const url=readRepo?repositoryReadUrl(b.owner,b.repository):"https://api.github.com/user";if(!url)return reply({error:"Provide a valid repository owner and name."},400);
   const now=new Date(),cutoff=new Date(now.getTime()-30000).toISOString();
   const {data,error}=await db.from("klin_chat_plugin_v2").update({last_test_at:now.toISOString()}).eq("id",b.id).eq("owner_id",user.id).eq("conversation_id",b.chatId).is("revoked_at",null).or("last_test_at.is.null,last_test_at.lt."+cutoff).select("id,envelope").maybeSingle();
   if(error)throw Error();if(!data)return reply({error:"Connection unavailable or recently tested."},429);
   const scope:PluginScope={owner:user.id,chat:b.chatId,connection:b.id,provider:"github"};
   if(!pluginActionAllowed({scope,authenticatedOwner:user.id,activeChat:b.chatId,action:"repository:read",grantedActions:["repository:read"],revoked:false,explicitApproval:true}))return reply({error:"Connection not authorized."},403);
   const token=openPluginCredential(scope,data.envelope as PluginEnvelope,key);
-  const response=await fetch("https://api.github.com/user",{method:"GET",headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","User-Agent":"Klin-Chat-Connection"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
+  const response=await fetch(url,{method:"GET",headers:{Authorization:"Bearer "+token,Accept:"application/vnd.github+json","User-Agent":"Klin-Chat-Connection"},redirect:"error",cache:"no-store",signal:AbortSignal.timeout(8000)});
   if(!response.ok){await response.body?.cancel();return reply({error:"GitHub did not verify this connection."},502);}
-  const result=await response.json() as {login?:unknown};if(typeof result.login!=="string"||! /^[a-zA-Z0-9-]{1,100}$/.test(result.login))return reply({error:"Unexpected connection response."},502);
+  const reader=response.body?.getReader();if(!reader)return reply({error:"Empty connection response."},502);const decoder=new TextDecoder();let bytes=0,raw="";try{while(true){const chunk=await reader.read();if(chunk.done)break;bytes+=chunk.value.byteLength;if(bytes>128*1024){await reader.cancel();return reply({error:"Connection response too large."},502);}raw+=decoder.decode(chunk.value,{stream:true});}raw+=decoder.decode();}finally{reader.releaseLock();}
+  const result=JSON.parse(raw) as {login?:unknown};if(readRepo){const metadata=repositoryMetadata(result,String(b.owner),String(b.repository));if(!metadata)return reply({error:"Unexpected repository response."},502);return reply({repository:metadata,note:"Read-only metadata; no files, writes or automatic chat dispatch."});}if(typeof result.login!=="string"||! /^[a-zA-Z0-9-]{1,100}$/.test(result.login))return reply({error:"Unexpected connection response."},502);
   return reply({verified:true,account:result.login,note:"Read-only connection test. Chat tool execution is not enabled."});
  }
  return reply({error:"Unsupported action."},400);
