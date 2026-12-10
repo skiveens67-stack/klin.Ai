@@ -1,0 +1,47 @@
+import {mkdir,writeFile} from "node:fs/promises";
+import {join} from "node:path";
+import sharp from "sharp";
+// Only curated, non-personal topics. A reviewer must inspect candidates before activation.
+const topics=[
+ ["dog","Dogs"],["cat","Cats"],["rabbit","Rabbits"],["horse","Horses"],["butterfly","Butterflies"],
+ ["bird","Birds"],["duck","Ducks"],["squirrel","Squirrels"],["elephant","Elephants"],["giraffe","Giraffes"],
+ ["flower","Flowers"],["rose","Roses"],["sunflower","Sunflowers"],["tree","Trees"],["forest","Forests"],
+ ["mountain","Mountains"],["waterfall","Waterfalls"],["lake","Lakes"],["beach","Beaches"],["sunset","Sunsets"],
+ ["apple","Apples"],["orange","Oranges (fruit)"],["strawberry","Strawberries"],["bicycle","Bicycles"],["train","Trains"]
+];
+const out="stock-candidates";await mkdir(out,{recursive:true});
+const headers={"User-Agent":"KlinPhotoCatalog/1.0 (support@klin.help)"};
+const pause=ms=>new Promise(r=>setTimeout(r,ms));
+const allowed=new Map([["CC0","CC0 1.0"],["CC0 1.0","CC0 1.0"],["CC BY 4.0","CC BY 4.0"],["CC BY 3.0","CC BY 3.0"],["CC BY-SA 4.0","CC BY-SA 4.0"],["CC BY-SA 3.0","CC BY-SA 3.0"]]);
+const plain=s=>String(s??"").replace(/<[^>]*>/g," ").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/\s+/g," ").trim().slice(0,400);
+const rows=[],seen=new Set();
+for(const [topic,category] of topics){
+ let count=0,continuation={},pages=0;
+ while(count<20&&pages++<5){
+  const q=new URLSearchParams({action:"query",format:"json",formatversion:"2",generator:"categorymembers",gcmtitle:"Category:"+category,gcmtype:"file",gcmnamespace:"6",gcmlimit:"50",prop:"imageinfo",iiprop:"url|mime|size|sha1|extmetadata",...continuation});
+  let result;
+  try{const r=await fetch("https://commons.wikimedia.org/w/api.php?"+q,{headers,signal:AbortSignal.timeout(15000),redirect:"error"});if(!r.ok)break;result=await r.json()}catch{break}
+  for(const file of result.query?.pages??[]){
+   if(count>=20||rows.length>=500)break;
+   const i=file.imageinfo?.[0],m=i?.extmetadata??{},license=allowed.get(m.LicenseShortName?.value),author=plain(m.Artist?.value),licenseUrl=m.LicenseUrl?.value;
+   if(!i||i.mime!=="image/jpeg"||!license||!author||!/^https:\/\/creativecommons\.org\/(?:licenses\/(?:by|by-sa)\/(?:3\.0|4\.0)|publicdomain\/zero\/1\.0)\/?$/.test(licenseUrl??"")||m.Restrictions?.value||i.size>12000000||i.width<400||i.height<400||i.width*i.height>25000000||!/^https:\/\/upload\.wikimedia\.org\/wikipedia\/commons\//.test(i.url??"")||!/^https:\/\/commons\.wikimedia\.org\/wiki\/File:/.test(i.descriptionurl??"")||!/^([0-9a-f]{40})$/.test(i.sha1??"")||seen.has(i.sha1))continue;
+   // Machine metadata is not a visual safety or realism verdict.
+   try{
+    const r=await fetch(i.url,{headers,signal:AbortSignal.timeout(15000),redirect:"error"});if(!r.ok||!r.body||!(r.headers.get("content-type")??"").startsWith("image/jpeg"))continue;
+    const reader=r.body.getReader(),chunks=[];let size=0;
+    for(;;){const x=await reader.read();if(x.done)break;size+=x.value.length;if(size>12000000){await reader.cancel();throw Error("Oversize")}chunks.push(x.value)}
+    const image=await sharp(Buffer.concat(chunks),{failOn:"warning",limitInputPixels:25000000}).rotate().resize({width:1200,height:1200,fit:"inside",withoutEnlargement:true}).jpeg({quality:85}).toBuffer();
+    const id="stock-"+i.sha1,localPath=id+".jpg";
+    await writeFile(join(out,localPath),image);seen.add(i.sha1);rows.push({id,topic,title:plain(file.title?.replace(/^File:/,"").replace(/\.jpe?g$/i,"")),description:plain(m.ImageDescription?.value)||topic,author,license,licenseUrl,source:i.descriptionurl,url:i.url,localPath});
+    count++;
+   }catch{/* Invalid or unavailable photos never count. */}
+   await pause(250);
+  }
+  continuation=result.continue;if(!continuation)break;await pause(500);
+ }
+ console.log(topic+": "+count+" downloaded candidates");
+}
+await writeFile(join(out,"candidates.json"),JSON.stringify(rows,null,2)+"\n");
+await writeFile(join(out,"REVIEW.txt"),"Review every image for photography, relevance, child safety and reuse rights. Copy only accepted JPGs and manifest entries into data/klin-stock/approved.json. No automatic activation.\n");
+console.log("VERIFIED DOWNLOAD COUNT (not reviewed): "+rows.length);
+if(rows.length<500)process.exitCode=1;
