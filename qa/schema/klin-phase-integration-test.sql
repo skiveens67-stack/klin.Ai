@@ -58,6 +58,9 @@ do $$declare stamp timestamptz;begin
  update public.klin_creator_members_v2 set role='editor' where user_id='00000000-0000-4000-8000-000000000002';
  if not public.klin_group_edit_project_v2('00000000-0000-4000-8000-000000000002',repeat('a',32),'30000000-0000-4000-8000-000000000001','Updated',null,stamp) then raise exception 'Editor denied';end if;
  if public.klin_group_edit_project_v2('00000000-0000-4000-8000-000000000002',repeat('a',32),'30000000-0000-4000-8000-000000000001','Stale',null,stamp) then raise exception 'Stale edit';end if;
+ update public.klin_creator_members_v2 set role='viewer',status='denied' where user_id='00000000-0000-4000-8000-000000000002';
+ if exists(select 1 from public.klin_group_list_projects_v2('00000000-0000-4000-8000-000000000002',repeat('a',32))) then raise exception 'Removed member read';end if;
+ if public.klin_group_edit_project_v2('00000000-0000-4000-8000-000000000002',repeat('a',32),'30000000-0000-4000-8000-000000000001','Revoked edit',null,stamp) then raise exception 'Removed member edit';end if;
  if not public.klin_group_unlink_project_v2('00000000-0000-4000-8000-000000000001',repeat('a',32),'30000000-0000-4000-8000-000000000001') then raise exception 'Unlink failed';end if;
  if exists(select 1 from public.klin_group_list_projects_v2('00000000-0000-4000-8000-000000000002',repeat('a',32))) then raise exception 'Unlinked read';end if;
 end;$$;
