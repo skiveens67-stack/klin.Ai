@@ -63,7 +63,7 @@ const builderPlans = [
 export default function PricingPlans() {
   const [compareLeft, setCompareLeft] = useState<string>("free");
   const [compareRight, setCompareRight] = useState<string>("pro");
-  const comparisonPlans = [...memberships, { name: INFINITE_PLAN.name, code: INFINITE_PLAN.code, price: "Price pending", detail: "Purchase-only planned membership." }];
+  const comparisonPlans = [...memberships, { name: INFINITE_PLAN.name, code: INFINITE_PLAN.code, price: "$"+INFINITE_PLAN.price+"/mo (planned)", detail: "Purchase-only planned membership." }];
   const compareCodes=[compareLeft,compareRight];
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -135,14 +135,14 @@ export default function PricingPlans() {
               <li><span>{infinite?"No fixed image count":limits.images+" images per "+(limits.periodDays===7?"week":"day")} (planned)</span></li>
               <li><span>{infinite?"No fixed video count":limits.videos+" videos per "+(limits.periodDays===7?"week":"day")} (planned)</span></li>
               <li><span>{infinite?"No reward or trial access; verified paid purchase required":"Unused finite creation allowance carries forward (planned)"}</span></li>
-              <li><span>{infinite?"Welcome Gems not set":code==="free"?"150 welcome Gems; 50 weekly Gems":(welcomeGems[code]??0)+" one-time welcome Gems"}</span></li>
+              <li><span>{infinite?"Unlimited Gems (planned); no starter grant":code==="free"?"150 welcome Gems; 50 weekly Gems":(welcomeGems[code]??0)+" one-time welcome Gems"}</span></li>
               <li><span>Websites, apps and games: proposed Gem-funded builds, subject to available capacity and approved quotes.</span></li>
-              <li><span>Gems are required for metered creations; remaining creation allowance is not a Gem balance.</span></li>
+              <li><span>Finite plans require Gems for metered creations; Infinite will have unlimited nontransferable Gems once implemented.</span></li>
               {infinite?<li><span>Normal safety, capacity and fair-use rules apply. Checkout not available yet.</span></li>:(membershipFeatures[code]??[]).map(feature=><li key={feature}><Check size={14}/><span>{feature}</span></li>)}
             </ul>
           </article>;
         })}</div>
-        <article className="klin-plan-card"><strong>Klin Infinite — coming soon</strong><p>Purchase-only membership with no fixed creation-count allowance. Not available through rewards, free-week promotions, trials or Gem redemption. Price and operating terms pending approval. No checkout is enabled.</p><p>Finite allowances may be exchanged for noncash Gems once the exchange rate and transaction system are approved. Infinite access cannot be traded for Gems.</p></article>
+        <article className="klin-plan-card"><strong>Klin Infinite — coming soon</strong><p>Proposed $700/month purchase-only membership with unlimited Gems, messages, memory and creation counts. Not available through rewards, free-week promotions, trials or Gem redemption. External expenses, safety, operating capacity and fair-use rules still apply. No checkout is enabled.</p><p>Finite allowances may be exchanged for noncash Gems once the exchange rate and transaction system are approved. Infinite access cannot be traded for Gems.</p></article>
       </section>
       <section className="klin-plans-section">
         <div className="klin-plans-section-title"><div><span>01 / MEMBERSHIP</span><h2>Choose your Klin membership</h2><p>Monthly access for your main Klin workspace. Welcome Gems are granted once per plan to the first eligible account on a remembered browser. Switching back to a plan cannot reset them.</p></div><span className="klin-plans-count">11 options</span></div>
