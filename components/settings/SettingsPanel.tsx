@@ -5,7 +5,7 @@ import { passwordProblem } from "@/lib/password-policy";
 
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
-import { KeyRound, Mail, Save, ShieldCheck, UserRound } from "lucide-react";
+import { ChevronDown, KeyRound, Mail, Save, ShieldCheck, UserRound } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 
 type Profile = {
@@ -227,17 +227,16 @@ export default function SettingsPanel({ email }: { email: string }) {
 
   return (
     <main className="settings-page">
-      <ProfileMediaEditor/>
       <div className="settings-heading">
-        <div className="settings-eyebrow">KLIN WORKSPACE</div>
+        
         <h1>Settings</h1>
-        <p>Manage your profile, sign-in details, and account security.</p>
+        <p>Choose what you want to change.</p>
       </div>
       <section className="settings-card">
-        <div className="settings-card-heading"><ShieldCheck size={18} /><div><h2>Account</h2><p>Your current signed-in identity.</p></div></div>
+        <div className="settings-card-heading"><ShieldCheck size={18} /><div><h2>Account</h2><p>The email you use to sign in.</p></div></div>
         <div className="settings-field"><span>Current email address</span><strong>{email || "Unavailable"}</strong></div>
       </section>
-      <section className="settings-card" id="email">
+      <details className="settings-card klin-simple-setting" id="email"><summary>Change my email <ChevronDown size={18} aria-hidden="true"/></summary>
         <div className="settings-card-heading"><Mail size={18} /><div><h2>Change email address</h2><p>Confirm your identity before changing the email used to sign in.</p></div></div>
         {!emailChallengeId ? (
           <form className="settings-form" onSubmit={updateEmail}>
@@ -245,7 +244,7 @@ export default function SettingsPanel({ email }: { email: string }) {
             <input id="new-email" type="email" autoComplete="email" maxLength={254} required value={newEmail} onChange={(event) => setNewEmail(event.target.value)} placeholder="you@example.com" />
             <label htmlFor="email-current-password">Current password</label>
             <input id="email-current-password" type="password" autoComplete="current-password" maxLength={128} required value={emailPassword} onChange={(event) => setEmailPassword(event.target.value)} />
-            <small className="settings-help">Klin sends a one-time code to your verified security email first. The email change is not submitted until you enter that code. Supabase then sends its separate email-change confirmation links.</small>
+            <small className="settings-help">Klin sends a one-time code to your verified security email first. The email change is not submitted until you enter that code. You will then receive confirmation links to finish changing your email.</small>
             {emailError && <p className="settings-error" role="alert">{emailError}</p>}
             {emailStatus && <p className="settings-success" role="status">{emailStatus}</p>}
             <button type="submit" disabled={emailBusy}><Mail size={14} /> {emailBusy ? "Sending code…" : "Send verification code"}</button>
@@ -260,9 +259,9 @@ export default function SettingsPanel({ email }: { email: string }) {
             <button type="submit" disabled={emailBusy || emailCode.length !== 6}>{emailBusy ? "Verifying…" : "Verify and continue"}</button>
           </form>
         )}
-      </section>
-      <section className="settings-card" id="profile">
-        <div className="settings-card-heading"><UserRound size={18} /><div><h2>Profile</h2><p>Update the profile fields permitted by Klin.</p></div></div>
+      </details>
+      <details className="settings-card klin-simple-setting" id="profile"><summary>Edit my profile <ChevronDown size={18} aria-hidden="true"/></summary>
+        <div className="settings-card-heading"><UserRound size={18} /><div><h2>Profile</h2><p>Choose your name, username and bio.</p></div></div>
         {loadingProfile ? <p className="settings-muted">Loading profile…</p> : (
           <form className="settings-form" onSubmit={updateProfile}>
             <label htmlFor="full-name">Full name</label>
@@ -272,8 +271,6 @@ export default function SettingsPanel({ email }: { email: string }) {
             <label htmlFor="username">Username</label>
             <input id="username" minLength={3} maxLength={20} pattern="[a-z0-9_]{3,20}" required value={profile.username ?? ""} onChange={(event) => changeProfile("username", event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ""))} />
             <small className="settings-help">3–20 lowercase letters, numbers, or underscores.</small>
-            <label htmlFor="avatar-url">Avatar URL (HTTPS)</label>
-            <input id="avatar-url" type="url" value={profile.avatar_url ?? ""} onChange={(event) => changeProfile("avatar_url", event.target.value)} placeholder="https://…" />
             <label htmlFor="bio">Bio</label>
             <textarea id="bio" maxLength={300} rows={3} value={profile.bio ?? ""} onChange={(event) => changeProfile("bio", event.target.value)} placeholder="A short description" />
             {profileError && <p className="settings-error" role="alert">{profileError}</p>}
@@ -281,9 +278,9 @@ export default function SettingsPanel({ email }: { email: string }) {
             <button type="submit" disabled={savingProfile || loadingProfile}><Save size={14} /> {savingProfile ? "Saving…" : "Save profile"}</button>
           </form>
         )}
-      </section>
-      <section className="settings-card" id="passkeys"><PasskeyControls mode="settings"/></section>
-      <section className="settings-card" id="security">
+      </details>
+      <details className="settings-card klin-simple-setting" id="passkeys"><summary>Face ID and passkeys <ChevronDown size={18} aria-hidden="true"/></summary><PasskeyControls mode="settings"/></details>
+      <details className="settings-card klin-simple-setting" id="security"><summary>Change my password <ChevronDown size={18} aria-hidden="true"/></summary>
         <div className="settings-card-heading"><KeyRound size={18} /><div><h2>Change password</h2><p>Verify your current password and choose a unique passphrase of at least 15 characters.</p></div></div>
         {!passwordChallengeId ? (
           <form className="settings-form" onSubmit={updatePassword}>
@@ -308,7 +305,9 @@ export default function SettingsPanel({ email }: { email: string }) {
             <button type="submit" disabled={busy || passwordCode.length !== 6}>{busy ? "Verifying…" : "Verify and update password"}</button>
           </form>
         )}
-      </section>
+      </details>
+      <details className="settings-card klin-simple-setting"><summary>Change my profile picture <ChevronDown size={18} aria-hidden="true"/></summary><ProfileMediaEditor/></details>
+      <p className="klin-simple-help"><a href="/account">Account and privacy</a> · <a href="/support">Get help</a></p>
     </main>
   );
 }
