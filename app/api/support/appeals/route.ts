@@ -18,7 +18,16 @@ export async function POST(request:Request){
  const p=await readLimitedJson(request,8192);if(!p.ok)return reply({error:p.error},p.status);
  const b=p.value as Record<string,unknown>|null;
  if(!b||typeof b!=="object"||Array.isArray(b)||Object.keys(b).some(k=>!["mediaId","reason"].includes(k))||!uuid(b.mediaId)||typeof b.reason!=="string"||b.reason.trim().length<10||b.reason.length>3000)return reply({error:"Choose a rejected submission and provide a reason of 10–3,000 characters."},400);
- const db=createSupabaseAdminClient();const {data:media,error:lookup}=await db.from("klin_profile_media").select("id,reviewed_by,reviewed_at,status").eq("id",b.mediaId).eq("user_id",user.id).eq("status","rejected").maybeSingle();
+ const db=createSupabaseAdminClient();
+ const {data:existing,error:existingError}=await db.from("klin_appeals").select("id,status,evidence,updated_at").eq("id",b.mediaId).eq("appellant_user_id",user.id).eq("appeal_type","moderation").eq("transaction_reference","profile-media:"+b.mediaId).maybeSingle();
+ if(existingError)throw Error("Storage unavailable");
+ if(existing){
+  if(existing.status!=="evidence_requested")return reply({error:"An appeal already exists for this submission."},409);
+  if(!Array.isArray(existing.evidence)||existing.evidence.length>=10)return reply({error:"Evidence limit reached. Contact support."},409);
+  const {data,error:write}=await db.from("klin_appeals").update({evidence:[...existing.evidence,{reason:b.reason.trim(),submittedAt:new Date().toISOString()}],status:"submitted",updated_at:new Date().toISOString()}).eq("id",existing.id).eq("appellant_user_id",user.id).eq("status","evidence_requested").eq("updated_at",existing.updated_at).select(fields).maybeSingle();
+  if(write)throw Error("Storage unavailable");if(!data)return reply({error:"Appeal changed. Refresh and try again."},409);return reply({appeal:data},200);
+ }
+ const {data:media,error:lookup}=await db.from("klin_profile_media").select("id,reviewed_by,reviewed_at,status").eq("id",b.mediaId).eq("user_id",user.id).eq("status","rejected").maybeSingle();
  if(lookup)throw Error("Storage unavailable");if(!media||!media.reviewed_by||!media.reviewed_at)return reply({error:"Eligible moderation decision not found."},404);
  // One appeal per immutable media submission: primary-key uniqueness prevents concurrent duplicates.
  const reference="profile-media:"+media.id;
