@@ -437,7 +437,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
         const reply=saved.assistant.message;
         setAnimatedId(reply.id);
         const intent=reply.metadata?.creation_request;
-        if(intent?.kind==="image"&&(intent.libraryArtId||intent.sharedArtId))setFreshSavedArt(current=>({...current,[reply.id]:true}));
+        if(intent?.kind==="image"&&(intent.libraryArtId||intent.sharedArtId||intent.ownedArtId))setFreshSavedArt(current=>({...current,[reply.id]:true}));
         if(approvedIntent&&approvedCost!==null&&intent?.kind===approvedIntent.kind&&intent.prompt===approvedIntent.prompt){
           setMediaApprovals(current=>({...current,[reply.id]:approvedCost}));
         }

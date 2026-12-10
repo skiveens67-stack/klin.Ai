@@ -1,6 +1,7 @@
 import {boundedHistory,shouldReadOldChats} from "@/lib/klin-capacity";
 import {reportsToolDisclosure,UI_REPORT_ACK} from "@/lib/klin-ui-report";
 import {savedLibraryMatch} from "@/lib/klin-art-library";
+import {selectOwnedArtwork} from "@/lib/klin-owned-art";
 import {isPreviewOwner} from "@/lib/klin-preview-owner";
 import {relevantOldChats} from "@/lib/klin-old-chat-context";
 import {exactSharedMatch} from "@/lib/shared-art-reuse";
@@ -126,7 +127,9 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
       const edit=imageEditPrompt(cleanContent);
       if(edit){const priorImage=(priorMessages??[]).find(m=>m.role==="assistant"&&m.metadata?.creation_request?.kind==="image");
         if(priorImage){const sharedId=priorImage.metadata?.creation_request?.sharedArtId;
-          if(typeof sharedId==="string"){const {data:approved}=await admin.from("klin_shared_art").select("id").eq("id",sharedId).is("revoked_at",null).maybeSingle();if(approved)creation={kind:"image",prompt:edit,sharedSourceId:approved.id};}
+          const ownedId=priorImage.metadata?.creation_request?.ownedArtId;
+          if(typeof ownedId==="string"){const {data:owned}=await admin.from("klin_media_generations").select("id").eq("user_id",user.id).eq("kind","image").eq("state","ready").eq("id",ownedId).maybeSingle();if(owned)creation={kind:"image",prompt:edit,sourceImageId:owned.id};}
+          if(!creation&&typeof sharedId==="string"){const {data:approved}=await admin.from("klin_shared_art").select("id").eq("id",sharedId).is("revoked_at",null).maybeSingle();if(approved)creation={kind:"image",prompt:edit,sharedSourceId:approved.id};}
           if(!creation){const {data:original}=await admin.from("klin_media_generations").select("id").eq("user_id",user.id).eq("kind","image").eq("state","ready").eq("id",priorImage.id).maybeSingle();
           if(original)creation={kind:"image",prompt:edit,sourceImageId:original.id};}}}
     }
@@ -142,7 +145,7 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
         const label=mediaRequest.kind==="image"?"image":"animation";
         const {data:job,error:jobError}=await createSupabaseAdminClient().from("klin_media_generations").select("state,kind,created_at").eq("user_id",user.id).eq("id",recentMedia.id).maybeSingle();
         if(jobError)answer="I couldn't check your "+label+" status right now. Please check the creation card in this chat.";
-        else if(mediaRequest.libraryArtId||mediaRequest.sharedArtId)answer="Your saved artwork is available in this conversation. It was reused without a new generation job.";else if(!job)answer="Your "+label+" request is prepared, but no generation job has been recorded yet. Check the creation card to start it if needed.";
+        else if(mediaRequest.libraryArtId||mediaRequest.sharedArtId||mediaRequest.ownedArtId)answer="Your saved artwork is available in this conversation. It was reused without a new generation job.";else if(!job)answer="Your "+label+" request is prepared, but no generation job has been recorded yet. Check the creation card to start it if needed.";
         else if(job.state==="ready")answer="Your "+label+" has been generated successfully. The finished result is available in this conversation. If the drawing animation is playing, you can watch it or skip to the result.";
         else if(job.state==="reserved"){
           const age=Date.now()-Date.parse(job.created_at);
@@ -153,13 +156,27 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
       if(error||!saved)throw Error("Unable to save creation status");
       completed=true;return NextResponse.json({message,assistant:{status:"complete",message:saved}},{status:201,headers:{"Cache-Control":"no-store"}});
     }
-    if(creation?.kind==="image"&&creation.prompt&&!creation.sourceImageId&&!creation.sharedSourceId&&!/\b(?:new|unique|original|another|different|custom|private)\b/i.test(cleanContent)){try{const {data,error}=await admin.from("klin_shared_art").select("id,title").is("revoked_at",null).order("reviewed_at",{ascending:false}).limit(100);if(!error){const id=exactSharedMatch(creation.prompt,data??[]);if(id)creation={...creation,sharedArtId:id};}}catch{/* unavailable library never blocks ordinary generation */}}
-    if(creation?.kind==="image"&&creation.prompt&&!creation.sourceImageId&&!creation.sharedSourceId&&!creation.sharedArtId&&!/\b(?:new|unique|original|another|different|custom|private)\b/i.test(cleanContent)){const saved=savedLibraryMatch(creation.prompt);if(saved)creation={...creation,libraryArtId:saved};}
+    if(creation?.kind==="image"&&creation.prompt&&!creation.sourceImageId&&!creation.sharedSourceId&&!/\b(?:new|unique|original|another|different|custom|private)\b/i.test(cleanContent)){
+      try{
+        const {data:ready,error:readyError}=await admin.from("klin_media_generations").select("id").eq("user_id",user.id).eq("kind","image").eq("state","ready").order("created_at",{ascending:false}).limit(200);
+        if(!readyError&&ready?.length){
+          const {data:records,error:recordError}=await admin.from("messages").select("id,metadata").eq("user_id",user.id).eq("role","assistant").in("id",ready.map(r=>r.id));
+          if(!recordError&&records){
+            const byId=new Map(records.map(r=>[r.id,r.metadata?.creation_request]));
+            const candidates=ready.flatMap(r=>{const m=byId.get(r.id);return m?.kind==="image"&&typeof m.prompt==="string"&&!m.sourceImageId&&!m.sharedSourceId?[{id:r.id,prompt:m.prompt}]:[]});
+            const match=selectOwnedArtwork(creation.prompt,candidates);
+            if(match)creation=match.edit?{...creation,sourceImageId:match.id,libraryEdit:true}:{...creation,ownedArtId:match.id};
+          }
+        }
+      }catch{/* Private library unavailable; keep the normal safe creation path. */}
+    }
+    if(creation?.kind==="image"&&creation.prompt&&!creation.ownedArtId&&!creation.sourceImageId&&!creation.sharedSourceId&&!/\b(?:new|unique|original|another|different|custom|private)\b/i.test(cleanContent)){try{const {data,error}=await admin.from("klin_shared_art").select("id,title").is("revoked_at",null).order("reviewed_at",{ascending:false}).limit(100);if(!error){const id=exactSharedMatch(creation.prompt,data??[]);if(id)creation={...creation,sharedArtId:id};}}catch{/* unavailable library never blocks ordinary generation */}}
+    if(creation?.kind==="image"&&creation.prompt&&!creation.sourceImageId&&!creation.sharedSourceId&&!creation.sharedArtId&&!creation.ownedArtId&&!/\b(?:new|unique|original|another|different|custom|private)\b/i.test(cleanContent)){const saved=savedLibraryMatch(creation.prompt);if(saved)creation={...creation,libraryArtId:saved};}
     if(creation){
       progress?.("answering");
       const label=creationLabel(creation.kind);
       const isMedia=creation.kind==="image"||creation.kind==="video";
-      const response=creation.libraryArtId?"I found a matching saved Klin illustration. Klinie can draw it on screen. No image-generation Gems are needed. This is reused artwork, not a new AI rendering.":creation.sharedArtId?"I found an approved reusable image in Klin’s shared library. No image-generation Gem charge is needed.":!creation.prompt?isMedia?"What would you like me to create?":"Describe the "+label+" you want me to build.":isMedia?"Your "+label+" request is ready.":"I can estimate and prepare your "+label+" project here. The automated build runtime is not available yet; a quote does not mean a working project has been built.";
+      const response=creation.ownedArtId?"I found a matching image in your private saved library. No image-generation Gems are needed.":creation.libraryEdit?"I found a saved image to use as the original. Confirm the edit cost to apply your requested changes.":creation.libraryArtId?"I found a matching saved Klin illustration. Klinie can draw it on screen. No image-generation Gems are needed. This is reused artwork, not a new AI rendering.":creation.sharedArtId?"I found an approved reusable image in Klin’s shared library. No image-generation Gem charge is needed.":!creation.prompt?isMedia?"What would you like me to create?":"Describe the "+label+" you want me to build.":isMedia?"Your "+label+" request is ready.":"I can estimate and prepare your "+label+" project here. The automated build runtime is not available yet; a quote does not mean a working project has been built.";
       const {data:saved,error}=await createSupabaseAdminClient().from("messages").insert({conversation_id:conversationId,user_id:user.id,role:"assistant",content:response,status:"complete",provider:"klin-creation",metadata:{creation_request:creation,account_lookup:true}}).select("id,conversation_id,role,content,status,created_at,metadata").single();
       if(error||!saved)throw Error("Unable to save creation request");
       completed=true;return NextResponse.json({message,assistant:{status:"complete",message:saved}},{status:201,headers:{"Cache-Control":"no-store"}});

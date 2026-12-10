@@ -63,7 +63,7 @@ export async function POST(request:Request){
   if(!savedId||typeof b?.id!=="string")return null;
   const admin=createSupabaseAdminClient();const {data:m,error}=await admin.from("messages").select("metadata").eq("id",b.id).eq("user_id",user!.id).eq("role","assistant").maybeSingle();
   const meta=m?.metadata,req=meta?.creation_request;
-  if(error||!req||req.kind!=="image"||req.prompt!==b.prompt||req.sourceImageId||req.sharedSourceId||req.sharedArtId)return null;
+  if(error||!req||req.kind!=="image"||req.prompt!==b.prompt||req.sourceImageId||req.sharedSourceId||req.sharedArtId||req.ownedArtId)return null;
   const {error:write}=await admin.from("messages").update({metadata:{...meta,creation_request:{...req,libraryArtId:savedId}}}).eq("id",b.id).eq("user_id",user!.id).eq("role","assistant");
   if(write)return null;
   return reply({kind:"image",libraryArtId:savedId,cost:0,reused:true});
