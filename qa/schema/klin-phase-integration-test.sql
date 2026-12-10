@@ -42,3 +42,24 @@ reset role;
 delete from public.conversations where id='10000000-0000-4000-8000-000000000001';
 do $$begin if exists(select 1 from public.klin_chat_plugin_v2) then raise exception 'Credential not cascaded';end if;end;$$;
 select 'Plugin storage checks passed' as result;
+
+-- Shared draft permissions: owner links, pending users cannot read, editors can edit, viewers cannot edit.
+insert into public.creator_projects(id,owner_user_id,project_type,title,description,status) values('30000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','game','Original','Original brief','draft');
+set role service_role;
+do $$declare stamp timestamptz;begin
+ if public.klin_group_link_project_v2('00000000-0000-4000-8000-000000000002',repeat('a',32),'30000000-0000-4000-8000-000000000001') then raise exception 'Nonowner linked';end if;
+ if not public.klin_group_link_project_v2('00000000-0000-4000-8000-000000000001',repeat('a',32),'30000000-0000-4000-8000-000000000001') then raise exception 'Owner linking failed';end if;
+ insert into public.klin_creator_members_v2(group_id,user_id,role,status) values(repeat('a',32),'00000000-0000-4000-8000-000000000002','viewer','pending');
+ if exists(select 1 from public.klin_group_list_projects_v2('00000000-0000-4000-8000-000000000002',repeat('a',32))) then raise exception 'Pending member read';end if;
+ update public.klin_creator_members_v2 set status='active' where user_id='00000000-0000-4000-8000-000000000002';
+ select updated_at into stamp from public.klin_group_list_projects_v2('00000000-0000-4000-8000-000000000002',repeat('a',32));
+ if stamp is null then raise exception 'Viewer cannot read';end if;
+ if public.klin_group_edit_project_v2('00000000-0000-4000-8000-000000000002',repeat('a',32),'30000000-0000-4000-8000-000000000001','Bad',null,stamp) then raise exception 'Viewer edit';end if;
+ update public.klin_creator_members_v2 set role='editor' where user_id='00000000-0000-4000-8000-000000000002';
+ if not public.klin_group_edit_project_v2('00000000-0000-4000-8000-000000000002',repeat('a',32),'30000000-0000-4000-8000-000000000001','Updated',null,stamp) then raise exception 'Editor denied';end if;
+ if public.klin_group_edit_project_v2('00000000-0000-4000-8000-000000000002',repeat('a',32),'30000000-0000-4000-8000-000000000001','Stale',null,stamp) then raise exception 'Stale edit';end if;
+ if not public.klin_group_unlink_project_v2('00000000-0000-4000-8000-000000000001',repeat('a',32),'30000000-0000-4000-8000-000000000001') then raise exception 'Unlink failed';end if;
+ if exists(select 1 from public.klin_group_list_projects_v2('00000000-0000-4000-8000-000000000002',repeat('a',32))) then raise exception 'Unlinked read';end if;
+end;$$;
+reset role;
+select 'Group collaboration checks passed' as result;
