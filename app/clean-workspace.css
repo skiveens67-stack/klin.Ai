@@ -425,3 +425,13 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 .klin-feature-fallback{color:#b7d9fa!important;flex:none;filter:drop-shadow(0 1px 3px #3289c44d)}
 .klin-simple-tool>.klin-feature-icon{width:48px;height:48px}
 .klin-simple-nav a[aria-current=page],.klin-simple-nav a:hover{background:#1b3355!important}
+
+/* Consistent icon footprints and drawer spacing; no chat message/composer changes. */
+.klin-feature-matched{display:inline-flex!important;align-items:center;justify-content:center;flex:none!important;aspect-ratio:1;border-radius:24%;color:#c2e8ff!important;background:linear-gradient(145deg,#1b426d,#10233e 72%);box-shadow:inset 0 1px 0 #83cbff45,inset 0 0 0 1px #5599cb55;}
+.klin-feature-matched svg{flex:none;stroke-width:1.8;filter:drop-shadow(0 1px 2px #0b8dcc50)}
+.klin-clean-shell .klin-clean-drawer:has(.klin-simple-nav){background:#101b2c!important;border-color:#314866!important}
+.klin-simple-nav a,.klin-simple-nav button{padding:8px 10px!important;min-height:54px;gap:12px;box-sizing:border-box}
+.klin-simple-nav-group a{padding:8px 10px 8px 18px!important;min-height:52px}
+.klin-simple-nav a>span:last-child,.klin-simple-nav button>span:last-child{min-width:0;overflow-wrap:anywhere;line-height:1.4}
+.klin-simple-nav .klin-feature-icon{mask-image:radial-gradient(ellipse at center,#000 65%,#000e 83%,transparent 100%)}
+.klin-simple-tool>.klin-feature-matched{width:48px;height:48px}
