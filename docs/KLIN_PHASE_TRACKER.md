@@ -1,6 +1,6 @@
 # Klin implementation and verification tracker
 
-Updated 2026-12-10. The handoff at 26c81ab and the owner brain work are integrated on `chatgpt/klin-owner-brain-preview`. This branch builds as a protected Vercel preview. Hosted account and integration testing is tracked separately from builds and disposable tests. [Handoff](https://github.com/skiveens67-stack/klin.Ai/issues/4) · [Integration checks](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48672951396)
+Updated 2026-12-10. The handoff at 26c81ab and the owner brain work are integrated on `chatgpt/klin-owner-brain-preview`. This branch builds as a protected Vercel preview. Hosted account and integration testing is tracked separately from builds and disposable tests. [Handoff](https://github.com/skiveens67-stack/klin.Ai/issues/4) · [Integration checks](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48674275354) · [59-account run](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48673566025)
 
 | Phase | Verified implementation or evidence | Open gate |
 |---:|---|---|
@@ -21,7 +21,7 @@ Updated 2026-12-10. The handoff at 26c81ab and the owner brain work are integrat
 | 15. Groups and family | Group drafts, role/member revocation tested in disposable Postgres. Family foundations | Hosted authenticated group edit and family communication/privacy |
 | 16. Shorts | Feed and engagement foundations | Hosted publishing, moderation and ad verification |
 | 17. Native apps | Browser installability foundation | Tested iOS and Android artifacts and offline device QA |
-| 18. QA testers | Existing isolated 59-account workflow and fixture controls preserved | Current hosted replay, creator checks and reporting evidence |
+| 18. QA testers | 59/59 synthetic accounts authenticated and replied. Each browser check saved a recording and screenshot | Hosted creator checks and owner reporting evidence |
 | 19. Privacy and recovery | Reauthenticated text/profile export and isolated draft ownership tests | Full archive, retention and recovery session revocation |
 | 20. Memberships and Gems | Entitlement and ledger foundations with fixture tests | Reconcile live Gems, avatar/reward usage and approvals |
 | 21. Reliability | OTP fixture, media refund reconciliation and hosted preview health | Owner-session and provider recovery acceptance |
