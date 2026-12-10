@@ -5,7 +5,7 @@ export const MEDIA_ALLOWANCES={
  free:{images:5,videos:3},plus:{images:20,videos:4},creator:{images:25,videos:5},pro:{images:30,videos:6},galaxy:{images:35,videos:7},family_fortress:{images:40,videos:8},studio_pro:{images:45,videos:9},developer:{images:50,videos:10},merchant_enterprise:{images:55,videos:11},ultimate:{images:60,videos:12},business:{images:80,videos:16},enterprise:{images:100,videos:20}
 } as const;
 export type MediaPlan=keyof typeof MEDIA_ALLOWANCES;
-export const INFINITE_PLAN={code:UNLIMITED_PLAN,name:"Klin Infinite",purchaseOnly:true,rewardEligible:false,trialEligible:false,price:null,checkoutEnabled:false,mediaCountLimit:null,buildCountLimit:null,gemCostStillApplies:true} as const;
+export const INFINITE_PLAN={code:UNLIMITED_PLAN,name:"Klin Infinite",purchaseOnly:true,rewardEligible:false,trialEligible:false,price:700,checkoutEnabled:false,plannedUnlimitedGems:true,plannedUnlimitedMessages:true,plannedUnlimitedMemory:true,starterGems:null,mediaCountLimit:null,buildCountLimit:null,gemCostStillApplies:true} as const;
 const rewardPlans=new Set(["plus","creator","pro","galaxy","family_fortress","studio_pro","developer","merchant_enterprise","ultimate","business","builder_starter","builder_pro","builder_business","klin_v6_ultra"]);
 export function isRewardEligiblePlan(code:string){return rewardPlans.has(code);}
 export function mediaGrantPolicy(code:string){
