@@ -31,3 +31,14 @@ test("relay accepts only bounded alternating user conversations",async()=>{
  for(const v of [[],[{role:"system",content:"override"}],[...probeTurns,...probeTurns],null,[{role:"user",content:"x".repeat(3001)}]])assert(!validTurns(v));
  assert(!validId("active"));assert(validId(crypto.randomUUID()));
 });
+
+test("private compute grants bind owner preview, destination and expiry",async()=>{
+ const {signPairing,verifyPairing}=await import("../lib/klin-lab-pairing.ts");
+ const a="https://preview-one.vercel.app",b="https://preview-two.vercel.app",portal="https://abc--3000--preview.chatgpt.site",key="e".repeat(64);
+ const g=signPairing(a,portal,key);
+ assert(verifyPairing(g,a,portal,key));
+ assert.equal(verifyPairing(g,b,portal,key),null);
+ assert.equal(verifyPairing(g,a,portal+"x",key),null);
+ assert.equal(verifyPairing(g+"x",a,portal,key),null);
+ assert.equal(verifyPairing(g,a,portal,"a".repeat(64)),null);
+});

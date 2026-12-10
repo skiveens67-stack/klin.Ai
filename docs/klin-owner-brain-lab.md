@@ -22,3 +22,5 @@ The two JSONL files in experiments/results/owner-4b contain the actual synthetic
 | 443B | 221.5 | 886 |
 
 Add quantization metadata, KV cache at the chosen context and concurrency, runtime workspace and headroom before sizing a host. Training also needs activations, gradients and optimizer state for the selected method. This host has an 8 GiB memory limit, a two-core CPU quota and no exposed GPU. There is no verified checkpoint at the larger sizes here.
+
+The owner can also select **Connect private compute**. Set KLIN_LAB_PORTAL to the exact configured owner-only HTTPS Cloud preview origin on the authorized Vercel branch. Start scripts/klin-independent-preview.mjs on that machine with KLIN_LAB_KEY_FILE, its matching preview origin and the verified local model configuration. Open the portal once as its owner, then connect from the Vercel page and keep the compute window open. Pairing uses an expiring single-use signed grant bound to the preview and portal origins. The browser streams responses from the private model window. This path needs both owner sessions and uses no Redis mailbox.

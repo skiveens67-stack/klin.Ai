@@ -20,5 +20,8 @@ export async function POST(r:Request){
   if(b.action!=="update"||!(state==="ready"||state==="working"||state==="failed")||typeof b.text!=="string"||b.text.length>16000||
    typeof b.elapsedMs!=="number"||!Number.isFinite(b.elapsedMs)||b.elapsedMs<0||!(b.firstTokenMs===null||typeof b.firstTokenMs==="number"&&Number.isFinite(b.firstTokenMs)&&b.firstTokenMs>=0))return reply({state:"invalid"},400);
   return reply({accepted:await updateJob(b.id,state,b.text,b.firstTokenMs,b.elapsedMs)});
- }catch{return reply({state:"unavailable"},503);}
+ }catch(e){
+  const reason=e instanceof Error&&/^(redis-[a-z0-9-]+|configuration|missing-url)$/.test(e.message)?e.message:"connection";
+  return reply({state:"unavailable",reason},503);
+ }
 }

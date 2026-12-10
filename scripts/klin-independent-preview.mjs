@@ -1,7 +1,9 @@
 import {readFileSync} from "node:fs";
+import {verifyPairing} from "../lib/klin-lab-pairing.ts";
+import {previewSystem} from "../lib/klin-preview-profiles.ts";
 import {createServer} from "node:http";
 import {askLocalBrain,localBrainConfig} from "../lib/klin-local-brain.ts";
-import {KLIN_V7_SAFETY_POLICY} from "../lib/klin-v7-safety.ts";
+
 
 const localOrigin="http://127.0.0.1:3000";
 const origin=process.env.KLIN_INDEPENDENT_PREVIEW_ORIGIN??localOrigin;
@@ -14,8 +16,12 @@ const assets=new Map([
  ["/",["text/html; charset=utf-8",readFileSync(new URL("../experiments/independent-preview/index.html",import.meta.url))]],
  ["/chat.js",["text/javascript; charset=utf-8",readFileSync(new URL("../experiments/independent-preview/chat.js",import.meta.url))]],
 ]);
-const system={role:"system",content:KLIN_V7_SAFETY_POLICY+"\nThis is an isolated synthetic chat with no tools, external actions, account access or web access. Answer directly. Never claim to have sent, saved, verified or changed anything outside this conversation. State uncertainty when you cannot verify a claim."};
-
+const system=previewSystem("Check calculations and respect exact output formats.");
+const usedGrants=new Map();
+if(cloudOrigin&&process.env.KLIN_LAB_KEY_FILE){
+ assets.set("/pair",["text/html; charset=utf-8",Buffer.from('<!doctype html><meta name="viewport" content="width=device-width"><title>Connect private compute</title><main><h1>Private Klin compute</h1><p id="pair-status" role="status">Waiting for the owner testing page. Keep this tab open.</p></main><script src="/pair.js" defer></script>')]);
+ assets.set("/pair.js",["text/javascript; charset=utf-8",readFileSync(new URL("../experiments/independent-preview/pair.js",import.meta.url))]);
+}
 async function readConversation(request){
  let size=0;
  const chunks=[];
@@ -50,6 +56,19 @@ const server=createServer({requestTimeout:10000,headersTimeout:10000,connections
   response.end(asset[1]);
   return;
  }
+ if(request.method==="POST"&&request.url==="/api/pair"&&assets.has("/pair")){
+  if(request.headers.origin!==origin||request.headers["content-type"]!=="application/json")return fail(403,"Invalid origin.");
+  let body="",bytes=0;
+  try{
+   for await(const chunk of request){bytes+=chunk.length;if(bytes>4096)return fail(413,"Too large.");body+=chunk.toString();}
+   const {origin:peer,grant}=JSON.parse(body);
+   const claim=verifyPairing(grant,peer,origin,readFileSync(process.env.KLIN_LAB_KEY_FILE,"utf8").trim());
+   for(const [id,expires] of usedGrants)if(expires<=Date.now())usedGrants.delete(id);
+   if(!claim||usedGrants.has(claim.id))return fail(403,"Expired or invalid pairing.");
+   usedGrants.set(claim.id,claim.expires);response.end("{}");
+  }catch{return fail(400,"Invalid pairing.");}
+  return;
+ }
  if(request.method!=="POST"||request.url!=="/api/chat")return fail(404,"Unknown route.");
  if(request.headers.origin!==origin||request.headers["content-type"]!=="application/json")return fail(403,"Use the private chat page.");
  if(Number(request.headers["content-length"])>24000)return fail(413,"Conversation is too large.");
@@ -71,7 +90,7 @@ const server=createServer({requestTimeout:10000,headersTimeout:10000,connections
   response.flushHeaders();
   heartbeat=setInterval(()=>{if(!response.destroyed)response.write("\n");},10000);
   const write=(event)=>{if(!response.destroyed)response.write(JSON.stringify(event)+"\n");};
-  const answer=await askLocalBrain([system,...messages],{signal:abort.signal,onToken:token=>write({token})});
+  const answer=await askLocalBrain([system,...messages],{greedy:true,maxTokens:320,signal:abort.signal,onToken:token=>write({token})});
   if(!response.destroyed)response.end(JSON.stringify({state:answer.state})+"\n");
  }catch{
   if(!response.destroyed)response.destroy();

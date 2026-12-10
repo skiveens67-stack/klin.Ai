@@ -33,12 +33,18 @@ function key(k:string){
 }
 async function command(...args:(string|number)[]){
  if(!labEnabled())throw Error("Disabled");
- const url=new URL(process.env.UPSTASH_REDIS_REST_URL??"");
- if(!/^https:\/\/[a-z0-9-]+\.upstash\.io\/$/.test(url.href)||!process.env.UPSTASH_REDIS_REST_TOKEN)throw Error("Relay unavailable");
- const r=await fetch(url,{method:"POST",headers:{authorization:"Bearer "+process.env.UPSTASH_REDIS_REST_TOKEN,"content-type":"application/json"},
+ const configured=process.env.UPSTASH_REDIS_REST_URL?.trim();
+ if(!configured)throw Error("missing-url");
+ const url=new URL(configured);
+ if(!/^https:\/\/[a-z0-9-]+\.upstash\.io\/$/.test(url.href)||!process.env.UPSTASH_REDIS_REST_TOKEN?.trim())throw Error("configuration");
+ const r=await fetch(url,{method:"POST",headers:{authorization:"Bearer "+process.env.UPSTASH_REDIS_REST_TOKEN!.trim(),"content-type":"application/json"},
   body:JSON.stringify(args),redirect:"error",cache:"no-store",signal:AbortSignal.timeout(5000)});
- if(!r.ok)throw Error("Relay unavailable");
- const data=await r.json();if(data.error)throw Error("Relay unavailable");
+ if(!r.ok)throw Error("redis-http-"+r.status);
+ const data=await r.json();
+ if(data.error){
+  const reason=["quota","limit","disabled","readonly","crossslot","script","auth","permission"].find(s=>String(data.error).toLowerCase().includes(s));
+  throw Error("redis-"+(reason??"command"));
+ }
  return data.result;
 }
 export const probeTurns:Turn[]=[{role:"user",content:"Four shelves hold seven books each. Three books are removed from the whole collection and six are added to the whole collection. How many books are there now? Reply with the number only."}];
