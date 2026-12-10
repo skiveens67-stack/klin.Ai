@@ -5,3 +5,5 @@ test("new or unsafe or complex images are not substituted",()=>{for(const prompt
 test("specific style is preserved or proposed as an actual edit",()=>{assert.deepEqual(selectOwnedArtwork("a cartoon dog",items),{id:"cartoon",edit:false});assert.deepEqual(selectOwnedArtwork("a dog running",items),{id:"real",edit:true})});
 
 test("recognizes alternate natural phrasing without losing action or style",()=>{assert.deepEqual(selectOwnedArtwork("a barking dog",items),{id:"bark",edit:false});assert.deepEqual(selectOwnedArtwork("a photo of a dog",items),{id:"real",edit:false});assert.equal(selectOwnedArtwork("a barking dog in a park",items),null);});
+
+test("cartoon and unclassified saved images are not automatically substituted for a photo",()=>{assert.equal(selectOwnedArtwork("a dog",[{id:"cartoon",prompt:"a cartoon dog"},{id:"unknown",prompt:"dog"}]),null)});

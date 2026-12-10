@@ -4,7 +4,6 @@ import {savedLibraryMatch} from "@/lib/klin-art-library";
 import {selectOwnedArtwork} from "@/lib/klin-owned-art";
 import {isPreviewOwner} from "@/lib/klin-preview-owner";
 import {relevantOldChats} from "@/lib/klin-old-chat-context";
-import {exactSharedMatch} from "@/lib/shared-art-reuse";
 import {creationIntent,creationLabel,imageEditPrompt,type CreationRequest} from "@/lib/klin-creation-intent";
 import {refreshPlanGems} from "@/lib/klin-plan-gems";
 import { NextResponse } from "next/server";
@@ -170,13 +169,13 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
         }
       }catch{/* Private library unavailable; keep the normal safe creation path. */}
     }
-    if(creation?.kind==="image"&&creation.prompt&&!creation.ownedArtId&&!creation.sourceImageId&&!creation.sharedSourceId&&!/\b(?:new|unique|original|another|different|custom|private)\b/i.test(cleanContent)){try{const {data,error}=await admin.from("klin_shared_art").select("id,title").is("revoked_at",null).order("reviewed_at",{ascending:false}).limit(100);if(!error){const id=exactSharedMatch(creation.prompt,data??[]);if(id)creation={...creation,sharedArtId:id};}}catch{/* unavailable library never blocks ordinary generation */}}
+    // Automatic stock reuse is restricted to verified photographs; unclassified shared art stays browsable.
     if(creation?.kind==="image"&&creation.prompt&&!creation.sourceImageId&&!creation.sharedSourceId&&!creation.sharedArtId&&!creation.ownedArtId&&!/\b(?:new|unique|original|another|different|custom|private)\b/i.test(cleanContent)){const saved=savedLibraryMatch(creation.prompt);if(saved)creation={...creation,libraryArtId:saved};}
     if(creation){
       progress?.("answering");
       const label=creationLabel(creation.kind);
       const isMedia=creation.kind==="image"||creation.kind==="video";
-      const response=creation.ownedArtId?"I found a matching image in your private saved library. No image-generation Gems are needed.":creation.libraryEdit?"I found a saved image to use as the original. Confirm the edit cost to apply your requested changes.":creation.libraryArtId?"I found a matching saved Klin illustration. Klinie can draw it on screen. No image-generation Gems are needed. This is reused artwork, not a new AI rendering.":creation.sharedArtId?"I found an approved reusable image in Klin’s shared library. No image-generation Gem charge is needed.":!creation.prompt?isMedia?"What would you like me to create?":"Describe the "+label+" you want me to build.":isMedia?"Your "+label+" request is ready.":"I can estimate and prepare your "+label+" project here. The automated build runtime is not available yet; a quote does not mean a working project has been built.";
+      const response=creation.ownedArtId?"I found a matching image in your private saved library. No image-generation Gems are needed.":creation.libraryEdit?"I found a saved image to use as the original. Confirm the edit cost to apply your requested changes.":creation.libraryArtId?"I found a matching real photograph in Klin’s library. Klinie can reveal it with the drawing animation. No image-generation Gems are needed. The original photographer and license are credited.":creation.sharedArtId?"I found an approved reusable image in Klin’s shared library. No image-generation Gem charge is needed.":!creation.prompt?isMedia?"What would you like me to create?":"Describe the "+label+" you want me to build.":isMedia?"Your "+label+" request is ready.":"I can estimate and prepare your "+label+" project here. The automated build runtime is not available yet; a quote does not mean a working project has been built.";
       const {data:saved,error}=await createSupabaseAdminClient().from("messages").insert({conversation_id:conversationId,user_id:user.id,role:"assistant",content:response,status:"complete",provider:"klin-creation",metadata:{creation_request:creation,account_lookup:true}}).select("id,conversation_id,role,content,status,created_at,metadata").single();
       if(error||!saved)throw Error("Unable to save creation request");
       completed=true;return NextResponse.json({message,assistant:{status:"complete",message:saved}},{status:201,headers:{"Cache-Control":"no-store"}});

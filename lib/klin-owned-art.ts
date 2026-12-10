@@ -17,6 +17,7 @@ export function selectOwnedArtwork(prompt:string,items:SavedCandidate[]):{id:str
   // Explicit age/subject distinctions are retained.
   if(q[2]!==p[2]&&(q[2]==="puppy"||q[2]==="kitten"))continue;
   const realistic=(s:string|undefined)=>s==="realistic"||s==="photorealistic";
+  if(!q[1]&&!realistic(p[1]))continue; // Unknown or cartoon style never replaces a generic photo request.
   const styleMatch=!q[1]||q[1]===p[1]||(realistic(q[1])&&realistic(p[1]));
   const actionMatch=!q[3]||q[3]===p[3];
   const edit=!styleMatch||!actionMatch;
