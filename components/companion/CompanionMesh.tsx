@@ -1,5 +1,6 @@
 "use client";
 import {useEffect,useRef} from "react";
+import {faceExpression} from "@/lib/klin-face-call";
 import type {Appearance} from "./HumanAvatar";
 import {DRAW_COLORS,type AvatarItem,type Wardrobe} from "@/lib/avatar-wardrobe";
 type Vec=[number,number,number];
@@ -47,9 +48,10 @@ class Mesh {
   for(const face of this.faces){const c=face.color;g.fillStyle="rgb("+c.join(",")+")";g.strokeStyle=g.fillStyle;g.lineWidth=this.smooth?.9:.55;g.beginPath();face.pts.forEach((p,i)=>{const x=cx+p[0]*scale,y=cy-p[1]*scale;i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.fill();g.stroke()}
  }
 }
-function makeHuman(t:number,appearance:Appearance,wardrobe:Wardrobe,mode:string,action:boolean,service?:number){
+function makeHuman(t:number,appearance:Appearance,wardrobe:Wardrobe,mode:string,action:boolean,service?:number,call?:{index:number;speaking:boolean}){
  const {hair,style}=appearance,skin=wardrobe.skin?.color||appearance.skin,shirt=wardrobe.shirt?.color||appearance.outfit,pants=wardrobe.pants?.color||"#293b53";
- const stride=mode==="walk"||mode==="run",speed=mode==="run"?13:7,swing=stride?Math.sin(t*speed):0,jump=mode==="jump"?Math.max(0,Math.sin(t*6))*13:0,base=jump+(mode==="sit"?-10:Math.sin(t*2)*.6),m=new Mesh(service===undefined?-.27+Math.sin(t*.7)*.11:-.12,.10);
+ const stride=mode==="walk"||mode==="run",speed=mode==="run"?13:7,swing=stride?Math.sin(t*speed):0,jump=mode==="jump"?Math.max(0,Math.sin(t*6))*13:0,base=jump+(mode==="sit"?-10:Math.sin(t*2)*.6),m=new Mesh(service===undefined?(call?(mode==="charge"?Math.PI*Math.sin(Math.min(1,t/5)*Math.PI):-.12+Math.sin(t*.6)*.10):-.27+Math.sin(t*.7)*.11):- .12,.10,!!call);
+ const face=faceExpression(call?.index??0),gaze=[0,-.8,.8,0,0,.6,-.6,.35][face.gaze],gazeY=[0,0,0,-.7,.7,-.45,.45,.65][face.gaze],eyeHeight=call?([2.5,1.2,3.1,1.8,2.8,.35][face.eyes]*(t%4.8>4.6?.14:1)):2.5;
  const P=(x:number,y:number,z=0):Vec=>[x+(service===undefined?0:30),y+base,z];
  const phase=service===undefined?0:(service/100*3)%1,tilt=service===undefined?0:Math.min(1,phase*6,(1-phase)*7),grip:Vec=[7-7*tilt,18+9*tilt,8];
  m.ellipsoid(P(0,0),[10,6,6],pants,undefined,wardrobe.pants);
@@ -62,18 +64,20 @@ function makeHuman(t:number,appearance:Appearance,wardrobe:Wardrobe,mode:string,
  else m.ellipsoid(P(-4,54,5),[9,4,6],hair);
  for(const s of [-1,1]){
   m.ellipsoid(P(s*11,44,0),[2.5,3.7,2.4],skin);
-  m.ellipsoid(P(s*4.8,45,9),[2.05,2.5,1.1],"#f5f8ff");m.ellipsoid(P(s*4.8,45,10),[1.25,1.7,.6],"#253a48");
-  m.ellipsoid(P(s*4.8,45.6,10.6),[.45,.45,.25],"#ffffff");
-  m.ellipsoid(P(s*4.8,49,8.6),[3,.7,.7],hair);
+  m.ellipsoid(P(s*4.8,45,9),[2.05,eyeHeight,1.1],"#f5f8ff");m.ellipsoid(P(s*4.8+gaze,45+gazeY,10),[1.25,Math.min(1.7,eyeHeight),.6],"#253a48");
+  m.ellipsoid(P(s*4.8+gaze,45.6+gazeY,10.6),[.45,Math.min(.45,eyeHeight),.25],"#ffffff");
+  m.ellipsoid(P(s*4.8,49+(call?[0,1.5,-1.1,.5,2,-.5][face.brows]:0),8.6),[3,.7,.7],hair,call?[1,([0,.2,-.25,.4,-.4,.1][face.brows])*s,0]:undefined);
   const hip=P(s*5,-2,0),legSwing=s*swing*7,knee=P(s*5,-17,mode==="sit"?13:legSwing),ankle=P(s*5,-30,mode==="sit"?15:-legSwing*.7);
   m.limb(hip,knee,5.4,pants,wardrobe.pants);m.limb(knee,ankle,4.4,pants,wardrobe.pants);m.ellipsoid(add(ankle,[0,-2,2.4]),[5.4,3.5,8],"#18283d");
   const shoulder=P(s*11,25,0),wave=(mode==="wave"&&s===1),dance=mode==="dance",pour=action&&s===1;
-  const elbow:Vec=service!==undefined&&s===-1?[16,18+4*tilt,7]:P(s*(wave||dance||pour?18:14),wave?38:dance?24+Math.sin(t*7)*8:pour?28:13,s*swing*-5+(pour?8:0));
-  const hand:Vec=service!==undefined&&s===-1?grip:P(s*(wave?18:dance?20:pour?23:14),wave?49+Math.sin(t*9)*3:dance?33+Math.sin(t*7)*8:pour?23:3,(wave?5:pour?10:0)-s*swing*7);
+  let elbow:Vec=service!==undefined&&s===-1?[16,18+4*tilt,7]:P(s*(wave||dance||pour?18:14),wave?38:dance?24+Math.sin(t*7)*8:pour?28:13,s*swing*-5+(pour?8:0));
+  let hand:Vec=service!==undefined&&s===-1?grip:P(s*(wave?18:dance?20:pour?23:14),wave?49+Math.sin(t*9)*3:dance?33+Math.sin(t*7)*8:pour?23:3,(wave?5:pour?10:0)-s*swing*7);
+  if(call){if(mode==="scratch"&&s===1){elbow=P(18,31,3);hand=P(10,46+Math.sin(t*10)*2,2)}else if(mode==="pickup"||mode==="pet"){elbow=P(s*16,13,9);hand=P(s*7,mode==="pickup"?18:5+Math.sin(t*4),18)}else if(mode==="charge"&&s===1){elbow=P(17,14,-4);hand=P(8,18,-10)} }
   m.ellipsoid(shoulder,[5,5,5],shirt,undefined,wardrobe.shirt);m.limb(shoulder,elbow,4.9,shirt,wardrobe.shirt);m.limb(elbow,hand,3.5,skin);m.ellipsoid(hand,[4,4.8,3],skin);
   for(let i=0;i<4;i++)m.ellipsoid(add(hand,[(i-1.5)*1.55,-3,1]),[.9,2.2,.95],skin,undefined,undefined,6);
  }
- m.ellipsoid(P(0,41.2,10.1),[2.1,2.8,2],skin);m.ellipsoid(P(0,36.7,9.2),[4.3,.75,.65],"#653a3a");
+ m.ellipsoid(P(0,41.2,10.1),[2.1,2.8,2],skin);m.ellipsoid(P(0,36.7,9.2),[call?[4.3,4.8,3.7,3.4,2.1,5,3.8,2.8,4.5,3.1][face.mouth]:4.3,call?(call.speaking?.65+Math.abs(Math.sin(t*10))*1.5:[.4,.8,.65,1.3,2,.9,1.1,.3,1.6,.55][face.mouth]):.75,.65],"#653a3a");
+ if(call&&mode==="charge"){m.ellipsoid(P(8,18,-11),[4,7,3],"#63c8e6",undefined,undefined,16,.65);m.ellipsoid(P(8,25,-11),[2,1.5,2],"#e4edf8");m.ellipsoid(P(0,15,-8),[5,8,1.5],"#355069",undefined,undefined,16,.6)}
  if(service!==undefined)addServiceRobot(m,t,service,grip,tilt,phase);return m;
 }
 function addServiceRobot(m:Mesh,t:number,progress:number,grip:Vec,tilt:number,phase:number){
@@ -160,11 +164,11 @@ function makeDog(t:number,mode:string){
  return m;
 }
 const EMPTY_WARDROBE:Wardrobe={};
-export default function CompanionMesh({kind,appearance,wardrobe=EMPTY_WARDROBE,motion="idle",action=false,progress=0}:{kind:"human"|"dog"|"service";appearance?:Appearance;wardrobe?:Wardrobe;motion?:string;action?:boolean;progress?:number}){
- const ref=useRef<HTMLCanvasElement>(null),dog=kind==="dog",service=kind==="service",progressRef=useRef(progress);progressRef.current=progress;
+export default function CompanionMesh({kind,appearance,wardrobe=EMPTY_WARDROBE,motion="idle",action=false,progress=0,faceIndex=0,callMode=false,speaking=false}:{kind:"human"|"dog"|"service";appearance?:Appearance;wardrobe?:Wardrobe;motion?:string;action?:boolean;progress?:number;faceIndex?:number;callMode?:boolean;speaking?:boolean}){
+ const ref=useRef<HTMLCanvasElement>(null),dog=kind==="dog",service=kind==="service",progressRef=useRef(progress);progressRef.current=progress;const callRef=useRef({index:faceIndex,speaking});callRef.current={index:faceIndex,speaking};
  useEffect(()=>{const canvas=ref.current,g=canvas?.getContext("2d");if(!canvas||!g)return;g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");let active=true,visible=true,frame=0,last=0;const origin=performance.now();
- const draw=(time:number)=>{if(!active)return;const t=reduce.matches?0:(time-origin)/1000;if(visible&&!document.hidden&&(time-last>(dog?55:60)||last===0)){last=time;const parent=canvas.closest<HTMLElement>("[data-action]");const mode=parent?.dataset.dogMotion||parent?.dataset.action||motion;const mesh=dog?makeDog(t,mode):appearance?makeHuman(t,appearance,wardrobe,motion,action,service?progressRef.current:undefined):null;mesh?.draw(g,canvas.width,canvas.height,service?3.1:dog?3.8:2.45,canvas.width/2,service?canvas.height*.69:canvas.height*.69)}if(!reduce.matches)frame=requestAnimationFrame(draw)};
+ const draw=(time:number)=>{if(!active)return;const t=reduce.matches?0:(time-origin)/1000;if(visible&&!document.hidden&&(time-last>(callMode?100:dog?55:60)||last===0)){last=time;const parent=canvas.closest<HTMLElement>("[data-action]");const mode=parent?.dataset.dogMotion||parent?.dataset.action||motion;const mesh=dog?makeDog(t,mode):appearance?makeHuman(t,appearance,wardrobe,motion,action,service?progressRef.current:undefined,callMode?callRef.current:undefined):null;mesh?.draw(g,canvas.width,canvas.height,service?3.1:dog?3.8:callMode?3.8:2.45,canvas.width/2,callMode&&!dog?canvas.height*.68:canvas.height*.69)}if(!reduce.matches)frame=requestAnimationFrame(draw)};
  const observer=new IntersectionObserver(entries=>{visible=entries[0]?.isIntersecting??true});observer.observe(canvas);draw(performance.now());const change=()=>{cancelAnimationFrame(frame);last=0;draw(performance.now())};reduce.addEventListener("change",change);return()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();reduce.removeEventListener("change",change)};
- },[kind,appearance,wardrobe,motion,action,dog,service]);
- return <canvas ref={ref} width={service?440:dog?360:180} height={service?360:dog?300:280} aria-hidden="true" style={{width:service?"100%":dog?96:74,height:service?"auto":dog?80:116,display:"block",maxWidth:"100%",pointerEvents:"none"}}/>
+ },[kind,appearance,wardrobe,motion,action,dog,service,callMode]);
+ return <canvas ref={ref} width={service?440:dog?360:callMode?280:180} height={service?360:dog?300:callMode?420:280} aria-hidden="true" style={{width:service||callMode?"100%":dog?96:74,height:service||callMode?"auto":dog?80:116,display:"block",maxWidth:"100%",pointerEvents:"none"}}/>
 }

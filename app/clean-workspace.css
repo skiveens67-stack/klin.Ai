@@ -486,3 +486,23 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 .klin-face-options label{display:flex;align-items:center;gap:10px;margin:10px 0}
 .klin-face-options button:focus-visible,.klin-face-options summary:focus-visible{outline:2px solid #a9d8ff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.klin-face-avatar,.klin-face-avatar *{animation:none!important}.klin-face-world{transition:none}}
+
+/* Face Call v2: bounded 3D mesh, virtual scenery and actual local draft assembly. */
+.klin-face-stage{height:clamp(255px,42dvh,405px)}
+.klin-face-3d{position:absolute;bottom:-7%;left:20%;width:60%;height:105%;display:grid;place-items:center;transform-origin:50% 80%;transition:translate .45s,scale .45s}
+.klin-face-3d>canvas{height:100%!important;width:auto!important;max-width:100%;object-fit:contain}
+.klin-face-3d.walking{animation:klin-face-run 2s ease-in-out 3}
+.klin-face-3d.charging{animation:klin-charge-walk 6s ease-in-out both}
+@keyframes klin-charge-walk{0%,100%{translate:0 0;scale:1}35%,70%{translate:-23% -8%;scale:.78}}
+.klin-face-dog{position:absolute;bottom:8%;left:70%;width:44%;transform-origin:center;transition:translate .75s ease,scale .75s ease}
+.klin-face-dog.held{translate:-72% -105%;scale:.82}.klin-face-dog.petted{translate:-25% 0}
+.klin-face-action-label{position:absolute;bottom:12px;left:12px;background:#081d32db;color:#eff7ff;padding:6px 10px;border-radius:8px;font-size:12px}
+.klin-face-stage[data-room="3"] .klin-face-world{background:linear-gradient(145deg,#708393,#273b4c)}.klin-face-stage[data-room="4"] .klin-face-world{background:linear-gradient(#8cd5eb 45%,#3f9bb0 60%,#e0c99a 61%)}
+.klin-face-stage[data-room="5"] .klin-face-world{background:linear-gradient(120deg,#527b54,#183b30)}.klin-face-stage[data-room="6"] .klin-face-world{background:linear-gradient(#a1b9dc,#4e6089)}
+.klin-face-stage[data-room="7"] .klin-face-world{background:linear-gradient(#dce8f1,#6c899e)}.klin-face-stage[data-room="8"] .klin-face-world{background:linear-gradient(140deg,#9b785a,#392d35)}
+.klin-face-stage[data-room="9"] .klin-face-world{background:linear-gradient(130deg,#433e7c,#182c54)}.klin-face-stage[data-room="10"] .klin-face-world{background:linear-gradient(#d79c94,#6b4775,#2b364e)}
+.klin-face-stage[data-room="11"] .klin-face-world{background:linear-gradient(#367c9f,#122b53)}
+.klin-face-build{display:grid;gap:8px;padding-top:8px}.klin-face-build iframe{width:100%;height:235px;border:1px solid #51759a;border-radius:10px;background:white}
+.klin-face-build label{display:grid;grid-template-columns:65px minmax(0,1fr);margin:0}.klin-face-build input{min-width:0;width:100%;box-sizing:border-box;min-height:44px;font-size:16px;padding:8px;background:#152a43;color:white;border:1px solid #45678b;border-radius:8px}
+.klin-live-call:has(.klin-face-stage) footer{position:sticky;bottom:0;background:#0a1b30;padding:8px 0;z-index:3;width:min(100%,560px)}
+@media(prefers-reduced-motion:reduce){.klin-face-3d,.klin-face-dog{animation:none!important;transition:none!important}}

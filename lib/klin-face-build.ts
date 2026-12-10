@@ -1,0 +1,10 @@
+export type LocalBuildKind="website"|"app"|"game";
+export type LocalBuildColor="blue"|"green"|"purple";
+const escape=(s:string)=>s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]??c));
+const colors={blue:"#3974d2",green:"#22765d",purple:"#7653b8"};
+export function buildLocalHtml(kind:LocalBuildKind,title:string,description:string,color:LocalBuildColor,stage:number){
+ const name=escape(title.slice(0,80)),copy=escape(description.slice(0,300)),accent=colors[color]??colors.blue;
+ const body=stage<2?"":kind==="website"?'<p>'+copy+'</p><section><h2>Explore</h2><p>Welcome to '+name+'.</p></section>':kind==="app"?'<p>'+copy+'</p><form id="task"><input aria-label="New task" maxlength="100" required><button>Add task</button></form><ul id="list"></ul>':'<p>'+copy+'</p><p>Score: <strong id="score">0</strong></p><button id="target">Collect a star</button>';
+ const script=stage<3?"":kind==="app"?'<script>document.getElementById("task").addEventListener("submit",function(e){e.preventDefault();var input=this.querySelector("input"),li=document.createElement("li"),check=document.createElement("input");check.type="checkbox";li.append(check,document.createTextNode(" "+input.value));document.getElementById("list").append(li);input.value=""})</script>':kind==="game"?'<script>let score=0;document.getElementById("target").onclick=()=>{document.getElementById("score").textContent=String(++score);document.getElementById("target").style.transform="translateX("+Math.floor(Math.random()*45)+"px)"}</script>':"";
+ return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+name+'</title><style>body{margin:0;padding:24px;background:#f5f7fb;color:#17243c;font:16px system-ui}h1{color:'+accent+'}section{padding:16px;background:white;border-radius:12px}button{background:'+accent+';color:white;border:0;border-radius:8px;padding:12px;margin:4px}input{max-width:90%;padding:9px}li{margin:10px 0}</style><main>'+(stage>=1?'<h1>'+name+'</h1>':'')+body+'</main>'+script+'</html>';
+}

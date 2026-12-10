@@ -3,16 +3,19 @@ import {useEffect,useRef,useState} from "react";
 import {voicePlainText} from "@/lib/klin-voice-text";
 import {Mic,MicOff,PhoneOff,Square} from "lucide-react";
 import KlinFaceStage from "./KlinFaceStage";
-import {faceCommand,type FaceCommand} from "@/lib/klin-face-call";
-type Props={language:string;voice:string;freeMessages?:boolean;onTurn:(text:string)=>Promise<string|null>;onView:(file:File,signal:AbortSignal)=>Promise<string|null>;onEnd:()=>void;};
+import {setCompanionSound,unlockCompanionSound} from "@/lib/klin-companion-audio";
+import {faceCommand,gemCallLevel,type FaceCommand} from "@/lib/klin-face-call";
+type Props={language:string;voice:string;freeMessages?:boolean;balance:number|null;onTurn:(text:string)=>Promise<string|null>;onView:(file:File,signal:AbortSignal)=>Promise<string|null>;onEnd:()=>void;};
 type Phase="connecting"|"listening"|"thinking"|"speaking"|"muted"|"paused";
-export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,onView,onEnd}:Props){
+export default function KlinVoiceCall({language,voice,freeMessages=false,balance,onTurn,onView,onEnd}:Props){
  const [phase,setPhase]=useState<Phase>("connecting"),[error,setError]=useState(""),[last,setLast]=useState(""),[muted,setMuted]=useState(false);
+ const wallet=useRef({balance,freeMessages});wallet.current={balance,freeMessages};const end=useRef(onEnd);end.current=onEnd;
+ const [audioStatus,setAudioStatus]=useState("");
  const turn=useRef(onTurn);turn.current=onTurn;const view=useRef(onView);view.current=onView;
  const [command,setCommand]=useState<{name:FaceCommand;id:number}|null>(null);
- const actions=useRef<{mute:(v:boolean)=>void;interrupt:()=>void;resume:()=>void;show:(file:File)=>Promise<void>}>({mute:()=>{},interrupt:()=>{},resume:()=>{},show:async()=>{throw Error("Call not ready")}});
+ const actions=useRef<{mute:(v:boolean)=>void;interrupt:()=>void;resume:()=>void;show:(file:File)=>Promise<void>;notice:(text:string,close?:boolean)=>Promise<void>}>({mute:()=>{},interrupt:()=>{},resume:()=>{},show:async()=>{throw Error("Call not ready")},notice:async()=>{throw Error("Call not ready")}});
  useEffect(()=>{
-  let alive=true,paused=false,busy=false,generation=0;let media:MediaStream|null=null,ctx:AudioContext|null=null,recorder:MediaRecorder|null=null,player:HTMLAudioElement|null=null,objectUrl="",timer=0,levelTimer=0,timeout=0;let controller:AbortController|null=null;let audioSource:MediaStreamAudioSourceNode|null=null;let finishSpeech:(()=>void)|null=null;
+  let alive=true,paused=false,busy=false,generation=0,idlePrompts=0,ending=false;let warned="normal";let media:MediaStream|null=null,ctx:AudioContext|null=null,recorder:MediaRecorder|null=null,player:HTMLAudioElement|null=null,objectUrl="",timer=0,levelTimer=0,timeout=0;let controller:AbortController|null=null;let audioSource:MediaStreamAudioSourceNode|null=null;let finishSpeech:(()=>void)|null=null;
   function clearRecording(){audioSource?.disconnect();audioSource=null;window.clearInterval(levelTimer);window.clearTimeout(timer);levelTimer=0;timer=0;if(recorder&&recorder.state!=="inactive"){recorder.onstop=null;recorder.stop()}recorder=null;if(media)media.getAudioTracks().forEach(t=>t.enabled=false);}
   function stopSpeech(){window.clearTimeout(timeout);if(player){player.pause();player.src="";player=null;}if(objectUrl){URL.revokeObjectURL(objectUrl);objectUrl="";}if(typeof speechSynthesis!=="undefined")speechSynthesis.cancel();finishSpeech?.();finishSpeech=null;}
   async function speak(text:string,epoch:number){
@@ -38,7 +41,7 @@ export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,
     const res=await fetch("/api/voice/transcribe",{method:"POST",credentials:"same-origin",body:form,signal:controller.signal});const data=await res.json() as {transcript?:string;error?:string};
     if(!alive||paused||epoch!==generation)return;
     if(!res.ok){if(res.status===422){return;}throw Error(data.error||"Voice recognition failed.");}
-    const text=data.transcript?.trim();if(!text)return;setLast(text);const local=faceCommand(text);if(local)setCommand({name:local,id:Date.now()});const reply=local?(local==="hands"?"Choose rock, paper or scissors on the screen.":local==="hide"?"I am hiding in the virtual room. Try to find me.":"Okay, I changed my virtual view."):await turn.current(text);
+    const text=data.transcript?.trim();if(!text)return;idlePrompts=0;setLast(text);const local=faceCommand(text);if(local)setCommand({name:local,id:Date.now()});const reply=local?(local==="hands"?"Choose rock, paper or scissors on the screen.":local==="hide"?"I am hiding in the virtual room. Try to find me.":local.startsWith("build-")?"I opened the local project studio. Watch the template assemble, then change its parts.":local==="pickup"?"Here is my dog!":local==="charge"?"Time for a quick recharge.":"Okay, I changed my virtual view."):await turn.current(text);
     if(!alive||paused||epoch!==generation)return;
     if(!reply){paused=true;setPhase("paused");setError("No reply received. Check chat or your Gem balance, then resume.");return;}
     const spoken=voicePlainText(reply);setLast(spoken||"Reply received.");if(spoken)await speak(spoken,epoch);
@@ -46,7 +49,8 @@ export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,
    finally{busy=false;controller=null;if(alive&&!paused)listen();}
   }
   function listen(){
-   if(!alive||paused||busy||!media||!ctx)return;
+   if(!alive||paused||busy||!media||!ctx||ending)return;
+   const level=gemCallLevel(wallet.current.balance,wallet.current.freeMessages);if(level==="empty"){void sayNotice("Well, that’s it for today. You’re out of Gems. Call you back later. Toodle!",true);return;}if(level==="normal")warned="normal";else if(level!==warned){warned=level;void sayNotice(level==="critical"?"You only have enough Gems for a few more messages.":"You’re getting low on Gems. I’ll warn you before the call ends.");return;}
    clearRecording();setPhase("listening");setError("");
    media.getAudioTracks().forEach(t=>t.enabled=true);const epoch=++generation;
    const analyser=ctx.createAnalyser();analyser.fftSize=1024;const source=ctx.createMediaStreamSource(media);audioSource=source;source.connect(analyser);
@@ -56,7 +60,7 @@ export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,
    r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
    function finish(send:boolean){
     window.clearInterval(levelTimer);window.clearTimeout(timer);source.disconnect();if(audioSource===source)audioSource=null;if(r.state!=="inactive"){
-     r.onstop=()=>{if(recorder===r)recorder=null;media?.getAudioTracks().forEach(t=>t.enabled=false);if(!alive||paused||epoch!==generation)return;if(send){const b=new Blob(chunks,{type:r.mimeType||"audio/webm"});chunks=[];if(b.size)void handleAudio(b,epoch);else listen();}else{paused=true;setPhase("paused");setError("Voice call paused after silence. Tap Resume to continue.");}};
+     r.onstop=()=>{if(recorder===r)recorder=null;media?.getAudioTracks().forEach(t=>t.enabled=false);if(!alive||paused||epoch!==generation)return;if(send){const b=new Blob(chunks,{type:r.mimeType||"audio/webm"});chunks=[];if(b.size)void handleAudio(b,epoch);else listen();}else if(idlePrompts<2){idlePrompts++;void sayNotice(idlePrompts===1?"I’m here whenever you’re ready.":"I’ll hang out with my dog while you think.");}else{paused=true;setPhase("paused");setError("Microphone paused after silence. Tap Resume when you want to talk.");}};
      r.stop();
     }
    }
@@ -71,7 +75,9 @@ export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,
    },70);
    timer=window.setTimeout(()=>finish(heard),30000);
   }
+  async function sayNotice(text:string,close=false){if(!alive||busy||ending)throw Error("Wait until Klin is listening.");if(close)ending=true;clearRecording();const epoch=++generation;busy=true;controller=new AbortController();setLast(text);try{await speak(text,epoch)}catch{if(alive)setAudioStatus("Sound unavailable. The message is shown on screen.")}finally{busy=false;controller=null;if(alive&&close){media?.getTracks().forEach(t=>t.stop());end.current()}else if(alive&&!paused)listen()}}
   actions.current={
+   notice:sayNotice,
    async show(file){if(!alive||paused||busy||!media)throw Error("Wait until Klin is listening.");clearRecording();const epoch=++generation;busy=true;setPhase("thinking");controller=new AbortController();try{const result=await view.current(file,controller.signal);if(!alive||paused||epoch!==generation)return;if(!result)throw Error("No visual reply received. Try again.");const spoken=voicePlainText(result);setLast(spoken||"Picture shared.");if(spoken)await speak(spoken,epoch)}finally{busy=false;controller=null;if(alive&&!paused)listen()}},
    mute(v){paused=v;generation++;if(v){clearRecording();controller?.abort();stopSpeech();setPhase("muted");}else if(!busy){setError("");listen();}else{setPhase("thinking");}},
    interrupt(){if(busy){generation++;controller?.abort();stopSpeech();paused=true;setPhase("paused");setError("Reply interrupted. Tap Resume to speak.");}},
@@ -82,6 +88,7 @@ export default function KlinVoiceCall({language,voice,freeMessages=false,onTurn,
   document.addEventListener("visibilitychange",hidden);void start();
   return()=>{alive=false;generation++;document.removeEventListener("visibilitychange",hidden);controller?.abort();clearRecording();stopSpeech();media?.getTracks().forEach(t=>t.stop());void ctx?.close().catch(()=>{});};
  },[language,voice]);
+ useEffect(()=>{if(phase==="listening"&&gemCallLevel(balance,freeMessages)==="empty")void actions.current.notice("Well, that’s it for today. You’re out of Gems. Call you back later. Toodle!",true).catch(()=>{});},[balance,freeMessages,phase]);
  const status=phase==="connecting"?"Connecting microphone…":phase==="listening"?"Listening…":phase==="thinking"?"Thinking…":phase==="speaking"?"Speaking…":phase==="muted"?"Microphone muted":"Paused";
- return <section className="klin-live-call" role="dialog" aria-modal="true" aria-label="Klin Face Call"><header><strong>Klin Face Call</strong><small>{freeMessages?"Free preview messages":"0.7 Gems per answered message"}</small></header><div className="klin-live-center"><KlinFaceStage phase={phase} command={command} onShare={file=>actions.current.show(file)}/><h2 aria-live="polite">{status}</h2><p className="klin-live-transcript" aria-live="polite">{last||"Talk naturally, turn on your camera, or ask Klin to play a game."}</p>{error&&<p role="alert" className="klin-live-error">{error}</p>}{phase==="paused"&&<button className="klin-live-resume" onClick={()=>actions.current.resume()}>Resume</button>}</div><footer><button className="klin-live-control" onClick={()=>{setMuted(!muted);actions.current.mute(!muted)}} aria-label={muted?"Unmute":"Mute"}>{muted?<MicOff/>:<Mic/>}<span>{muted?"Unmute":"Mute"}</span></button><button className="klin-live-control" disabled={phase!=="speaking"&&phase!=="thinking"} onClick={()=>actions.current.interrupt()} aria-label="Interrupt reply"><Square/><span>Interrupt</span></button><button className="klin-live-control klin-live-end" onClick={onEnd} aria-label="End face call"><PhoneOff/><span>End</span></button></footer><small className="klin-live-note">Camera preview stays on your device. Only pictures you choose to share are sent to Klin. Voice turns are saved in chat.</small></section>
+ return <section className="klin-live-call" role="dialog" aria-modal="true" aria-label="Klin Face Call"><header><strong>Klin Face Call</strong><small>{freeMessages?"Free preview messages":balance===null?"0.7 Gems per answered message":balance.toLocaleString("en-US",{maximumFractionDigits:1})+" Gems · 0.7 per answered message"}</small></header><div className="klin-live-center"><KlinFaceStage phase={phase} command={command} onShare={file=>actions.current.show(file)}/><h2 aria-live="polite">{status}</h2><button className="klin-live-resume" onClick={()=>{setCompanionSound(true);void unlockCompanionSound("beep").then(()=>setAudioStatus("Effects enabled.")).catch(()=>setAudioStatus("Sound blocked. Check silent mode or browser audio settings."));}}>Enable / test sound</button>{audioStatus&&<small role="status">{audioStatus}</small>}{!freeMessages&&gemCallLevel(balance,false)!=="normal"&&<p role="status" className="klin-live-error">{gemCallLevel(balance,false)==="empty"?"Out of Gems. Ending call.":"Low Gems — "+Math.floor((balance??0)/.7)+" answered messages left at the current rate."}</p>}<p className="klin-live-transcript" aria-live="polite">{last||"Talk naturally, turn on your camera, or ask Klin to play a game."}</p>{error&&<p role="alert" className="klin-live-error">{error}</p>}{phase==="paused"&&<button className="klin-live-resume" onClick={()=>actions.current.resume()}>Resume</button>}</div><footer><button className="klin-live-control" onClick={()=>{setMuted(!muted);actions.current.mute(!muted)}} aria-label={muted?"Unmute":"Mute"}>{muted?<MicOff/>:<Mic/>}<span>{muted?"Unmute":"Mute"}</span></button><button className="klin-live-control" disabled={phase!=="speaking"&&phase!=="thinking"} onClick={()=>actions.current.interrupt()} aria-label="Interrupt reply"><Square/><span>Interrupt</span></button><button className="klin-live-control klin-live-end" onClick={onEnd} aria-label="End face call"><PhoneOff/><span>End</span></button></footer><small className="klin-live-note">Camera preview stays on your device. Only pictures you choose to share are sent to Klin. Voice turns are saved in chat.</small></section>
 }
