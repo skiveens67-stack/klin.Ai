@@ -353,3 +353,13 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 .klin-simple-nav-group a{padding-left:18px!important;font-size:14px;min-height:46px}
 .klin-simple-nav a:focus-visible,.klin-simple-nav button:focus-visible,.klin-simple-nav summary:focus-visible,.klin-simple-work a:focus-visible,.klin-simple-work summary:focus-visible,.klin-simple-work input:focus-visible{outline:2px solid #a9c7ff!important;outline-offset:2px}
 @media(max-width:600px){.klin-simple-grid{grid-template-columns:minmax(0,1fr);gap:10px}.klin-simple-tool{min-height:78px;padding:14px}.klin-simple-main,.klin-simple-more{margin-top:24px}}
+
+.klin-simple-setting{display:block!important;margin-bottom:14px;min-width:0}
+.klin-simple-setting>summary{display:flex;align-items:center;justify-content:space-between;gap:14px;min-height:48px;font-size:17px;font-weight:600;cursor:pointer;list-style:none}
+.klin-simple-setting>summary::-webkit-details-marker{display:none}
+.klin-simple-setting>summary svg{flex:none}
+.klin-simple-setting[open]>summary{margin-bottom:20px;border-bottom:1px solid #ffffff20;padding-bottom:12px}
+.klin-simple-setting[open]>summary svg{transform:rotate(180deg)}
+.klin-simple-setting summary:focus-visible{outline:2px solid #a9c7ff;outline-offset:4px}
+.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-hero p,.klin-clean-shell:not(.klin-clean-chat-shell) .module-card p{line-height:1.6;overflow-wrap:anywhere}
+@media(max-width:600px){.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-page,.klin-clean-shell:not(.klin-clean-chat-shell) .module-page{padding:18px 14px;gap:20px}.klin-simple-setting .settings-form input,.klin-simple-setting .settings-form button,.klin-simple-setting .settings-form textarea{min-height:46px;font-size:16px}}
