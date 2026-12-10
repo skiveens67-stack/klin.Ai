@@ -50,20 +50,22 @@ async function readLocalStream(body:ReadableStream<Uint8Array>,onToken:(token:st
  }
 }
 
-export async function askLocalBrain(messages:readonly LocalBrainMessage[],options:{env?:Env;fetcher?:typeof fetch;signal?:AbortSignal;onToken?:(token:string)=>void}={}):Promise<LocalBrainResult>{
+export async function askLocalBrain(messages:readonly LocalBrainMessage[],options:{env?:Env;fetcher?:typeof fetch;signal?:AbortSignal;onToken?:(token:string)=>void;maxTokens?:number;greedy?:boolean}={}):Promise<LocalBrainResult>{
  const config=localBrainConfig(options.env);
  if(!config)return {state:"disabled"};
  if(options.signal?.aborted)return {state:"cancelled"};
  if(!Array.isArray(messages)||messages.length<1||messages.length>24||
  messages.some(m=>!m||!["system","user","assistant"].includes(m.role)||typeof m.content!=="string"||!m.content.trim()||m.content.length>8000)||
  messages.reduce((n,m)=>n+m.content.length,0)>16000||messages.at(-1)?.role!=="user")return {state:"invalid"};
+ const maxTokens=options.maxTokens??512;
+ if(!Number.isInteger(maxTokens)||maxTokens<1||maxTokens>512)return {state:"invalid"};
  const fetcher=options.fetcher??fetch;
  const rawTimeout=(options.env??process.env).KLIN_LOCAL_BRAIN_TIMEOUT_MS;
  const timeout=rawTimeout===undefined?30000:Number(rawTimeout);
  if(!Number.isSafeInteger(timeout)||timeout<1000||timeout>180000)return {state:"invalid"};
  const deadline=AbortSignal.timeout(timeout);
  try{
- const r=await fetcher(config.endpoint,{method:"POST",headers:{Authorization:"Bearer "+config.key,"Content-Type":"application/json"},body:JSON.stringify({model:config.model,messages:messages.map(m=>({role:m.role,content:m.content})),max_tokens:512,stream:!!options.onToken,temperature:0.3}),redirect:"error",cache:"no-store",signal:options.signal?AbortSignal.any([options.signal,deadline]):deadline});
+ const r=await fetcher(config.endpoint,{method:"POST",headers:{Authorization:"Bearer "+config.key,"Content-Type":"application/json"},body:JSON.stringify({model:config.model,messages:messages.map(m=>({role:m.role,content:m.content})),max_tokens:maxTokens,stream:!!options.onToken,temperature:options.greedy?0:0.3,...(options.greedy?{seed:719,chat_template_kwargs:{enable_thinking:false}}:{})}),redirect:"error",cache:"no-store",signal:options.signal?AbortSignal.any([options.signal,deadline]):deadline});
  if(r.status===429||r.status===503)return {state:"busy"};
  if(!r.ok||!r.body)return {state:"unavailable"};
  if(options.onToken){

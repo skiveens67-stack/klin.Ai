@@ -37,3 +37,10 @@ test("larger memory pools return matches from beyond the initial hundred",()=>{
  const rows=Array.from({length:3000},(_,i)=>({slot:i+1,question:"Topic "+(i+1),answer:i===2999?"uniqueviolet":"ordinary"}));
  assert.deepEqual(retrieveSavedMemories("uniqueviolet",rows).map(r=>r.id),["memory-3000"]);
 });
+
+test("common question words do not disclose unrelated saved information",()=>{
+ const records=[{slot:1,question:"What is my favourite flower?",answer:"Iris"},
+  {slot:2,question:"What is my favourite sport?",answer:"Kayaking"}];
+ assert.deepEqual(retrieveSavedMemories("What is my weather?",records),[]);
+ assert.deepEqual(retrieveSavedMemories("What is my flower?",records).map(e=>e.id),["memory-1"]);
+});
