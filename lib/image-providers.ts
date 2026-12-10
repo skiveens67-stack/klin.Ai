@@ -69,9 +69,21 @@ export async function canvaImage(prompt:string,source:Source|undefined,config:{k
  return result("canva",Buffer.concat(chunks).toString("base64"));
  }catch{return {status:"unavailable"};}
 }
+// Reject a returned copy of the original, including a lossless re-encoding.
+async function validateEditedResult(outcome:Attempt,source:Source|undefined):Promise<Attempt>{
+ if(!source||outcome.status!=="ready")return outcome;
+ try{
+  const output=Buffer.from(outcome.output.data,"base64");
+  if(output.equals(source.bytes))return {status:"unavailable"};
+  const pixels=(bytes:Buffer)=>sharp(bytes,{failOn:"warning",limitInputPixels:16777216}).rotate().toColourspace("srgb").ensureAlpha().raw().toBuffer({resolveWithObject:true});
+  const [before,after]=await Promise.all([pixels(source.bytes),pixels(output)]);
+  if(before.info.width===after.info.width&&before.info.height===after.info.height&&before.data.equals(after.data))return {status:"unavailable"};
+  return outcome;
+ }catch{return {status:"unavailable"};}
+}
 export async function routeImage(input:{prompt:string;source?:Source;ownKey?:string;id:string},config=imageConfig(),fetcher:typeof fetch=fetch):Promise<Attempt>{
  const source=input.source;let prompt:string;try{prompt=mediaSafetyPrompt(input.prompt,!!source)}catch{return {status:"blocked"};}
- if(input.ownKey)return geminiImage(prompt,source,input.ownKey,fetcher);
+ if(input.ownKey)return validateEditedResult(await geminiImage(prompt,source,input.ownKey,fetcher),source);
  const attempts:(()=>Promise<Attempt>)[]=[];
  if(source&&config.canva&&source.canvaUrl)attempts.push(()=>canvaImage(prompt,source,config.canva!,input.id,fetcher));
  if(config.openai)attempts.push(()=>openaiImage(prompt,source,config.openai!,fetcher));
@@ -79,6 +91,6 @@ export async function routeImage(input:{prompt:string;source?:Source;ownKey?:str
  if(!source&&config.canva)attempts.push(()=>canvaImage(prompt,undefined,config.canva!,input.id,fetcher));
  if(!source&&config.cloudflare&&prompt.length<=2048)attempts.push(async()=>{try{return result("cloudflare",await generateCloudflareImage(prompt,config.cloudflare!,fetcher));}catch{return {status:"unavailable"};}});
  // Only try a different provider after explicit capacity refusal. Ambiguous timeout, safety rejection and invalid outputs stop to avoid double spend or policy evasion.
- for(const attempt of attempts){const outcome=await attempt();if(outcome.status!=="capacity")return outcome;}
+ for(const attempt of attempts){const outcome=await attempt();if(outcome.status!=="capacity")return validateEditedResult(outcome,source);}
  return {status:"capacity"};
 }

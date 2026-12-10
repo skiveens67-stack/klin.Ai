@@ -1,6 +1,6 @@
 // Conservative prompt-metadata matching of owned, completed images. No external vision calls.
 export type SavedCandidate={id:string;prompt:string};
-const normalize=(s:string)=>s.toLowerCase().trim().replace(/[.!?]+$/,"").replace(/^(?:a|an|the)\s+/,"").replace(/\s+/g," ").trim();
+const normalize=(s:string)=>s.toLowerCase().trim().replace(/[.!?]+$/,"").replace(/^(?:a|an|the)\s+/,"").replace(/\s+/g," ").trim().replace(/^(?:(realistic|photorealistic)\s+)?(?:photo|photograph) of (?:a |an |the )?/,"realistic ").replace(/^((?:realistic |photorealistic |cartoon |illustrated )?)(barking|sleeping|sitting|running|standing) (dog|puppy|cat|kitten)$/,"$1$3 $2");
 const prohibited=/\b(?:new|unique|original|another|different|custom|private|nude|naked|bully|humiliate|explicit|sexy|sexual)\b/i;
 const animal=/^(?:(realistic|photorealistic|cartoon|illustrated)\s+)?(dog|puppy|cat|kitten)(?:\s+(barking|sleeping|sitting|running|standing))?$/;
 const subject=(s:string)=>s==="puppy"?"dog":s==="kitten"?"cat":s;
