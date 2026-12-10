@@ -75,7 +75,7 @@ language plpgsql security invoker set search_path='' as $$
 declare d date:=(now() at time zone 'America/New_York')::date; y integer:=extract(year from d); k text; n integer;
 begin
  if extract(month from d)<>12 or extract(day from d)<22 then return false;end if;
- select person_key into k from public.klin_identity_attestations_v2 where user_id=p_user and status='verified' and verified_at<=now() and expires_at>now() for share;
+ select person_key into k from public.klin_identity_attestations_v2 where user_id=p_user and status='verified' and verified_at<=now() and expires_at>now();
  if k is null then return false;end if;
  if (select count(*) from public.klin_charity_slate_v2 where election_year=y)<>30 or
     exists(select 1 from (values('homeless'),('animal'),('children')) as c(category) where (select count(*) from public.klin_charity_slate_v2 s where s.election_year=y and s.category=c.category)<>10)
@@ -130,7 +130,8 @@ create function public.klin_group_link_project_v2(p_user uuid,p_group text,p_pro
 language plpgsql security invoker set search_path='' as $$
 declare n integer;
 begin
- perform 1 from public.klin_creator_groups_v2 g join public.klin_creator_members_v2 m on m.group_id=g.id where g.id=p_group and g.owner_id=p_user and m.user_id=p_user and m.status='active' and m.role='owner' for share of g,m;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_group,716));
+ perform 1 from public.klin_creator_groups_v2 g join public.klin_creator_members_v2 m on m.group_id=g.id where g.id=p_group and g.owner_id=p_user and m.user_id=p_user and m.status='active' and m.role='owner' for share of m;
  if not found then return false;end if;
  perform 1 from public.creator_projects p where p.id=p_project and p.owner_user_id=p_user and p.status='draft' and p.project_type=(select category from public.klin_creator_groups_v2 where id=p_group) for share;
  if not found then return false;end if;
@@ -145,8 +146,9 @@ create function public.klin_group_edit_project_v2(p_user uuid,p_group text,p_pro
 language plpgsql security invoker set search_path='' as $$
 declare n integer; o uuid;
 begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_group,716));
  if p_expected is null or (p_title is null and p_description is null) or (p_title is not null and char_length(btrim(p_title)) not between 1 and 120) or (p_description is not null and char_length(p_description)>5000) then return false;end if;
- select g.owner_id into o from public.klin_creator_groups_v2 g join public.klin_creator_members_v2 m on m.group_id=g.id join public.klin_group_projects_v2 l on l.group_id=g.id where g.id=p_group and l.project_id=p_project and m.user_id=p_user and m.status='active' and m.role in ('owner','editor') for share of g,m,l;
+ select g.owner_id into o from public.klin_creator_groups_v2 g join public.klin_creator_members_v2 m on m.group_id=g.id join public.klin_group_projects_v2 l on l.group_id=g.id where g.id=p_group and l.project_id=p_project and m.user_id=p_user and m.status='active' and m.role in ('owner','editor') for share of m;
  if not found then return false;end if;
  update public.creator_projects set title=coalesce(btrim(p_title),title),description=coalesce(btrim(p_description),description),updated_at=clock_timestamp() where id=p_project and owner_user_id=o and status='draft' and updated_at=p_expected;
  get diagnostics n=row_count;return n=1;
@@ -155,7 +157,8 @@ create function public.klin_group_unlink_project_v2(p_user uuid,p_group text,p_p
 language plpgsql security invoker set search_path='' as $$
 declare n integer;
 begin
- perform 1 from public.klin_creator_groups_v2 where id=p_group and owner_id=p_user for share;
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_group,716));
+ perform 1 from public.klin_creator_groups_v2 where id=p_group and owner_id=p_user;
  if not found then return false;end if;
  delete from public.klin_group_projects_v2 where group_id=p_group and project_id=p_project;
  get diagnostics n=row_count;return n=1;
