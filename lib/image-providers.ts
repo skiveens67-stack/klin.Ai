@@ -1,6 +1,7 @@
 // One reservation, bounded provider attempts. Never bypass safety rejection or redraw an edit from text alone.
 import {cloudflareImageConfig,generateCloudflareImage} from "./cloudflare-image.ts";
 import sharp from "sharp";
+import {mediaSafetyPrompt} from "./klin-media-safety.ts";
 type Source={bytes:Buffer;mime:"image/png"|"image/jpeg";canvaUrl?:string};
 type Output={provider:string;data:string};
 type Attempt={status:"ready";output:Output}|{status:"capacity"|"blocked"|"unavailable"};
@@ -69,14 +70,14 @@ export async function canvaImage(prompt:string,source:Source|undefined,config:{k
  }catch{return {status:"unavailable"};}
 }
 export async function routeImage(input:{prompt:string;source?:Source;ownKey?:string;id:string},config=imageConfig(),fetcher:typeof fetch=fetch):Promise<Attempt>{
- const source=input.source,prompt=source?"Edit the supplied original image. Preserve its subject, pose, layout, background, lighting and other details unless explicitly requested. Change only: "+input.prompt:input.prompt;
+ const source=input.source;let prompt:string;try{prompt=mediaSafetyPrompt(input.prompt,!!source)}catch{return {status:"blocked"};}
  if(input.ownKey)return geminiImage(prompt,source,input.ownKey,fetcher);
  const attempts:(()=>Promise<Attempt>)[]=[];
  if(source&&config.canva&&source.canvaUrl)attempts.push(()=>canvaImage(prompt,source,config.canva!,input.id,fetcher));
  if(config.openai)attempts.push(()=>openaiImage(prompt,source,config.openai!,fetcher));
  if(config.gemini)attempts.push(()=>geminiImage(prompt,source,config.gemini!,fetcher));
  if(!source&&config.canva)attempts.push(()=>canvaImage(prompt,undefined,config.canva!,input.id,fetcher));
- if(!source&&config.cloudflare&&input.prompt.length<=2048)attempts.push(async()=>{try{return result("cloudflare",await generateCloudflareImage(input.prompt,config.cloudflare!,fetcher));}catch{return {status:"unavailable"};}});
+ if(!source&&config.cloudflare&&prompt.length<=2048)attempts.push(async()=>{try{return result("cloudflare",await generateCloudflareImage(prompt,config.cloudflare!,fetcher));}catch{return {status:"unavailable"};}});
  // Only try a different provider after explicit capacity refusal. Ambiguous timeout, safety rejection and invalid outputs stop to avoid double spend or policy evasion.
  for(const attempt of attempts){const outcome=await attempt();if(outcome.status!=="capacity")return outcome;}
  return {status:"capacity"};
