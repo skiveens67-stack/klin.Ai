@@ -20,18 +20,20 @@ export async function POST(request:Request){
   if(proofError||proof.user?.id!==user.id){if(proof.session)await verifier.auth.signOut({scope:"local"});return reply({error:"Password verification failed."},401);}
   const logout=await verifier.auth.signOut({scope:"local"});if(logout.error)return reply({error:"Could not complete reauthentication."},503);
   // Use the original authenticated RLS client, never admin privileges, for every row.
-  const [profile,chats,projects]=await Promise.all([
+  const [profile,accountProfile,chats,projects]=await Promise.all([
    auth.from("klin_profiles").select("user_id,username,account_number,created_at").eq("user_id",user.id).maybeSingle(),
+   auth.from("profiles").select("id,full_name,username,display_name,bio,created_at").eq("id",user.id).maybeSingle(),
    auth.from("messages").select("id,user_id,role,content,created_at").eq("user_id",user.id).in("role",["user","assistant"]).order("created_at",{ascending:true}).limit(501),
    auth.from("creator_projects").select("id,owner_user_id,title,description,created_at").eq("owner_user_id",user.id).order("created_at",{ascending:true}).limit(201)
   ]);
-  if(profile.error||chats.error||projects.error)return reply({error:"Unable to load export records."},503);
+  if(profile.error||accountProfile.error||chats.error||projects.error)return reply({error:"Unable to load export records."},503);
   if((chats.data?.length??0)>500||(projects.data?.length??0)>200)return reply({error:"Export exceeds preview limits. Contact support for a complete export."},413);
   const rows:Parameters<typeof buildScopedAccountExport>[1][number][]=[];
-  if(profile.data)rows.push({owner:profile.data.user_id,id:profile.data.user_id,kind:"profile",title:"Klin profile",body:JSON.stringify({username:profile.data.username,accountNumber:profile.data.account_number}),createdAt:Date.parse(profile.data.created_at)});
+  if(accountProfile.data)rows.push({owner:accountProfile.data.id,id:accountProfile.data.id,kind:"profile",title:"Klin profile",body:JSON.stringify({fullName:accountProfile.data.full_name,username:accountProfile.data.username,displayName:accountProfile.data.display_name,bio:accountProfile.data.bio,accountNumber:profile.data?.account_number??null}),createdAt:Date.parse(accountProfile.data.created_at)});
+  else if(profile.data)rows.push({owner:profile.data.user_id,id:profile.data.user_id,kind:"profile",title:"Klin profile",body:JSON.stringify({username:profile.data.username,accountNumber:profile.data.account_number}),createdAt:Date.parse(profile.data.created_at)});
   for(const m of chats.data??[])rows.push({owner:m.user_id,id:m.id,kind:"chat",title:m.role,body:m.content,createdAt:Date.parse(m.created_at)});
   for(const m of projects.data??[])rows.push({owner:m.owner_user_id,id:m.id,kind:"project",title:m.title,body:m.description??"",createdAt:Date.parse(m.created_at)});
   const result=buildScopedAccountExport(user.id,rows,true);
-  return new Response(JSON.stringify({...result,scope:"Profile, text messages and project descriptions only; excludes attachments, billing, credentials and other data."},null,2),{headers:{"Content-Type":"application/json; charset=utf-8","Content-Disposition":"attachment; filename=klin-account-text-export.json","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
+  return new Response(JSON.stringify({...result,scope:"Profile, text messages and project descriptions only; excludes attachments, billing and stored credential fields. Text you wrote may contain sensitive information. Keep this file private."},null,2),{headers:{"Content-Type":"application/json; charset=utf-8","Content-Disposition":"attachment; filename=klin-account-text-export.json","Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
  }catch{return reply({error:"Account export unavailable or exceeds preview limits."},503);}
 }
