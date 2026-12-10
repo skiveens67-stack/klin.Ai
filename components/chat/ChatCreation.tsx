@@ -396,6 +396,10 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   const canvas=canvasRef.current,g=canvas?.getContext("2d");if(!canvas||!g){if(image)setDone(true);return}
   let alive=true,raf=0,timeout=0,watchdog=0,source:HTMLImageElement|null=null;
   const finish=()=>{if(!alive)return;skipped.current=true;cancelAnimationFrame(raf);window.clearTimeout(timeout);window.clearTimeout(watchdog);setDone(true)};
+  const lightMode=window.matchMedia("(pointer: coarse)").matches||navigator.hardwareConcurrency<=4;
+  const frameInterval=lightMode?48:32;
+  let canvasWidth=canvas.clientWidth||320;
+  const resize=new ResizeObserver(entries=>{canvasWidth=entries[0]?.contentRect.width||canvasWidth});resize.observe(canvas);
   const w=480,h=480,pad=18,aw=w-pad*2,ah=h-pad*2;
   canvas.width=w;canvas.height=h;
   const mask=document.createElement("canvas"),rendered=document.createElement("canvas"),sketch=document.createElement("canvas");mask.width=rendered.width=sketch.width=aw;mask.height=rendered.height=sketch.height=ah;
@@ -403,7 +407,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   if(!mg||!rg||!sg){finish();return}
   const begin=performance.now();let lastFrame=0,elapsedActive=0,duration=45,lastPhase="",steps:PaintStep[]=[],sweep:PaintStep[]=[],lastEdge=0,lastSweep=0,edgeIndex=0,sweepIndex=0,edgeUsed=0,sweepUsed=0;
   let point:PaintPoint={x:aw*.65,y:ah*.35},previousPoint={...point},contact=false;let anchorX=0,anchorY=0;
-  let ladderOn=false,ladderCount=0,ladderEvent:{kind:"up"|"down";time:number;x:number;y:number}|null=null,lastSound=0,ladderAnchor:{x:number;y:number}|null=null;let smoothX=-60,smoothY=h*.5,smoothYaw=0;let edgeTotal=0,sweepTotal=0;const wantsTrip=Math.random()<.16,wantsMistake=Math.random()<.36,wantsTear=wantsMistake&&Math.random()<.28;let tripped=false,mistaken=false,artEvent:{kind:"trip"|"mistake"|"tear";time:number}|null=null;
+  let ladderOn=false,ladderCount=0,ladderEvent:{kind:"up"|"down";time:number;x:number;y:number}|null=null,lastSound=0,ladderAnchor:{x:number;y:number}|null=null;let smoothX=-60,smoothY=h*.5,smoothYaw=0;let edgeTotal=0,sweepTotal=0;const wantsTrip=!lightMode&&Math.random()<.16,wantsMistake=!lightMode&&Math.random()<.36,wantsTear=wantsMistake&&Math.random()<.28;let tripped=false,mistaken=false,artEvent:{kind:"trip"|"mistake"|"tear";time:number}|null=null;
   const beginLadder=(kind:"up"|"down",target=point)=>{if(kind==="up"){ladderAnchor={x:Math.max(43,Math.min(w-43,target.x+pad)),y:Math.max(95,Math.min(h-135,target.y+pad+55))};ladderCount++;}const a=ladderAnchor||{x:point.x+pad,y:point.y+pad};ladderEvent={kind,time:0,x:a.x,y:a.y};};
   const total=(arr:PaintStep[])=>arr.reduce((n,p)=>n+p.length,0);
   const advance=(arr:PaintStep[],target:number,phase:"edge"|"fill")=>{
@@ -411,7 +415,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
    if(!mg)return;
    while(index<arr.length&&used<target){
     const q=arr[index],end=phase==="edge"?lastEdge:lastSweep;
-    if(!ladderEvent&&q.paint&&!ladderOn&&ladderCount<3&&q.from.y<ah*.30){beginLadder("up",q.from);break}
+    if(!ladderEvent&&q.paint&&!ladderOn&&ladderCount<(lightMode?1:3)&&q.from.y<ah*.30){beginLadder("up",q.from);break}
     if(!ladderEvent&&ladderOn&&(q.from.y>ah*.49||Math.abs(q.from.x+pad-(ladderAnchor?.x??point.x+pad))>95)){beginLadder("down");break}
     if(ladderEvent)break;
     const a=Math.max(0,(used-end)/q.length),b=Math.min(1,(target-end)/q.length);
@@ -433,7 +437,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     const ratio=Math.min(aw/img.naturalWidth,ah/img.naturalHeight),iw=img.naturalWidth*ratio,ih=img.naturalHeight*ratio;
     // Analyze a fitted copy so stroke coordinates and displayed pixels align.
     const fit=document.createElement("canvas");fit.width=aw;fit.height=ah;const fg=fit.getContext("2d");if(!fg)throw Error("Canvas unavailable");fg.fillStyle="#0b1c38";fg.fillRect(0,0,aw,ah);fg.drawImage(img,(aw-iw)/2,(ah-ih)/2,iw,ih);
-    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{const contours=imageContours(fitted,aw,ah);steps=paintingSteps(contours,point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);duration=Math.round(Math.min(85,Math.max(32,28+contours.reduce((n,s)=>n+s.points.length,0)*.05)));edgeTotal=total(steps);sweepTotal=total(sweep);source=fitted;window.clearTimeout(timeout);lastFrame=0}catch{finish()}};fitted.onerror=()=>finish();fitted.src=fit.toDataURL("image/png");
+    const fitted=new Image();fitted.onload=()=>{if(!alive)return;try{const contours=imageContours(fitted,aw,ah);steps=paintingSteps(contours,point);sweep=paintSweep(aw,ah,steps.length?steps[steps.length-1].to:point);duration=Math.round(Math.min(85,Math.max(32,28+contours.reduce((n,s)=>n+s.points.length,0)*.05)));edgeTotal=total(steps);sweepTotal=total(sweep);source=fitted;window.clearTimeout(timeout);lastFrame=0}catch{finish()}};fitted.onerror=()=>finish();fit.toBlob(blob=>{if(!alive)return;if(!blob){finish();return}const url=URL.createObjectURL(blob);const loaded=fitted.onload;fitted.onload=e=>{URL.revokeObjectURL(url);loaded?.call(fitted,e)};fitted.onerror=()=>{URL.revokeObjectURL(url);if(alive)finish()};fitted.src=url},"image/png");
    }catch{finish()}};
    img.onerror=()=>{if(alive)finish()};img.src=image;
   }
@@ -441,8 +445,8 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
    if(!alive||skipped.current)return;
    try{
    // Painting is a decorative reveal: cap expensive layout and compositing work at ~30 FPS.
-   if(lastFrame&&now-lastFrame<32){raf=requestAnimationFrame(tick);return;}
-   const frameDelta=lastFrame?Math.min(100,Math.max(0,now-lastFrame)):0;lastFrame=now;
+   if(lastFrame&&now-lastFrame<frameInterval){raf=requestAnimationFrame(tick);return;}
+   const frameDelta=lastFrame?Math.min(250,Math.max(0,now-lastFrame)):0;lastFrame=now;
    if(pauseRef.current||document.hidden){raf=requestAnimationFrame(tick);return;}
    if(source){if(artEvent){artEvent.time+=frameDelta/1000;const length=artEvent.kind==="tear"?4.2:artEvent.kind==="mistake"?2.3:1.25;if(artEvent.time>=length){if(artEvent.kind==="tear"){sg.clearRect(0,0,aw,ah);mg.clearRect(0,0,aw,ah);edgeIndex=sweepIndex=edgeUsed=sweepUsed=lastEdge=lastSweep=0;elapsedActive=duration*.075;}artEvent=null;}}else if(ladderEvent){ladderEvent.time+=frameDelta/1000;if(ladderEvent.time>=3.6){ladderOn=ladderEvent.kind==="up";if(!ladderOn)ladderAnchor=null;ladderEvent=null;}}else elapsedActive+=frameDelta/1000;}
    const t=(now-begin)/1000;g.clearRect(0,0,w,h);
@@ -488,9 +492,9 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     if(scene){if(scene.dataset.mode!==mode)scene.dataset.mode=mode;const expression=artEvent?"think":elapsedActive/duration>=.95?"proud":brush?(elapsedActive/duration>.46?"happy":"focus"):"think";if(scene.dataset.expression!==expression)scene.dataset.expression=expression;}
     const blend=1-Math.exp(-frameDelta/90);smoothX+=(rx-smoothX)*blend;smoothY+=(ry-smoothY)*blend;const delta=Math.atan2(Math.sin(yaw-smoothYaw),Math.cos(yaw-smoothYaw));smoothYaw+=delta*blend;el.style.visibility="visible";el.style.left=(smoothX/w*100)+"%";el.style.top=(smoothY/h*100)+"%";
     if(!brush||ladderOn||ladderEvent){anchorX*=.7;anchorY*=.7;}
-    const canvasWidth=canvas.getBoundingClientRect().width;const robotScale=Math.max(.35,canvasWidth/480*.72);const pose="translate(-50%, -50%) scale("+robotScale+") rotateY("+smoothYaw+"rad)";
+    const robotScale=Math.max(.35,canvasWidth/480*.72);const pose="translate(-50%, -50%) scale("+robotScale+") rotateY("+smoothYaw+"rad)";
     el.style.transform="translate("+anchorX+"px,"+anchorY+"px) "+pose;
-    if(brush&&!ladderOn&&!ladderEvent){const tip=el.querySelector<HTMLElement>(".klin-brush-tip");if(tip){
+    if(!lightMode&&brush&&!ladderOn&&!ladderEvent){const tip=el.querySelector<HTMLElement>(".klin-brush-tip");if(tip){
      const bounds=canvas.getBoundingClientRect(),r=tip.getBoundingClientRect();
      const tx=bounds.left+rx/w*bounds.width,ty=bounds.top+ry/h*bounds.height;
      anchorX=Math.max(-150,Math.min(150,anchorX+Math.max(-8,Math.min(8,tx-(r.left+r.width/2)))));anchorY=Math.max(-150,Math.min(150,anchorY+Math.max(-8,Math.min(8,ty-(r.top+r.height/2)))));
@@ -498,7 +502,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     }}
     if((ladderOn||ladderEvent)&&ladderAnchor){const event=ladderEvent;let center=ladderAnchor.x,top=ladderAnchor.y,open=1,height=117;
      const carrying=event&&(event.kind==="up"?event.time<1:event.time>2.6);
-     if(carrying&&event){const bounds=canvas.getBoundingClientRect(),grips=Array.from(el.querySelectorAll<HTMLElement>(".klin-banner-grip")).map(n=>n.getBoundingClientRect());if(grips.length===2){const gx=(grips[0].left+grips[1].left)/2,gy=(grips[0].top+grips[1].top)/2;const progress=event.kind==="up"?event.time:1-(event.time-2.6);const blend=Math.max(0,Math.min(1,progress));center=(gx-bounds.left)*w/Math.max(1,bounds.width)*(1-blend)+ladderAnchor.x*blend;top=(gy-bounds.top)*h/Math.max(1,bounds.height)*(1-blend)+ladderAnchor.y*blend;open=.13+.87*blend;height=65+52*blend;}}
+     if(!lightMode&&carrying&&event){const bounds=canvas.getBoundingClientRect(),grips=Array.from(el.querySelectorAll<HTMLElement>(".klin-banner-grip")).map(n=>n.getBoundingClientRect());if(grips.length===2){const gx=(grips[0].left+grips[1].left)/2,gy=(grips[0].top+grips[1].top)/2;const progress=event.kind==="up"?event.time:1-(event.time-2.6);const blend=Math.max(0,Math.min(1,progress));center=(gx-bounds.left)*w/Math.max(1,bounds.width)*(1-blend)+ladderAnchor.x*blend;top=(gy-bounds.top)*h/Math.max(1,bounds.height)*(1-blend)+ladderAnchor.y*blend;open=.13+.87*blend;height=65+52*blend;}}
      drawArtistLadder(g,center,top,height,open);}
     if(companionSoundEnabled()&&now-lastSound>(brush?220:450)&&(brush||walking||ladderEvent||artEvent)){lastSound=now;playKlinSound(artEvent?"trip":ladderEvent?"ladder":walking?"step":elapsedActive/duration<.43?"pencil":"brush");}
    }
@@ -507,7 +511,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   };
   watchdog=window.setTimeout(finish,310000);
   raf=requestAnimationFrame(tick);
-  return()=>{alive=false;cancelAnimationFrame(raf);window.clearTimeout(timeout);window.clearTimeout(watchdog)};
+  return()=>{alive=false;resize.disconnect();cancelAnimationFrame(raf);window.clearTimeout(timeout);window.clearTimeout(watchdog)};
  },[image,reveal]);
  return <div style={{position:"relative",overflow:"hidden",borderRadius:19,background:"#0b1c38"}}>
   {!done&&<><div style={{position:"relative",aspectRatio:"1",overflow:"hidden"}}><canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/><div ref={robotRef} aria-hidden="true" style={{position:"absolute",visibility:"hidden",left:"50%",top:"50%",width:108,pointerEvents:"none",transformStyle:"preserve-3d",perspective:500}}><ArtistRobot paused={paused}/></div></div><div role="status" aria-live="polite" style={{padding:"10px 12px",minHeight:40,color:"#e2edff",fontSize:13}}>{paused?"Animation paused":phase}</div></>}
@@ -615,7 +619,7 @@ export default function ChatCreation({request,id,onBalance,autoCost,onAutoStart,
  useEffect(()=>{onActivity?.(id,active);return()=>onActivity?.(id,false)},[id,active,onActivity]);
  useEffect(()=>{if(media||localArt||request.sharedArtId||request.ownedArtId)onGrow?.()},[busy,job?.state,job?.url,media,localArt,request.sharedArtId,request.ownedArtId,onGrow]);
  if(!request.prompt)return null;
- if(localArt){const url="/api/art-library/"+encodeURIComponent(localArt);return <section className="klin-inline-media"><p>{isStockPhoto?"Real photograph · no generation charge.":"Saved Klin illustration · reused artwork · no generation charge."}</p><KliniePaintAnimation image={url} alt={photo?.description??"Matching saved Klin illustration"} reveal={(animateSaved||paintReveal)&&!skipAnimation} paused={paused} onComplete={()=>{setPaintingDone(true);onSavedDrawn?.()}} onLoad={onGrow}/><a href={url} download>Save artwork</a>{photo&&<p style={{fontSize:12}}>Photo: {photo.author} · <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license}</a> · <a href={photo.source} target="_blank" rel="noopener noreferrer">Original source</a>. Resized for display.</p>}</section>;}
+ if(localArt){const url="/api/art-library/"+encodeURIComponent(localArt);return <section className="klin-inline-media"><p>{isStockPhoto?(localArt.startsWith("stock-")?"Reused AI artwork · no generation charge.":"Previously saved photograph · no generation charge."):"Saved Klin illustration · reused artwork · no generation charge."}</p><KliniePaintAnimation image={url} alt={photo?.description??"Matching saved Klin illustration"} reveal={(animateSaved||paintReveal)&&!skipAnimation} paused={paused} onComplete={()=>{setPaintingDone(true);onSavedDrawn?.()}} onLoad={onGrow}/><a href={url} download>Save artwork</a>{photo&&<p style={{fontSize:12}}>Photo: {photo.author} · <a href={photo.licenseUrl} target="_blank" rel="noopener noreferrer">{photo.license}</a> · <a href={photo.source} target="_blank" rel="noopener noreferrer">Original source</a>. Resized for display.</p>}</section>;}
  if(request.ownedArtId){const url="/api/art-library/owned/"+encodeURIComponent(request.ownedArtId);return <section className="klin-inline-media"><p>Your saved image · no image-generation charge.</p><KliniePaintAnimation image={url} alt={request.prompt} reveal={animateSaved&&!skipAnimation} paused={paused} onComplete={()=>{setPaintingDone(true);onSavedDrawn?.()}} onLoad={onGrow}/><a href={url} download>Save artwork</a><p>Ask for a change to edit this original.</p></section>;}
  if(request.sharedArtId){const url="/api/art-library/shared/"+encodeURIComponent(request.sharedArtId);return <section className="klin-inline-media"><p>Reused approved shared artwork · no generation charge.</p><KliniePaintAnimation image={url} alt={request.prompt} reveal={animateSaved&&!skipAnimation} paused={paused} onComplete={()=>{setPaintingDone(true);onSavedDrawn?.()}} onLoad={onGrow}/><a href={url} download>Save artwork</a><p>Ask for a change to edit this original, or ask for a new image.</p></section>;}
  if(media){
