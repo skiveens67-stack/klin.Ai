@@ -26,3 +26,19 @@ do $$begin
 end;$$;
 reset role;
 select 'Phase integration SQL checks passed' as result;
+
+-- Isolated encrypted envelope storage, uniqueness, revocation and deletion cascade.
+insert into public.conversations(id) values('10000000-0000-4000-8000-000000000001');
+do $$begin
+ if has_table_privilege('anon','public.klin_chat_plugin_v2','SELECT') or has_table_privilege('authenticated','public.klin_chat_plugin_v2','UPDATE') then raise exception 'Unsafe plugin grants';end if;
+end;$$;
+set role service_role;
+insert into public.klin_chat_plugin_v2(id,owner_id,conversation_id,provider,envelope) values('20000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','github','{"fixture":"encrypted envelope placeholder"}');
+do $$begin
+ begin insert into public.klin_chat_plugin_v2(id,owner_id,conversation_id,provider,envelope) values('20000000-0000-4000-8000-000000000002','00000000-0000-4000-8000-000000000001','10000000-0000-4000-8000-000000000001','github','{}');raise exception 'Duplicate connection accepted';exception when unique_violation then null;end;
+end;$$;
+update public.klin_chat_plugin_v2 set revoked_at=now(),envelope=null where id='20000000-0000-4000-8000-000000000001';
+reset role;
+delete from public.conversations where id='10000000-0000-4000-8000-000000000001';
+do $$begin if exists(select 1 from public.klin_chat_plugin_v2) then raise exception 'Credential not cascaded';end if;end;$$;
+select 'Plugin storage checks passed' as result;
