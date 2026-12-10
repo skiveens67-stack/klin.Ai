@@ -443,3 +443,14 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 .klin-simple-work .klin-simple-tool>svg:last-child{color:var(--klin-muted,var(--klin-text))}
 .klin-simple-work .klin-simple-more details{border-color:var(--klin-border)}
 @media(max-width:600px){.klin-simple-work .klin-simple-tool{min-height:84px;padding:14px}}
+
+/* Keep search immediately below the drawer header, outside the scrolling tool list. */
+.klin-sidebar-search{display:flex;align-items:center;flex:none;gap:9px;padding:0 11px;min-height:46px;background:var(--klin-surface-raised,#202733);border:1px solid var(--klin-border,#34445b);border-radius:12px;color:var(--klin-muted,#c1cbd9);box-sizing:border-box}
+.klin-sidebar-search>svg{flex:none}
+.klin-sidebar-search input{width:100%;min-width:0;flex:1;background:transparent!important;border:0!important;box-shadow:none!important;padding:10px 0!important;font-size:16px;color:var(--klin-text,#f1f4fa)!important;outline:none!important}
+.klin-sidebar-search input::-webkit-search-cancel-button{display:none}
+.klin-sidebar-search input::placeholder{color:var(--klin-muted,#a8b2c4)}
+.klin-sidebar-search:focus-within{outline:2px solid var(--klin-accent,#83b8fa);outline-offset:2px}
+.klin-sidebar-search button{display:grid;place-items:center;width:34px;min-height:40px;flex:none;background:transparent;border:0;color:inherit;padding:0}
+.klin-sidebar-result-count{font-size:13px;padding:5px 10px;margin:0;color:var(--klin-muted,#b7c5d8)}
+.klin-clean-drawer:has(.klin-sidebar-search){gap:12px}
