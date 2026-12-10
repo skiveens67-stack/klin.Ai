@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
+import { offlineDraftSyncAllowed } from "@/lib/klin-offline-owner";
 import { hasTrustedOrigin, readLimitedJson } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +43,8 @@ export async function POST(request: Request) {
     const supabase = await createSupabaseServerClient();
     const { data: { user }, error: authError } = await supabase.auth.getUser();
     if (authError || !user) return NextResponse.json({ error: "Authentication required." }, { status: 401 });
+    const expectedDraftOwner = request.headers.get("X-Klin-Draft-Owner");
+    if (expectedDraftOwner !== null && !offlineDraftSyncAllowed(expectedDraftOwner,user.id,idempotencyKey)) return NextResponse.json({error:"Sign in to the original draft account before syncing."},{status:403,headers:{"Cache-Control":"no-store"}});
     const selectedFields = "id,project_type,title,description,visibility,status,created_at,updated_at";
 
     if (idempotencyKey) {
