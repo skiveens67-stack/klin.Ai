@@ -1,5 +1,5 @@
 "use client";
-import {useEffect,useRef,useState} from "react";
+import {useCallback,useEffect,useRef,useState} from "react";
 import type {Turn} from "@/lib/klin-lab-relay";
 const path="/api/brain/lab";
 async function post(body:unknown){
@@ -63,11 +63,19 @@ export default function BrainLab({portal,checkpoint}:{portal:string|null;checkpo
  const [turns,setTurns]=useState<Turn[]>([]),[draft,setDraft]=useState(""),[partial,setPartial]=useState("");
  const [state,setState]=useState("Checking runtime"),[active,setActive]=useState(false);
  const [speed,setSpeed]=useState(""),job=useRef(""),generation=useRef(0);
+ const invalidatePending=useCallback(()=>{generation.current++;},[]);
  useEffect(()=>{
-  let mounted=true;
-  fetch(path,{cache:"no-store"}).then(r=>r.json()).then(v=>{if(mounted)setState(v.state==="unavailable"&&portal?"Relay unavailable. Select Connect private compute.":v.state);}).catch(()=>{if(mounted)setState("unavailable");});
-  return ()=>{mounted=false;generation.current++;};
- },[]);
+  const abort=new AbortController();
+  async function checkRuntime(){
+   try{
+    const response=await fetch(path,{cache:"no-store",signal:abort.signal});
+    const {state}=await response.json();
+    if(!abort.signal.aborted)setState(state==="unavailable"&&portal?"Relay unavailable. Select Connect private compute.":state);
+   }catch{if(!abort.signal.aborted)setState("Unavailable");}
+  }
+  void checkRuntime();
+  return ()=>{abort.abort();invalidatePending();};
+ },[portal,invalidatePending]);
  async function send(){
   const prompt=draft.trim();
   if(active||!prompt)return;
