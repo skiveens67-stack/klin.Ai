@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  outputFileTracingIncludes: {"/api/art-library/\u005bid\u005d": ["./data/klin-stock/*.jpg"]},
   async headers() {
     return [
       {
