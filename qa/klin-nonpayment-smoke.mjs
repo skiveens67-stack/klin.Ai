@@ -11,7 +11,7 @@ assert.equal(ready,true,"Local application did not start");
 for(const path of reads){const r=await request(path);assert.equal(r.status,path.startsWith("/api/admin/")?403:401,path);await r.body?.cancel();console.log("PASS unauthenticated GET",path);}
 for(const path of writes){
  const cross=await request(path,{method:"POST",headers:{Origin:"https://untrusted.invalid","Content-Type":"application/json"},body:"{}"});assert.equal(cross.status,403,path+" cross-origin");await cross.body?.cancel();
- const local=await request(path,{method:"POST",headers:{Origin:base,"Content-Type":"application/json"},body:"{}"});assert.equal(local.status,path.startsWith("/api/admin/")?403:401,path+" anonymous");await local.body?.cancel();
+ const local=await request(path,{method:"POST",headers:{Origin:"http://localhost:3197", "Content-Type":"application/json"},body:"{}"});assert.equal(local.status,path.startsWith("/api/admin/")?403:401,path+" anonymous");await local.body?.cancel();
  console.log("PASS cross-origin and anonymous POST",path);
 }
 console.log("28 nonpayment HTTP access-control checks passed. No customer sessions or providers used.");
