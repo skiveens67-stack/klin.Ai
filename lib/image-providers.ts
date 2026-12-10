@@ -12,7 +12,7 @@ export function imageConfig(env:NodeJS.ProcessEnv=process.env){
  const openai=env.KLIN_OPENAI_IMAGE_ENABLED==="true"&&env.KLIN_OPENAI_IMAGE_BUDGET_APPROVED==="true"&&keyOk(openaiKey)&&/^(gpt-image-[a-z0-9.-]+|chatgpt-image-latest)$/i.test(openaiModel)?{key:openaiKey,model:openaiModel}:null;
  const canvaKey=env.KLIN_CANVA_SERVICE_TOKEN?.trim(),hosts=(env.KLIN_CANVA_IMAGE_DOWNLOAD_HOSTS??"").split(",").map(x=>x.trim().toLowerCase()).filter(x=>/^[a-z0-9.-]+$/.test(x)&&x.includes("."));
  const canva=env.KLIN_CANVA_IMAGE_PREVIEW_ENABLED==="true"&&env.KLIN_CANVA_IMAGE_BUDGET_APPROVED==="true"&&keyOk(canvaKey)&&hosts.length?{key:canvaKey,hosts}:null;
- const gemini=env.KLIN_SHARED_MEDIA_ENABLED==="true"&&keyOk(env.GEMINI_API_KEY?.trim())?env.GEMINI_API_KEY!.trim():null;
+ const gemini=(env.KLIN_SHARED_MEDIA_ENABLED==="true"||env.KLIN_SHARED_IMAGE_ENABLED==="true")&&keyOk(env.GEMINI_API_KEY?.trim())?env.GEMINI_API_KEY!.trim():null;
  return {openai,canva,gemini,cloudflare:cloudflareImageConfig(env)};
 }
 export function validImageBytes(bytes:Buffer){if(bytes.length<12||bytes.length>25000000)return false;return bytes.subarray(0,8).equals(Buffer.from([137,80,78,71,13,10,26,10]))||(bytes[0]===255&&bytes[1]===216&&bytes[2]===255);}

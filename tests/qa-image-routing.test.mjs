@@ -19,3 +19,5 @@ test("incomplete or corrupt image bytes cannot complete a reservation or trigger
   assert.equal(calls,1);
  }
 });
+
+test("preview image-only availability uses the existing approved key without enabling shared video",()=>{assert.equal(imageConfig({KLIN_SHARED_IMAGE_ENABLED:"true",GEMINI_API_KEY:key}).gemini,key);assert.equal(imageConfig({KLIN_SHARED_IMAGE_ENABLED:"false",GEMINI_API_KEY:key}).gemini,null);assert.equal(imageConfig({KLIN_SHARED_IMAGE_ENABLED:"true"}).gemini,null);});
