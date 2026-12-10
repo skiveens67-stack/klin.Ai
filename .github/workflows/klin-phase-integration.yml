@@ -1,7 +1,7 @@
 name: Klin Phase Integration
 on:
   push:
-    branches: [chatgpt/klin-nonpayment-completion]
+    branches: [chatgpt/klin-nonpayment-completion, chatgpt/klin-simple-interface]
 permissions:
   contents: read
 concurrency:
