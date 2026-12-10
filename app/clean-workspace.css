@@ -363,3 +363,13 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 .klin-simple-setting summary:focus-visible{outline:2px solid #a9c7ff;outline-offset:4px}
 .klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-hero p,.klin-clean-shell:not(.klin-clean-chat-shell) .module-card p{line-height:1.6;overflow-wrap:anywhere}
 @media(max-width:600px){.klin-clean-shell:not(.klin-clean-chat-shell) .klin-guide-page,.klin-clean-shell:not(.klin-clean-chat-shell) .module-page{padding:18px 14px;gap:20px}.klin-simple-setting .settings-form input,.klin-simple-setting .settings-form button,.klin-simple-setting .settings-form textarea{min-height:46px;font-size:16px}}
+
+/* Original generated core art: transparent rounded tiles, no presentation-sheet labels. */
+.klin-feature-icon{display:inline-block!important;flex:none!important;aspect-ratio:1;background-image:url("/klin-icons/core.webp");background-size:800% 100%;background-repeat:no-repeat;background-position-y:center;border-radius:25%;}
+.klin-simple-tool{background:linear-gradient(135deg,#192b49,#141c34);border-color:#334565;gap:14px;}
+.klin-simple-tool:hover{background:linear-gradient(135deg,#203657,#202946);border-color:#7495c5;}
+.klin-clean-shell:not(.klin-clean-chat-shell) .klin-clean-content{background:radial-gradient(ellipse at top,#14243d 0%,#0b1425 55%,#080f1e 100%);}
+.klin-simple-nav{background:transparent;}
+.klin-clean-drawer:has(.klin-simple-nav){background:#111c30;}
+.klin-simple-nav a[aria-current=page],.klin-simple-nav a:hover{background:#253753!important;}
+@media(max-width:600px){.klin-simple-tool{min-height:84px;}.klin-simple-tool .klin-feature-icon{width:48px!important;height:48px!important}}

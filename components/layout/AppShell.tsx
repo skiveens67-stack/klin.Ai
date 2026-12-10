@@ -6,6 +6,7 @@ import SectionAdBanner from "@/components/ads/SectionAdBanner";
 import type {ReactNode} from "react";
 import type {LucideIcon} from "lucide-react";
 import Link from "next/link";
+import KlinFeatureIcon from "@/components/home/KlinFeatureIcon";
 import {usePathname} from "next/navigation";
 import AccountAvatar from "@/components/account/AccountAvatar";
 import OfflineSupport from "@/components/offline/OfflineSupport";
@@ -60,9 +61,9 @@ export default function AppShell({userEmail,children}:{userEmail:string;children
  {open&&<button className="klin-clean-scrim" aria-label="Close navigation" onClick={()=>setOpen(false)}/>}
  {open&&<aside className="klin-clean-drawer" aria-label="Klin navigation">
  <div className="klin-clean-brand"><Link href="/chat" aria-label="Klin home"><img src="/klin-logo.svg" alt="Klin"/></Link><button className="klin-clean-icon" onClick={()=>setOpen(false)} aria-label="Close menu"><X size={20}/></button></div>
- <nav className="klin-clean-nav klin-simple-nav">{mainItems.map(({label,href,icon:Icon})=><Link data-klin-nav key={href} href={href} onClick={()=>setOpen(false)} aria-current={pathname===href?"page":undefined}><Icon size={21} aria-hidden="true"/><span>{label}</span></Link>)}
+ <nav className="klin-clean-nav klin-simple-nav">{mainItems.map(({label,href,icon:Icon})=><Link data-klin-nav key={href} href={href} onClick={()=>setOpen(false)} aria-current={pathname===href?"page":undefined}><KlinFeatureIcon href={href} fallback={Icon} size={32}/><span>{label}</span></Link>)}
  {chat&&<button onClick={()=>chatAction("history")}><History size={21} aria-hidden="true"/><span>Chat history</span></button>}
- {navGroups.map(group=><details key={group.label} className="klin-simple-nav-group"><summary>{group.label}<ChevronDown size={18} aria-hidden="true"/></summary>{group.items.map(({label,href,icon:Icon})=><Link data-klin-nav key={href} href={href} onClick={()=>setOpen(false)} aria-current={pathname===href?"page":undefined}><Icon size={19} aria-hidden="true"/><span>{label}</span></Link>)}</details>)}
+ {navGroups.map(group=><details key={group.label} className="klin-simple-nav-group"><summary>{group.label}<ChevronDown size={18} aria-hidden="true"/></summary>{group.items.map(({label,href,icon:Icon})=><Link data-klin-nav key={href} href={href} onClick={()=>setOpen(false)} aria-current={pathname===href?"page":undefined}><KlinFeatureIcon href={href} fallback={Icon} size={30}/><span>{label}</span></Link>)}</details>)}
  <a href="mailto:support@klin.help"><HelpCircle size={19} aria-hidden="true"/><span>Contact support</span></a></nav>
  <div className="klin-clean-account"><Link href="/settings" onClick={()=>setOpen(false)}><span className="klin-clean-avatar"><AccountAvatar fallback={name||userEmail||"K"}/></span><span className="klin-clean-account-name">{name?"@"+name:userEmail||"Your account"}<small>Manage profile</small></span></Link><button className="klin-clean-icon" disabled={signingOut} onClick={()=>void signOut()} aria-label="Sign out"><LogOut size={18}/></button></div>{error&&<p role="alert">{error}</p>}
  </aside>}
