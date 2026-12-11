@@ -236,6 +236,7 @@ export default function SettingsPanel({ email }: { email: string }) {
       <section className="settings-card">
         <div className="settings-card-heading"><ShieldCheck size={18} /><div><h2>Account</h2><p>Your current signed-in identity.</p></div></div>
         <div className="settings-field"><span>Current email address</span><strong>{email || "Unavailable"}</strong></div>
+        <p><a href="/settings/voice">Voice and previews</a></p>
       </section>
       <section className="settings-card" id="email">
         <div className="settings-card-heading"><Mail size={18} /><div><h2>Change email address</h2><p>Confirm your identity before changing the email used to sign in.</p></div></div>

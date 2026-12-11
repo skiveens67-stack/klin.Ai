@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {voicePlainText} from "@/lib/klin-voice-text";
-import {voiceModel} from "@/lib/chat-preferences";
+import {accountVoice, isOriginalVoice, voiceModel, VOICE_PREVIEW_TEXT} from "@/lib/chat-preferences";
+import {originalVoiceId, reserveVoiceCharacters} from "@/lib/klin-elevenlabs";
 import { hasTrustedOrigin, readLimitedJson } from "@/lib/request-security";
 
 export const dynamic = "force-dynamic";
@@ -20,11 +21,18 @@ export async function POST(request: Request) {
   }
 
   const input = parsed.value as Record<string, unknown>;
-  if (Object.keys(input).some((key) => key !== "text" && key !== "voice")) {
+  if (Object.keys(input).some((key) => key !== "text" && key !== "voice" && key !== "preview")) {
     return NextResponse.json({ error: "Unexpected speech request field." }, { status: 400 });
   }
   if (typeof input.text !== "string" || input.text.trim().length < 1 || input.text.length > 5000) {
     return NextResponse.json({ error: "Text must be 1–5,000 characters." }, { status: 400 });
+  }
+  if (input.preview !== undefined && (input.preview !== true || input.text !== VOICE_PREVIEW_TEXT)) {
+    return NextResponse.json({ error: "Invalid voice preview." }, { status: 400 });
+  }
+  const requestedVoice = accountVoice(input.voice);
+  if (input.voice !== undefined && !requestedVoice || requestedVoice === "device") {
+    return NextResponse.json({ error: "Select a supported online voice." }, { status: 400 });
   }
 
   try {
@@ -34,25 +42,59 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Sign in to use voice playback." }, { status: 401 });
     }
 
+    const speech = voicePlainText(input.text);
+    if (!speech) return NextResponse.json({error:"No speakable text."},{status:400});
+    const selected = input.preview ? requestedVoice : accountVoice(user.user_metadata.klin_voice) ?? requestedVoice;
+    const signal = AbortSignal.any([request.signal, AbortSignal.timeout(25000)]);
+    if (isOriginalVoice(selected)) {
+      const providerId = originalVoiceId(selected);
+      if (!providerId || !process.env.ELEVENLABS_API_KEY) {
+        return NextResponse.json({ error: "This voice is currently unavailable." }, { status: 503 });
+      }
+      if (selected !== requestedVoice) {
+        return NextResponse.json({ error: "Your voice settings changed. Refresh and try again." }, { status: 409 });
+      }
+      const reservation = await reserveVoiceCharacters(speech, signal);
+      if (reservation !== "reserved") {
+        return NextResponse.json({ error: reservation === "limited" ? "Voice capacity is used up for today." : "Voice capacity is unavailable." }, { status: reservation === "limited" ? 429 : 503 });
+      }
+      const upstream = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${providerId}/stream?output_format=mp3_44100_128`, {
+        method: "POST",
+        headers: { "xi-api-key": process.env.ELEVENLABS_API_KEY.trim(), "Content-Type": "application/json", Accept: "audio/mpeg" },
+        body: JSON.stringify({ text: speech, model_id: "eleven_flash_v2_5" }),
+        redirect: "error",
+        signal,
+        cache: "no-store",
+      });
+      if (!upstream.ok) {
+        await upstream.body?.cancel();
+        return NextResponse.json({ error: "The selected voice is temporarily unavailable." }, { status: upstream.status === 429 ? 429 : 502 });
+      }
+      return audioResponse(upstream, "elevenlabs");
+    }
+    if (selected === "device" || isOriginalVoice(requestedVoice)) {
+      return NextResponse.json({ error: "Your voice settings changed. Refresh and try again." }, { status: 409 });
+    }
     const apiKey = process.env.DEEPGRAM_API_KEY || process.env.deepgram_api_key;
     if (!apiKey) {
       return NextResponse.json({ error: "Deepgram is not configured on this deployment." }, { status: 503 });
     }
 
-    const speech=voicePlainText(input.text);if(!speech)return NextResponse.json({error:"No speakable text."},{status:400});
-    const model=voiceModel(input.voice);
-    const upstream = await fetch("https://api.deepgram.com/v1/speak?model="+model, {
+    const model = voiceModel(selected);
+    const upstream = await fetch("https://api.deepgram.com/v1/speak?encoding=mp3&model="+model, {
       method: "POST",
       headers: {
         Authorization: `Token ${apiKey}`,
         "Content-Type": "application/json",
       },
       body: JSON.stringify({ text: speech }),
-      signal: AbortSignal.timeout(25000),
+      signal,
+      redirect: "error",
       cache: "no-store",
     });
 
     if (!upstream.ok) {
+      await upstream.body?.cancel();
       return NextResponse.json({
         error: upstream.status === 401 || upstream.status === 403
           ? "Deepgram rejected the configured API key."
@@ -62,22 +104,24 @@ export async function POST(request: Request) {
       }, { status: upstream.status === 429 ? 429 : 502 });
     }
 
-    const audio = await upstream.arrayBuffer();
-    if (!audio.byteLength) {
-      return NextResponse.json({ error: "Deepgram returned an empty audio response." }, { status: 502 });
-    }
-
-    return new Response(audio, {
-      status: 200,
-      headers: {
-        "Content-Type": upstream.headers.get("content-type") || "audio/mpeg",
-        "Content-Length": String(audio.byteLength),
-        "Cache-Control": "no-store",
-        "X-Klin-Voice-Provider": "deepgram",
-        "X-Klin-Voice-Model": model,
-      },
-    });
+    return audioResponse(upstream, "deepgram");
   } catch {
     return NextResponse.json({ error: "Speech generation timed out or the service could not be reached." }, { status: 503 });
   }
+}
+
+async function audioResponse(upstream: Response, provider: string) {
+  const mediaType = upstream.headers.get("content-type")?.split(";")[0]?.trim();
+  if (!upstream.body || mediaType !== "audio/mpeg" || upstream.headers.get("content-length") === "0") {
+    await upstream.body?.cancel();
+    return NextResponse.json({ error: "The voice service returned invalid audio." }, { status: 502 });
+  }
+  return new Response(upstream.body, {
+    headers: {
+      "Content-Type": "audio/mpeg",
+      "Cache-Control": "private, no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Klin-Voice-Provider": provider,
+    },
+  });
 }

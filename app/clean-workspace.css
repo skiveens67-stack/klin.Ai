@@ -266,6 +266,29 @@ html.klin-chat-viewport,body.klin-chat-viewport{margin:0;overflow:hidden;overscr
 .klin-live-note{flex:none;font-size:11px;line-height:1.4}
 @media(max-height:560px){.klin-live-call{gap:6px;padding-top:10px;padding-bottom:10px}.klin-live-center{gap:6px;padding:0}.klin-live-orb{width:min(32vw,20dvh,110px)}.klin-live-control{min-height:48px;padding:7px!important}.klin-live-call header{margin:0}.klin-live-transcript{max-height:22dvh;padding:7px 10px}}
 
+.klin-face-scene{width:min(100%,480px);display:grid;gap:8px}
+.klin-face-stage{position:relative;isolation:isolate;height:clamp(130px,27dvh,228px);overflow:hidden;border:1px solid #4c779b;border-radius:22px;perspective:480px;background:radial-gradient(ellipse at 48% 22%,#41729d,#1a395b 55%,#10263e)}
+.klin-face-stage::before{content:"";position:absolute;inset:63% -25% -60%;transform:rotateX(59deg);transform-origin:50% 0;background:repeating-linear-gradient(90deg,#9fcbff26 0 1px,transparent 1px 24px),repeating-linear-gradient(0deg,#9fcbff26 0 1px,transparent 1px 24px),#102a43}
+.klin-face-robot{position:absolute;bottom:8px;left:35%;transform:translateX(-50%) scale(.9);transform-origin:50% 100%}
+.klin-face-dog{position:absolute;bottom:7px;left:64%;transform:translateX(-50%);transition:left .55s ease-out}
+.klin-face-stage[data-dog="dogwalk"] .klin-face-dog{animation:klinCallDogWalk 4.4s ease-in-out infinite alternate}
+.klin-face-stage[data-dog="dogplay"] .klin-face-dog{left:56%}
+@keyframes klinCallDogWalk{0%{left:59%}100%{left:79%}}
+.klin-face-camera{position:absolute;top:8px;right:8px;width:clamp(50px,20vw,102px);aspect-ratio:4/3;object-fit:cover;border:1px solid #9bc8ed;border-radius:10px;transform:scaleX(-1)}
+.klin-face-actions{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+.klin-face-actions button,.klin-voice-actions button{display:inline-flex;align-items:center;gap:5px;border:1px solid #638aae;border-radius:10px;padding:7px 10px;color:#e8f7ff;background:#153553}
+.klin-face-actions button[aria-pressed="true"]{background:#294d70;border-color:#bcdeff}
+.klin-call-project{width:min(100%,480px);padding:6px 10px;border:1px solid #496887;border-radius:10px;color:#d9edff;font-size:.88rem}
+.klin-call-project select{max-width:100%;background:#10283f;color:inherit}
+.klin-voice-settings{width:min(100% - 32px,680px);margin:24px auto;color:inherit}
+.klin-voice-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px;border:0;padding:10px 0}
+.klin-voice-options label{min-width:0;display:flex;align-items:center;gap:8px;padding:8px;border:1px solid #61788d;border-radius:10px}
+.klin-voice-options small{display:block}
+.klin-voice-actions{display:flex;flex-wrap:wrap;gap:8px}
+.klin-voice-actions button:disabled{opacity:.55}
+@media(max-width:550px){.klin-face-robot{transform:translateX(-50%) scale(.72)}.klin-live-control{min-width:0}}
+@media(prefers-reduced-motion:reduce){.klin-face-stage[data-dog] .klin-face-dog{animation:none;transition:none}}
+
 /* The chat message list owns its scroll; a terms gate must own a separate scroll region. */
 .klin-agreement-scroll{box-sizing:border-box;display:block;width:100%;height:100%;min-height:0;min-width:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y pinch-zoom;overscroll-behavior-y:contain;scroll-padding-block:16px;padding-bottom:max(24px,env(safe-area-inset-bottom));background:#071429;color:#e8f1ff}
 .klin-agreement-scroll .klin-agreement-page{width:100%;box-sizing:border-box;overflow-wrap:anywhere;gap:16px}

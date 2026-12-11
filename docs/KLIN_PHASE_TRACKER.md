@@ -24,13 +24,13 @@ Updated 2026-12-10. The handoff at 26c81ab and the owner brain work are integrat
 | 18. QA testers | 59/59 synthetic accounts authenticated and replied. Each browser check saved a recording and screenshot | Hosted creator checks and owner reporting evidence |
 | 19. Privacy and recovery | Reauthenticated text/profile export and isolated draft ownership tests | Full archive, retention and recovery session revocation |
 | 20. Memberships and Gems | Entitlement and ledger foundations with fixture tests | Reconcile live Gems, avatar/reward usage and approvals |
-| 21. Reliability | OTP fixture, media refund reconciliation and hosted preview health | Owner-session and provider recovery acceptance |
+| 21. Reliability | OTP fixture, media refund reconciliation, hosted preview health and Face Call media cleanup | Owner-session and provider recovery acceptance |
 | 22. Research | Existing research foundations | Verified sourced long-task execution and QA |
 | 23. Support and appeals | Application routes and permanent media policy tests | Independent moderation reviews, evidence and hosted acceptance |
 | 24. Distribution | Procedural file export and web installation foundations | Versioned project downloads and native distribution |
 | 25. Release and payments | Private preview branch only | Final release review and owner approval. Real payments held |
 | 26. Gives Back | Voting, category rankings and DB isolation tests | Verified charity roster, unique person checks and hosted acceptance. Donations held |
-| 27. Voice | Existing voice configuration | Licensed voice capacity, hosted QA and independent training |
+| 27. Voice | Account voice settings, approved-ID routing, budgeted speech streaming, original Voice Design profiles and the shared Face Call character | Seven provider voice IDs and approved capacity, physical iPhone/Safari playback, and hosted QA. Independent voice training remains pending. [Voice setup](klin-voice-face-call.md) |
 | 28. Timed tasks and offline | Deadline policy and account-isolated IndexedDB drafts | Persistent jobs, worker leases, verified progress bar and offline encryption/device testing |
 | 29. Audience testing | Requirements recorded | Functional creation and revision loop plus identified audience evidence |
 | 30. Personal Klin | Requirements recorded | Assistant UI and isolation, timed jobs, approved Gem tariff and safe embeds. White-label payments held |

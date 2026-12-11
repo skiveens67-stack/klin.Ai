@@ -5,7 +5,7 @@ export function companionDogMotion(mode:string):string{
  return Object.hasOwn(moods,mode)?moods[mode]:"idle";
 }
 export function companionRobotMotion(mode:string):string{
- const modes:Record<string,string>={run:"walk",sleep:"sit",laugh:"joy",cry:"sad",walkdog:"walk",dogwalk:"walk",dogrun:"walk",dogpet:"point",dogfeed:"point",dogplay:"joy",dogfetch:"point",dogroll:"surprise",dogstretch:"wave",dogsleep:"sit"};
+ const modes:Record<string,string>={sleep:"sit",laugh:"joy",cry:"sad",walkdog:"walk",dogwalk:"walk",dogrun:"walk",dogpet:"point",dogfeed:"point",dogplay:"joy",dogfetch:"point",dogroll:"surprise",dogstretch:"wave",dogsleep:"sit"};
  return Object.hasOwn(modes,mode)?modes[mode]:mode.startsWith("dog")?"idle":mode;
 }
 export function hasLeash(mode:string){return ["walkdog","dogwalk","dogrun"].includes(mode);}
