@@ -4,6 +4,15 @@ export function faceExpression(index:number){
  const n=Number.isFinite(index)?((Math.trunc(index)%FACE_VARIANTS)+FACE_VARIANTS)%FACE_VARIANTS:0;
  return {eyes:n%6,brows:Math.floor(n/6)%6,mouth:Math.floor(n/36)%10,gaze:Math.floor(n/360)%8};
 }
+const conversationalFaces={
+ neutral:[0,0,2,0],happy:[3,1,0,0],sad:[1,3,1,3],angry:[1,4,7,0],
+ surprise:[2,1,4,0],uncomfortable:[3,5,7,2],thoughtful:[1,5,2,4],
+} as const;
+export function callFacePose(emotion:string,thinking=false){
+ const requested=emotion==="neutral"&&thinking?"thoughtful":emotion;
+ const [eyes,brows,mouth,gaze]=Object.hasOwn(conversationalFaces,requested)?conversationalFaces[requested as keyof typeof conversationalFaces]:conversationalFaces.neutral;
+ return eyes+brows*6+mouth*36+gaze*360;
+}
 export const HANDS=["Rock","Paper","Scissors"] as const;
 export type Hand=typeof HANDS[number];
 export function rockPaperScissors(player:Hand,klin:Hand){

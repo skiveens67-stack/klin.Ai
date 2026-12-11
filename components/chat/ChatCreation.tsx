@@ -75,201 +75,26 @@ function artistProgress(f:number,pauses:number){
  if(f>=1)return 1;
  return (n+Math.min(1,(v-n)/.8))/blocks;
 }
-/* Articulated CSS 3D robot. Every body part has six faces; the shoulder,
-   elbow, hip and knee are independent pivots in the same 3D scene. */
-// A small software-rendered 3D character. All shells are curved meshes with
-// real front/side/back surfaces, articulated joints and directional lighting.
-function RobotSolid({w,h,d,face="metal",children}:{w:number;h:number;d:number;face?:string;children?:React.ReactNode}){
- const faces=[
-  {width:w,height:h,left:0,top:0,transform:"translateZ("+d/2+"px)"},
-  {width:w,height:h,left:0,top:0,transform:"rotateY(180deg) translateZ("+d/2+"px)"},
-  {width:d,height:h,left:(w-d)/2,top:0,transform:"rotateY(90deg) translateZ("+w/2+"px)"},
-  {width:d,height:h,left:(w-d)/2,top:0,transform:"rotateY(-90deg) translateZ("+w/2+"px)"},
-  {width:w,height:d,left:0,top:(h-d)/2,transform:"rotateX(90deg) translateZ("+h/2+"px)"},
-  {width:w,height:d,left:0,top:(h-d)/2,transform:"rotateX(-90deg) translateZ("+h/2+"px)"}
- ];
- return <div style={{position:"relative",width:w,height:h,transformStyle:"preserve-3d"}}>{faces.map((style,i)=><div key={i} style={{...style,position:"absolute",border:"0.5px solid #91a9bd77",borderRadius:Math.min(w,h,d)*.32,backfaceVisibility:"hidden",background:i===0&&face==="visor"?"linear-gradient(145deg,#28475e 0%,#102942 35%,#0b1e32 72%,#345773 100%)":i===0?"linear-gradient(145deg,#e1edf6 0%,#b7d0e4 25%,#89aac7 52%,#557ca5 80%,#a0bcd4 100%)":i===4?"linear-gradient(145deg,#ceddeb,#9abbd6 45%,#557ca5)":"linear-gradient(145deg,#9abbd6,#557ca5 50%,#385575)",boxShadow:"inset 2px 3px 5px #f3fbff66,inset -3px -4px 7px #142b4355",display:"grid",placeItems:"center"}}>{i===0?children:i===1&&face==="visor"?<span style={{width:22,height:12,background:"repeating-linear-gradient(0deg,#142f4a 0 2px,#7197b8 2px 4px)"}}/>:null}</div>)}</div>;
-}
 const ROBOT_CSS=`
-@keyframes klinStumble{0%,100%{transform:rotateZ(0)}25%{transform:rotateZ(20deg) translateY(8px)}60%{transform:rotateZ(-9deg) translateY(3px)}}
-.klin-robot-scene[data-mode="trip"] .klin-robot-body{animation:klinStumble 1.2s ease-in-out 1!important}
-.klin-robot-scene[data-mode="trip"] .klin-robot-arm-left{animation:none!important;transform:rotateZ(-75deg)}
-.klin-robot-scene[data-mode="trip"] .klin-robot-arm-right{animation:none!important;transform:rotateZ(75deg)}
-@keyframes klinCompanionSpin{from{transform:rotateY(0)}to{transform:rotateY(360deg)}}
-.klin-robot-scene[data-mode="spin"] .klin-robot-body{animation:klinCompanionSpin 1.5s ease-in-out 2!important}
-.klin-robot-scene[data-mode="sit"] .klin-robot-body{animation:none!important;transform:translateY(11px)}
-.klin-robot-scene[data-mode="sit"] .klin-robot-leg{animation:none!important;transform:rotateX(-72deg)}
-.klin-robot-scene[data-mode="sit"] .klin-robot-knee{animation:none!important;transform:rotateX(72deg)}
-.klin-robot-scene[data-mode="carry"] :is(.klin-robot-arm-left,.klin-robot-arm-right){animation:none!important;transform:rotateX(58deg)!important}
-.klin-robot-scene[data-mode="carry"] .klin-robot-elbow{animation:none!important;transform:rotateX(22deg)!important}
-.klin-robot-scene[data-mode="carry"] .klin-robot-brush{visibility:hidden}
 @keyframes klinPromoEnter{from{transform:translateY(10px);opacity:.6}to{transform:translateY(0);opacity:1}}
-@media(prefers-reduced-motion:reduce){.klin-promo-motion{animation:none!important}}
-.klin-robot-upper{transform-origin:54px 83px;transform-style:preserve-3d}
-.klin-robot-scene .klin-robot-torso{animation:none!important;transform:none!important}
-.klin-robot-scene[data-mode="walk"] .klin-robot-upper{animation:klinRobotTorso .95s ease-in-out infinite}
-.klin-robot-scene[data-mode="walk"] .klin-robot-lower{animation:klinRobotHip .95s ease-in-out infinite}
-.klin-robot-scene[data-mode="banner"] .klin-robot-body,.klin-robot-scene[data-mode="bannerdown"] .klin-robot-body{animation:none!important}
-.klin-robot-scene:is([data-mode="banner"],[data-mode="bannerdown"]) :is(.klin-robot-arm-right,.klin-robot-arm-left,.klin-robot-elbow,.klin-robot-wrist,.klin-robot-leg,.klin-robot-knee,.klin-robot-foot){animation:none!important;transition:transform .9s ease-in-out}
-.klin-robot-scene[data-mode="banner"] :is(.klin-robot-arm-right,.klin-robot-arm-left){transform:rotateX(58deg)!important}
-.klin-robot-scene[data-mode="banner"] .klin-robot-elbow{transform:rotateX(14deg)!important}
-.klin-robot-scene[data-mode="bannerdown"] :is(.klin-robot-arm-right,.klin-robot-arm-left){transform:rotateX(12deg)!important}
-.klin-robot-scene[data-mode="bannerdown"] .klin-robot-elbow{transform:rotateX(8deg)!important}
-.klin-robot-scene[data-mode="bannerdown"] .klin-robot-knee{transform:rotateX(-25deg)}
-.klin-robot-scene[data-mode="bannerdown"] .klin-finger{transform:rotateX(0deg);transition:transform .5s}
 @keyframes klinClothRipple{0%,100%{transform:skewY(-2deg)}50%{transform:skewY(3deg)}}
-@media(prefers-reduced-motion:reduce){.klin-robot-upper,.klin-robot-lower,.klin-cloth-ripple{animation:none!important}}
-@keyframes klinFlip{0%,100%{transform:translateY(0) rotateX(0)}25%{transform:translateY(-20px) rotateX(75deg)}75%{transform:translateY(-20px) rotateX(285deg)}99%{transform:translateY(0) rotateX(360deg)}}
-@keyframes klinDance{0%,100%{transform:rotateZ(-12deg)}50%{transform:translateY(-12px) rotateZ(12deg)}}
-@keyframes klinDogLeg{0%,100%{transform:rotateX(-20deg)}50%{transform:rotateX(25deg)}}
-@keyframes klinDogEar{0%,100%{transform:rotateZ(-8deg)}50%{transform:rotateZ(9deg)}}
-@keyframes klinTransformScan{0%{top:0}100%{top:100%}}
-@keyframes klinRobotUnreveal{from{clip-path:inset(0)}to{clip-path:inset(100% 0 0 0)}}
-@keyframes klinHumanReveal{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
-@keyframes klinOilBottle{0%,100%{transform:rotate(-35deg);opacity:1}75%{transform:rotate(-55deg);opacity:1}90%{transform:translateY(-10px);opacity:0}}
-@keyframes klinOilStream{0%{height:0;opacity:0}18%,75%{height:24px;opacity:1}100%{height:0;opacity:0}}
-.klin-robot-scene[data-mode="flip"] .klin-robot-body{animation:klinFlip 1.8s ease-in-out 1!important}
-.klin-robot-scene[data-mode="dance"] .klin-robot-body{animation:klinDance .7s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="glide"] .klin-robot-body{animation:klinRobotInspect 2.5s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="glide"] :is(.klin-robot-leg,.klin-robot-knee,.klin-robot-foot){animation:none!important}
-.klin-robot-scene[data-mode="dance"] .klin-robot-arm-right{animation:klinCompanionWave .7s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="walkdog"] .klin-robot-brush{display:none}
-@media(prefers-reduced-motion:reduce){.klin-dog3d *,.klin-transform-layer,.klin-oil-bottle,.klin-oil-stream{animation:none!important}}
-@keyframes klinFingerGrip{0%,100%{transform:rotateX(12deg)}50%{transform:rotateX(35deg)}}
-/* Twin foot-mounted thrusters, only active during hovering or flight. */
-.klin-robot-rocket{display:none;position:absolute;top:8px;left:5px;width:8px;height:20px;pointer-events:none;transform-origin:50% 0;transform:translateZ(4px);border-radius:0 0 70% 70%;background:linear-gradient(#e8fdff 0%,#79eaff 20%,#2aa1ff 48%,#3463ed88 76%,transparent);box-shadow:0 3px 6px #43bfff77}
-.klin-robot-scene:is([data-boost="true"],[data-mode="glide"]) .klin-robot-rocket{display:block;animation:klinRocketPulse .19s ease-in-out infinite alternate}
-.klin-robot-scene:is([data-boost="true"],[data-mode="glide"]) :is(.klin-robot-leg,.klin-robot-knee,.klin-robot-foot){animation:none!important;transform:none!important}
-.klin-robot-scene[data-paused="true"] .klin-robot-rocket{animation-play-state:paused!important}
-@keyframes klinRocketPulse{from{opacity:.78;scale:.85 .75}to{opacity:1;scale:1 1.1}}
-@media(prefers-reduced-motion:reduce){.klin-robot-rocket{animation:none!important}}
-@keyframes klinDogHover{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
-@keyframes klinDogTail{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(18deg)}}
-@keyframes klinBannerWind{0%,100%{transform:skewY(-3deg) rotateY(-9deg)}50%{transform:skewY(3deg) rotateY(9deg)}}
-@keyframes klinBannerDrop{0%{transform:translateY(0)}100%{transform:translateY(24px) rotate(5deg);opacity:0}}
-.klin-robot-scene[data-mode="paint"] .klin-finger{transform:rotateX(45deg)}
-.klin-robot-scene:is([data-mode="wave"],[data-mode="joy"]) .klin-finger{animation:klinFingerGrip .8s ease-in-out infinite}
-.klin-robot-scene[data-mode="banner"] .klin-robot-arm-right{animation:none!important;transform:rotateX(65deg) rotateZ(-14deg)}
-.klin-robot-scene[data-mode="banner"] :is(.klin-robot-leg,.klin-robot-knee,.klin-robot-foot,.klin-robot-arm-left,.klin-robot-elbow){animation:none!important}
-.klin-robot-scene[data-mode="banner"] .klin-finger{transform:rotateX(45deg)}
-.klin-robot-scene[data-mode="point"] .klin-robot-arm-right{animation:none!important;transform:rotateZ(88deg)}
-.klin-robot-scene[data-mode="point"] :is(.klin-robot-leg,.klin-robot-knee,.klin-robot-foot,.klin-robot-arm-left,.klin-robot-elbow){animation:none!important}
-@media(prefers-reduced-motion:reduce){.klin-dog,.klin-dog-tail,.klin-banner{animation:none!important}}
-@keyframes klinAntennaFlex{0%,100%{transform:rotateZ(-16deg) rotateX(-9deg)}50%{transform:rotateZ(16deg) rotateX(9deg)}}
-.klin-expression{display:none}
-.klin-expression-neutral{display:block}
-.klin-face-eyes{transform-origin:19px 11px;animation:klinRobotBlink 4.8s infinite}
-.klin-robot-scene:is([data-mode="joy"],[data-mode="wave"],[data-mode="think"],[data-mode="sad"],[data-mode="surprise"],[data-mode="tired"],[data-mode="paint"],[data-mode="proud"]) .klin-expression-neutral,.klin-robot-scene[data-expression] .klin-expression-neutral{display:none}
-.klin-robot-scene:is([data-mode="joy"],[data-mode="wave"]) .klin-expression-happy,.klin-robot-scene[data-mode="think"] .klin-expression-think,.klin-robot-scene[data-mode="sad"] .klin-expression-sad,.klin-robot-scene[data-mode="surprise"] .klin-expression-surprise,.klin-robot-scene[data-mode="tired"] .klin-expression-tired,.klin-robot-scene[data-mode="paint"] .klin-expression-focus,.klin-robot-scene[data-mode="proud"] .klin-expression-proud{display:block}
-.klin-robot-scene[data-expression] .klin-expression{display:none}
-.klin-robot-scene[data-expression="happy"] .klin-expression-happy,.klin-robot-scene[data-expression="focus"] .klin-expression-focus,.klin-robot-scene[data-expression="think"] .klin-expression-think,.klin-robot-scene[data-expression="proud"] .klin-expression-proud{display:block}
-.klin-robot-scene:is([data-mode="joy"],[data-mode="surprise"]) .klin-antenna-stem{animation-duration:.55s!important}
-.klin-robot-scene:is([data-mode="joy"],[data-mode="proud"]) .klin-antenna-orb{filter:brightness(1.35)}
-.klin-robot-scene:is([data-mode="sad"],[data-mode="tired"]) .klin-antenna-stem{animation:none!important;transform:rotateX(48deg)}
-.klin-robot-scene:is([data-mode="sad"],[data-mode="tired"]) .klin-antenna-orb{filter:brightness(.55)}
-.klin-robot-scene[data-mode="think"] .klin-antenna-stem{animation-duration:4s!important}
-@keyframes klinSadSway{0%,100%{transform:rotateZ(-5deg) translateY(3px)}50%{transform:rotateZ(5deg) translateY(5px)}}
-@keyframes klinSurprise{0%,100%{transform:translateY(0)}35%{transform:translateY(-10px) rotateZ(-4deg)}}
-@keyframes klinOilDrop{0%{transform:translateY(-14px);opacity:0}20%{opacity:1}85%{opacity:1}100%{transform:translateY(43px);opacity:0}}
-@keyframes klinOilFill{from{height:4%}to{height:100%}}
-.klin-robot-scene[data-mode="sad"] .klin-robot-body,.klin-robot-scene[data-mode="tired"] .klin-robot-body{animation:klinSadSway 3s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="sad"] .klin-robot-eye,.klin-robot-scene[data-mode="tired"] .klin-robot-eye{height:5px!important;background:#86b4e2!important}
-.klin-robot-scene[data-mode="tired"] .klin-robot-core{background:#936b39!important;box-shadow:0 0 4px #ffb65c!important}
-.klin-robot-scene[data-mode="surprise"] .klin-robot-body{animation:klinSurprise .8s ease-in-out 2!important}
-.klin-robot-scene[data-mode="surprise"] .klin-robot-eye{height:15px!important;width:10px!important}
-.klin-robot-scene[data-mode="joy"] .klin-robot-eye,.klin-robot-scene[data-mode="wave"] .klin-robot-eye{height:7px!important;border-radius:8px 8px 2px 2px!important}
-.klin-robot-scene[data-mode="sad"] :is(.klin-robot-arm-left,.klin-robot-arm-right,.klin-robot-elbow,.klin-robot-leg,.klin-robot-knee,.klin-robot-foot,.klin-robot-torso),.klin-robot-scene[data-mode="tired"] :is(.klin-robot-arm-left,.klin-robot-arm-right,.klin-robot-elbow,.klin-robot-leg,.klin-robot-knee,.klin-robot-foot,.klin-robot-torso),.klin-robot-scene[data-mode="surprise"] :is(.klin-robot-arm-left,.klin-robot-arm-right,.klin-robot-elbow,.klin-robot-leg,.klin-robot-knee,.klin-robot-foot){animation:none!important;transform:none}
-@media(prefers-reduced-motion:reduce){.klin-oil-drop,.klin-oil-fill{animation:none!important}}
-@keyframes klinAntennaSway{0%,100%{transform:rotateZ(-7deg)}50%{transform:rotateZ(7deg)}}
-@keyframes klinAntennaGlow{0%,100%{opacity:.85}50%{opacity:1;box-shadow:0 0 12px #75eeff}}
-@keyframes klinCompanionWave{0%,100%{transform:rotateZ(112deg) rotateX(8deg)}50%{transform:rotateZ(142deg) rotateX(8deg)}}
-@keyframes klinCompanionJoy{0%,100%{transform:translateY(0) rotateZ(0deg)}20%{transform:translateY(3px) scaleY(.95)}45%{transform:translateY(-27px) rotateZ(-5deg)}72%{transform:translateY(-17px) rotateZ(4deg)}}
-.klin-robot-scene[data-companion="true"] .klin-robot-brush{display:none!important}
-.klin-robot-scene[data-mode="idle"] .klin-robot-body,.klin-robot-scene[data-mode="idle"] .klin-robot-leg,.klin-robot-scene[data-mode="idle"] .klin-robot-knee,.klin-robot-scene[data-mode="idle"] .klin-robot-foot,.klin-robot-scene[data-mode="idle"] .klin-robot-arm-left,.klin-robot-scene[data-mode="idle"] .klin-robot-arm-right,.klin-robot-scene[data-mode="idle"] .klin-robot-elbow,.klin-robot-scene[data-mode="idle"] .klin-robot-torso{animation:none!important;transform:none}
-.klin-robot-scene[data-mode="wave"] .klin-robot-body,.klin-robot-scene[data-mode="wave"] .klin-robot-leg,.klin-robot-scene[data-mode="wave"] .klin-robot-knee,.klin-robot-scene[data-mode="wave"] .klin-robot-foot,.klin-robot-scene[data-mode="wave"] .klin-robot-arm-left,.klin-robot-scene[data-mode="wave"] .klin-robot-torso{animation:none!important;transform:none}
-.klin-robot-scene[data-mode="wave"] .klin-robot-arm-right{animation:klinCompanionWave .7s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="wave"] .klin-robot-elbow{animation:none!important;transform:rotateX(25deg)}
-.klin-robot-scene[data-mode="joy"] .klin-robot-body{animation:klinCompanionJoy .8s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="joy"] .klin-robot-arm-right{animation:none!important;transform:rotateZ(130deg)}
-.klin-robot-scene[data-mode="joy"] .klin-robot-arm-left{animation:none!important;transform:rotateZ(-130deg)}
-.klin-robot-scene[data-mode="joy"] .klin-robot-elbow,.klin-robot-scene[data-mode="joy"] .klin-robot-leg,.klin-robot-scene[data-mode="joy"] .klin-robot-knee,.klin-robot-scene[data-mode="joy"] .klin-robot-foot{animation:none!important;transform:rotateX(12deg)}
-@keyframes klinRobotWalk{0%{left:20%;transform:translateX(-50%) rotateY(90deg)}40%{left:80%;transform:translateX(-50%) rotateY(90deg)}50%{left:80%;transform:translateX(-50%) rotateY(270deg)}90%{left:20%;transform:translateX(-50%) rotateY(270deg)}100%{left:20%;transform:translateX(-50%) rotateY(450deg)}}
-@keyframes klinRobotBob{0%,100%{transform:translate3d(-3px,0,0) rotateZ(-4deg) rotateY(-9deg)}50%{transform:translate3d(3px,-7px,2px) rotateZ(4deg) rotateY(9deg)}}
-@keyframes klinRobotTorso{0%,100%{transform:rotateY(-14deg) rotateZ(-5deg)}50%{transform:rotateY(14deg) rotateZ(5deg)}}
-@keyframes klinRobotHead{0%,100%{transform:rotateY(-15deg) rotateZ(-4deg)}50%{transform:rotateY(17deg) rotateZ(5deg)}}
-@keyframes klinRobotHip{0%,100%{transform:rotateY(12deg) rotateZ(5deg)}50%{transform:rotateY(-12deg) rotateZ(-5deg)}}
-@keyframes klinRobotInspect{0%,100%{transform:translateY(0) rotateZ(-5deg) rotateY(-8deg)}50%{transform:translateY(-5px) rotateZ(6deg) rotateY(12deg)}}
-@keyframes klinRobotBrushWrist{0%,100%{transform:rotateZ(-18deg) rotateX(-15deg)}50%{transform:rotateZ(21deg) rotateX(20deg)}}
-@keyframes klinRobotLeg{0%,100%{transform:rotateX(-24deg)}50%{transform:rotateX(32deg)}}
-@keyframes klinRobotKnee{0%,100%{transform:rotateX(-38deg)}30%{transform:rotateX(-14deg)}50%{transform:rotateX(-4deg)}75%{transform:rotateX(-8deg)}}
-@keyframes klinRobotArm{0%,100%{transform:rotateX(30deg)}50%{transform:rotateX(-25deg)}}
-@keyframes klinRobotElbow{0%,100%{transform:rotateX(14deg)}50%{transform:rotateX(28deg)}}
-@keyframes klinRobotBlink{0%,46%,50%,100%{transform:scaleY(1)}48%{transform:scaleY(.15)}}
-@keyframes klinRobotPaint{0%,100%{transform:rotateZ(24deg) rotateX(48deg)}50%{transform:rotateZ(38deg) rotateX(65deg)}}
-@keyframes klinRobotFoot{0%,100%{transform:rotateX(22deg)}25%{transform:rotateX(0deg)}50%{transform:rotateX(-14deg)}75%{transform:rotateX(5deg)}}
-.klin-robot-scene *{transform-style:preserve-3d}
-.klin-robot-scene[data-paused="true"] *{animation-play-state:paused!important}
-.klin-robot-scene[data-mode="paint"] .klin-robot-arm-right{animation:klinRobotPaint 1.1s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="paint"] .klin-robot-arm-right .klin-robot-wrist{animation:klinRobotBrushWrist .8s ease-in-out infinite}
-.klin-robot-scene[data-mode="think"] .klin-robot-body{animation:klinRobotInspect 2.3s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="think"] .klin-robot-arm-left{animation:none!important;transform:rotateX(10deg) rotateZ(8deg)}
-@keyframes klinPaintStep{0%,100%{transform:rotateX(-9deg)}50%{transform:rotateX(12deg)}}
-.klin-robot-scene[data-mode="paint"] .klin-robot-leg{animation:klinPaintStep 1.65s ease-in-out infinite!important}
-.klin-robot-scene[data-mode="paint"] .klin-robot-knee,.klin-robot-scene[data-mode="paint"] .klin-robot-foot{animation:klinPaintStep 1.65s ease-in-out infinite!important}
-.klin-robot-scene[data-paused="true"] *{animation-play-state:paused!important}
-.klin-robot-scene[data-mode="think"] .klin-robot-arm-right{animation:none!important;transform:rotateZ(-12deg) rotateX(47deg)}
-.klin-robot-scene[data-mode="think"] .klin-robot-arm-right .klin-robot-elbow{animation:none!important;transform:rotateX(72deg)}
-.klin-robot-scene[data-mode="paint"] .klin-robot-arm-right .klin-robot-elbow{animation:none!important;transform:rotateX(24deg)}
-.klin-robot-scene[data-mode="paint"] .klin-robot-arm-left{animation:none!important;transform:rotateX(8deg) rotateZ(-8deg)}
-.klin-robot-scene[data-mode="paint"] .klin-robot-arm-left .klin-robot-elbow,.klin-robot-scene[data-mode="think"] .klin-robot-arm-left .klin-robot-elbow{animation:none!important;transform:rotateX(12deg)}
-.klin-robot-scene[data-mode="walk"] .klin-robot-brush{transform:rotateX(-70deg) rotateZ(-12deg)!important}
-.klin-robot-scene[data-mode="think"] .klin-robot-brush{transform:rotateX(-55deg) rotateZ(-12deg)!important}
-.klin-robot-scene[data-mode="think"] .klin-robot-leg,.klin-robot-scene[data-mode="think"] .klin-robot-knee,.klin-robot-scene[data-mode="think"] .klin-robot-foot{animation:none!important}
-@media(prefers-reduced-motion:reduce){.klin-robot-scene *,.klin-robot-walk-stage{animation:none!important}}
+.klin-mesh-robot{position:absolute;inset:-11px -6px -2px;pointer-events:none}
+.klin-shared-contact{position:absolute;left:19px;bottom:0;width:70px;height:12px;border-radius:50%;background:radial-gradient(ellipse,#0008 0%,#0003 45%,transparent 75%);pointer-events:none;transform:translateZ(-8px);transition:opacity .35s,scale .35s}
+.klin-robot-scene:is([data-mode="glide"],[data-boost="true"]) .klin-shared-contact{opacity:.42;scale:1.22}
+.klin-call-robot .klin-shared-contact{display:none}
+.klin-dog3d{position:relative}
+.klin-dog3d::before{content:"";position:absolute;bottom:3px;left:19%;width:62%;height:10px;background:radial-gradient(ellipse,#0007,transparent 73%);pointer-events:none}
+.klin-dog3d canvas{position:relative}
+@media(prefers-reduced-motion:reduce){.klin-promo-motion,.klin-cloth-ripple{animation:none!important}.klin-shared-contact{transition:none}}
 `;
-// Independent antenna joints, with solid bases, segmented stems and a volumetric light.
-function RobotAntenna({side}:{side:-1|1}){
- return <div className="klin-antenna" style={{position:"absolute",left:side===-1?5:33,top:-35,width:12,height:37,transformOrigin:"50% 100%",transform:"rotateZ("+side*15+"deg)",transformStyle:"preserve-3d"}}>
-  <div style={{position:"absolute",left:0,top:32,transform:"translateZ(-1px)"}}><RobotSolid w={12} h={5} d={12}/></div>
-  <div className="klin-antenna-stem" style={{position:"absolute",left:4,top:7,width:4,height:27,transformOrigin:"50% 100%",animation:"klinAntennaFlex 2.4s ease-in-out infinite",animationDelay:side===-1?"0s":"-.6s",transformStyle:"preserve-3d"}}>
-   <RobotSolid w={4} h={26} d={4}/><div style={{position:"absolute",left:-1,top:18}}><RobotSolid w={6} h={3} d={6}/></div>
-   <div style={{position:"absolute",left:-1,top:6}}><RobotSolid w={6} h={3} d={6}/></div>
-   <div className="klin-antenna-orb" style={{position:"absolute",left:-3,top:-6,width:10,height:10,transformStyle:"preserve-3d"}}>
-    {[0,60,120].map(angle=><span key={angle} style={{position:"absolute",inset:0,borderRadius:"50%",transform:"rotateY("+angle+"deg)",background:"radial-gradient(circle at 32% 25%,#ffffff,#a4f9ff 24%,#35c7f2 55%,#166296 90%)",boxShadow:"0 0 5px #4ceaff88"}}/>)}
-    <span style={{position:"absolute",inset:0,borderRadius:"50%",transform:"rotateX(90deg)",background:"#63dafa"}}/>
-   </div>
-  </div>
- </div>
-}
-function RobotJoint({size}:{size:number}){return <div aria-hidden="true" style={{position:"absolute",width:size,height:size,transformStyle:"preserve-3d",pointerEvents:"none"}}>{[0,60,120].map(angle=><span key={angle} style={{position:"absolute",inset:0,borderRadius:"50%",transform:"rotateY("+angle+"deg)",background:"radial-gradient(circle at 30% 25%,#dae8f3,#829eb7 40%,#354e69 76%,#192d42)",boxShadow:"inset -1px -2px 3px #0b192a66"}}/>)}</div>}
-function RobotFace(){
- const shapes=[
-  {m:"neutral",eyes:"M10 8v6 M28 8v6",mouth:"M15 23Q19 26 23 23"},
-  {m:"happy",eyes:"M6 13Q10 6 14 13 M24 13Q28 6 32 13",mouth:"M13 21Q19 30 25 21Z"},
-  {m:"think",eyes:"M7 12h6 M28 7v7",mouth:"M16 24h6"},
-  {m:"sad",eyes:"M6 10l8 4 M24 14l8 -4",mouth:"M13 26Q19 19 25 26"},
-  {m:"surprise",eyes:"M10 7v9 M28 7v9",mouth:"M19 20a3.5 4 0 1 0 0 8a3.5 4 0 1 0 0 -8"},
-  {m:"tired",eyes:"M6 13h8 M24 13h8",mouth:"M16 24h6"},
-  {m:"focus",eyes:"M6 9l8 3 M24 12l8 -3",mouth:"M15 24h8"},
-  {m:"proud",eyes:"M6 13Q10 6 14 13 M24 13Q28 6 32 13",mouth:"M12 21Q19 29 26 21"}
- ];
- return <svg viewBox="0 0 38 32" aria-hidden="true" style={{width:38,height:32,overflow:"visible",filter:"drop-shadow(0 0 2px #52eaff)"}}>
- {shapes.map(s=><g key={s.m} className={"klin-expression klin-expression-"+s.m} stroke="#9df5ff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" fill="none"><path className="klin-face-eyes" d={s.eyes}/><path strokeWidth="1.7" d={s.mouth} fill={s.m==="happy"?"#57c8ec":"none"}/></g>)}
- </svg>
-}
 
-export function ArtistRobot({paused=false,walking=false,companion=false,mood,variant=0}:{paused?:boolean;walking?:boolean;companion?:boolean;mood?:KlinieMood;variant?:number}){
- const joint=(left:number,top:number,w:number,h:number)=>({position:"absolute" as const,left,top,width:w,height:h,transformStyle:"preserve-3d" as const,transformOrigin:"50% 4px"});
- return <div className="klin-robot-scene" data-paused={paused} data-companion={companion} data-variant={variant} data-mode={mood||(walking?"walk":companion?"idle":"think")} style={{position:"relative",width:108,height:146,transformStyle:"preserve-3d"}}>
- <style>{ROBOT_CSS}{`.klin-shared-contact{position:absolute;left:19px;bottom:0;width:70px;height:12px;border-radius:50%;background:radial-gradient(ellipse,#0008 0%,#0003 45%,transparent 75%);pointer-events:none;transform:translateZ(-8px);transition:opacity .35s,scale .35s}.klin-robot-scene:is([data-mode="glide"],[data-boost="true"]) .klin-shared-contact{opacity:.42;scale:1.22}.klin-call-robot .klin-shared-contact{display:none}.klin-dog3d{position:relative}.klin-dog3d::before{content:"";position:absolute;bottom:3px;left:19%;width:62%;height:10px;background:radial-gradient(ellipse,#0007,transparent 73%);pointer-events:none}.klin-dog3d canvas{position:relative}@media(prefers-reduced-motion:reduce){.klin-shared-contact{transition:none}}`}</style><span className="klin-shared-contact" aria-hidden="true"/>
- <style>{`.klin-mesh-robot{position:absolute;inset:-11px -6px -2px;pointer-events:none}.klin-robot-scene .klin-robot-body{visibility:hidden}.klin-robot-scene:is([data-mode="paint"],[data-mode="banner"],[data-mode="bannerdown"]) .klin-robot-body{visibility:visible}.klin-robot-scene:is([data-mode="paint"],[data-mode="banner"],[data-mode="bannerdown"]) .klin-mesh-robot{visibility:hidden}`}</style><div className="klin-mesh-robot"><CompanionMesh kind="robot" motion={mood||"idle"}/></div><div className="klin-robot-body" style={{position:"absolute",inset:0,transformOrigin:"50% 80%",animation:"klinRobotBob .95s ease-in-out infinite"}}><div className="klin-robot-upper" style={{position:"absolute",inset:0,transformStyle:"preserve-3d"}}>
- <div style={{...joint(26,-2,56,39),animation:"klinRobotHead 2.6s ease-in-out infinite",transformOrigin:"50% 100%"}}><RobotAntenna side={-1}/><RobotAntenna side={1}/><RobotSolid w={56} h={39} d={39} face="visor"><RobotFace/></RobotSolid>{[-1,1].map(side=><div key={side} style={{position:"absolute",left:side===-1?-4:52,top:10,transform:"translateZ(1px)"}}><RobotSolid w={8} h={16} d={16}><span style={{width:3,height:8,borderRadius:2,background:"#8cefff"}}/></RobotSolid></div>)}<div style={{position:"absolute",left:4,top:1,width:48,height:3,borderRadius:3,background:"linear-gradient(90deg,#4779a8,#c5ebff,#4779a8)",transform:"translateZ(18px)"}}/></div>
- <div style={joint(44,32,20,15)}><RobotSolid w={20} h={15} d={19}/></div>
- <div className="klin-robot-torso" style={{...joint(29,42,50,43),animation:"klinRobotTorso .95s ease-in-out infinite"}}><RobotSolid w={50} h={43} d={35}><div style={{display:"grid",placeItems:"center",gap:2}}><img src="/klin-logo.svg" alt="Klin" style={{width:34,height:13,objectFit:"contain",filter:"drop-shadow(0 0 2px #63ddff)"}}/><span className="klin-robot-core" style={{width:13,height:13,borderRadius:"50%",border:"2px solid #b9dcf1",background:"radial-gradient(circle,#d4fcff,#42d9ff 45%,#2375b8)",boxShadow:"0 0 9px #4ceaff"}}/><span style={{width:23,height:3,borderRadius:2,background:"linear-gradient(90deg,#285c8d,#8df5ff,#285c8d)"}}/></div></RobotSolid><div style={{position:"absolute",left:11,top:6,transform:"translateZ(-21px)"}}><RobotSolid w={28} h={27} d={9}><div style={{display:"grid",gap:2}}>{[0,1,2].map(i=><span key={i} style={{width:18,height:3,borderRadius:2,background:"linear-gradient(90deg,#224464,#7ce5ff,#224464)"}}/>)}</div></RobotSolid></div></div>
- 
- {[-1,1].map((side,i)=><div key={side} className={side===-1?"klin-robot-arm-right":"klin-robot-arm-left"} style={{...joint(side===1?73:19,46,17,23),animation:"klinRobotArm .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><div style={{position:"absolute",top:-4,left:2,width:10,height:10,borderRadius:"50%",background:"radial-gradient(circle at 35% 30%,#d9f5ff,#42688c 70%)",transform:"translateZ(1px)"}}/><RobotSolid w={17} h={23} d={19}><span style={{width:3,height:11,borderRadius:3,background:"#7ee8ff",boxShadow:"0 0 3px #59c8ff"}}/></RobotSolid><div className="klin-robot-elbow" style={{...joint(1,17,15,24),animation:"klinRobotElbow .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotJoint size={15}/><RobotSolid w={15} h={22} d={17}><span style={{width:7,height:3,borderRadius:2,background:"#203e61"}}/></RobotSolid><div className="klin-robot-wrist" style={joint(0,17,15,10)}><span className="klin-banner-grip" style={{position:"absolute",left:7,top:7,width:1,height:1,transform:"translateZ(9px)"}}/><RobotSolid w={14} h={10} d={15}><span style={{width:10,height:5,borderRadius:2,background:"repeating-linear-gradient(90deg,#8eb7d9 0 2px,#243c59 2px 3px)"}}/></RobotSolid>{[0,1,2,3].map(i=><div key={i} className="klin-finger" style={{position:"absolute",left:i*3.4,top:9,width:3,height:7,transformOrigin:"50% 0",transformStyle:"preserve-3d"}}><RobotSolid w={3} h={4} d={4}/><div style={{position:"absolute",top:4,transform:"rotateX(18deg)",transformOrigin:"50% 0"}}><RobotSolid w={3} h={3} d={3}/></div></div>)}<div style={{position:"absolute",left:-3,top:3,transform:"rotateZ(28deg)"}}><RobotSolid w={4} h={6} d={5}/></div>{side===-1&&<div className="klin-robot-brush" style={{position:"absolute",left:1,top:4,width:4,height:23,background:"linear-gradient(#d8b38b 0 65%,#bbc7d0 65% 80%,#71513c 80%)",transform:"translateZ(7px) rotateX(75deg)",transformOrigin:"50% 10%",borderRadius:2}}><span className="klin-brush-tip" style={{position:"absolute",bottom:0,left:1,width:2,height:2}}/></div>}</div></div></div>)}
- </div><div className="klin-robot-lower" style={{position:"absolute",inset:0,transformOrigin:"54px 87px",transformStyle:"preserve-3d"}}><div style={{...joint(34,81,40,14),animation:"klinRobotHip .95s ease-in-out infinite"}}><RobotSolid w={40} h={14} d={29}/></div>{[-1,1].map((side,i)=><div key={side} className="klin-robot-leg" style={{...joint(side===1?54:36,90,18,22),animation:"klinRobotLeg .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotJoint size={18}/><RobotSolid w={18} h={22} d={20}><span style={{width:4,height:12,borderRadius:2,background:"linear-gradient(#a8e5ff,#497eb4)"}}/></RobotSolid><div className="klin-robot-knee" style={{...joint(1,16,16,22),animation:"klinRobotKnee .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><RobotJoint size={16}/><RobotSolid w={16} h={23} d={19}/><div className="klin-robot-foot" style={{...joint(-3,19,22,10),animation:"klinRobotFoot .95s ease-in-out infinite",animationDelay:i?"-.475s":"0s"}}><div style={{transform:"translateZ(6px)",transformStyle:"preserve-3d"}}><RobotSolid w={22} h={10} d={30}><span style={{width:12,height:2,borderRadius:1,background:"#81dfff"}}/></RobotSolid><span className="klin-robot-rocket" aria-hidden="true"/></div></div></div></div>)}
- </div></div></div>;
+export function ArtistRobot({paused=false,walking=false,companion=false,mood,variant=0,tools}:{paused?:boolean;walking?:boolean;companion?:boolean;mood?:KlinieMood;variant?:number;tools?:"brush"|"banner"}){
+ const mode=mood||(walking?"walk":companion?"idle":"think");
+ return <div className="klin-robot-scene" data-paused={paused} data-variant={variant} data-mode={mode} style={{position:"relative",width:108,height:146}}>
+  <style>{ROBOT_CSS}</style>
+  <span className="klin-shared-contact" aria-hidden="true"/>
+  <div className="klin-mesh-robot"><CompanionMesh kind="robot" motion={mode} tools={tools}/></div>
+ </div>;
 }
 
 // Decorative companion: no network, no Gem charges, no message or input interception.
@@ -312,7 +137,7 @@ export function ChatCompanion({areaRef,mood="idle",reaction=0,command=false}:{ar
   if(!reduced.matches)schedule(command?20:120000+Math.random()*120000);
   return()=>{alive=false;stop();observer.disconnect()};
  },[areaRef,command,reaction,mood]);
- return <div ref={layer} aria-hidden="true" style={{position:"absolute",left:0,top:0,width:0,height:0,pointerEvents:"none",overflow:"hidden",visibility:"hidden",zIndex:9}}><div ref={robot} className="klin-roaming-actor" style={{position:"absolute",width:108,height:146,opacity:0,transformStyle:"preserve-3d",pointerEvents:"none"}}><style>{ROBOT_CSS}{".klin-transform-layer{display:none}.klin-roaming-actor[data-action=human] .klin-transform-layer{display:block;animation:klinHumanReveal 2.3s linear both}.klin-roaming-actor[data-action=human]>.klin-robot-scene{animation:klinRobotUnreveal 2.3s linear both}"}</style><ArtistRobot companion/><div className="klin-transform-layer" style={{position:"absolute",left:18,top:13}}><HumanAvatar/></div><div className="klin-roaming-dog" style={{position:"absolute",top:65,left:-86}}><FlyingRobotDog motion={companionDogMotion(mood)}/></div>{hasLeash(mood)&&<svg aria-hidden="true" className="klin-roaming-leash" viewBox="0 0 180 135" style={{position:"absolute",left:-86,top:20,width:180,height:135,pointerEvents:"none",overflow:"visible"}}><path d="M111 64 Q83 102 48 90" fill="none" stroke="#ffd386" strokeWidth="3.5" strokeLinecap="round"/></svg>}{["dogfetch","dogplay","dogfeed"].includes(mood)&&<div className={"klin-dog-prop "+(mood==="dogfeed"?"bowl":"ball")} aria-hidden="true"/>}</div></div>
+ return <div ref={layer} aria-hidden="true" style={{position:"absolute",left:0,top:0,width:0,height:0,pointerEvents:"none",overflow:"hidden",visibility:"hidden",zIndex:9}}><div ref={robot} className="klin-roaming-actor" style={{position:"absolute",width:108,height:146,opacity:0,transformStyle:"preserve-3d",pointerEvents:"none"}}><ArtistRobot companion/><div className="klin-roaming-dog" style={{position:"absolute",top:65,left:-86}}><FlyingRobotDog motion={companionDogMotion(mood)}/></div>{hasLeash(mood)&&<svg aria-hidden="true" className="klin-roaming-leash" viewBox="0 0 180 135" style={{position:"absolute",left:-86,top:20,width:180,height:135,pointerEvents:"none",overflow:"visible"}}><path d="M111 64 Q83 102 48 90" fill="none" stroke="#ffd386" strokeWidth="3.5" strokeLinecap="round"/></svg>}{["dogfetch","dogplay","dogfeed"].includes(mood)&&<div className={"klin-dog-prop "+(mood==="dogfeed"?"bowl":"ball")} aria-hidden="true"/>}</div></div>
 }
 export function FlyingRobotDog({motion="idle"}:{motion?:string}={}){return <div className="klin-dog3d" style={{width:96,height:80}}><CompanionMesh kind="dog" motion={motion}/></div>}
 export function CompanionDock({mood="idle",reaction=0,guide}:{mood?:KlinieMood;reaction?:number;guide?:{label:string;phase:number}|null}){
@@ -324,7 +149,7 @@ export function CompanionDock({mood="idle",reaction=0,guide}:{mood?:KlinieMood;r
 export function CompanionFormViewer(){
  const [form,setForm]=useState<"robot"|"human"|"dog">("robot");const [pose,setPose]=useState("idle"),[poseRun,setPoseRun]=useState(0);
  return <section style={{padding:12,border:"1px solid #456a8e",borderRadius:12,background:"#102741"}}>
- <strong>Companion forms</strong><div style={{display:"flex",flexWrap:"wrap",gap:5,margin:"8px 0"}}>{([["robot","Klinie robot"],["human","Klinie human"],["dog","Robot dog"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={form===id} onClick={()=>{setForm(id);setPose("idle");setPoseRun(n=>n+1)}} style={{padding:"6px 8px",borderRadius:8,background:form===id?"#326790":"#173550",color:"#eefaff"}}>{label}</button>)}</div>
+ <strong>Companion forms</strong><div style={{display:"flex",flexWrap:"wrap",gap:5,margin:"8px 0"}}>{([["robot","Klinie robot"],["human","Human avatar example"],["dog","Robot dog"]] as const).map(([id,label])=><button key={id} type="button" aria-pressed={form===id} onClick={()=>{setForm(id);setPose("idle");setPoseRun(n=>n+1)}} style={{padding:"6px 8px",borderRadius:8,background:form===id?"#326790":"#173550",color:"#eefaff"}}>{label}</button>)}</div>
  <div style={{height:168,display:"grid",placeItems:"center",position:"relative",overflow:"hidden",background:"radial-gradient(ellipse at 50% 90%,#36678f55,transparent 70%)"}}>
  {form==="robot"?<div style={{width:108,height:146,transform:"scale(.86)"}}><ArtistRobot key={poseRun} companion mood={pose as KlinieMood}/></div>:form==="dog"?<div style={{transform:"scale(2)"}}><FlyingRobotDog key={poseRun} motion={pose}/></div>:<div key={form} style={{transform:"scale(1.25)"}}><HumanAvatar appearance={{skin:"#d9a078",hair:"#6aa9e8",outfit:"#397cc6",style:"short"}} motion="wave"/></div>}
  </div>{(form==="dog"||form==="robot")&&<div style={{display:"flex",gap:6,flexWrap:"wrap",marginTop:8}}>{(form==="dog"?[["idle","Idle"],["dogsit","Sit"],["dogstand","Stand up"],["dogpaw","Give paw"],["dogwave","Wave paw"],["dogjump","Jump"],["dogbow","Bow"],["dogsleep","Rest"],["dogspin","Spin"],["dogbark","Bark motion"],["doglook","Look at me"],["dogrun","Run"],["walk","Walk"]]:[["idle","Idle"],["wave","Wave"],["joy","Jump"],["flip","Backflip"],["dance","Dance"],["spin","Spin"],["sit","Sit"],["point","Point"],["walk","Walk"],["think","Think"],["sad","Sad"],["surprise","Surprised"]]).map(([id,label])=><button type="button" key={id} aria-pressed={pose===id} onClick={()=>{setPose(id);setPoseRun(n=>n+1)}}>{label}</button>)}</div>}</section>
@@ -353,7 +178,7 @@ function WalkingRobot({paused}:{paused:boolean}){
    const x=50+29*Math.sin(a),depth=14*Math.cos(a);
    const yaw=Math.atan2(29*Math.cos(a),-14*Math.sin(a));
    el.style.left=x+"%";el.style.bottom=(12+depth*.32)+"%";el.style.transform="translateX(-50%) scale("+(1+depth*.004)+")";
-   scene.dataset.mode="walk";el.style.transform="translateX(-50%) scale("+(1+depth*.004)+") rotateY("+yaw+"rad)";
+   scene.dataset.mode="walk";scene.dataset.heading=String(yaw);
    frame=requestAnimationFrame(tick);
   };
   frame=requestAnimationFrame(tick);return()=>{alive=false;cancelAnimationFrame(frame)};
@@ -469,9 +294,9 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
     if(scene){const boost=String(airborne&&!artEvent);if(scene.dataset.boost!==boost)scene.dataset.boost=boost;if(scene.dataset.mode!==mode)scene.dataset.mode=mode;const expression=artEvent?"think":elapsedActive/duration>=.95?"proud":brush?(elapsedActive/duration>.46?"happy":"focus"):"think";if(scene.dataset.expression!==expression)scene.dataset.expression=expression;}
     const blend=1-Math.exp(-frameDelta/90);smoothX+=(rx-smoothX)*blend;smoothY+=(ry-smoothY)*blend;const delta=Math.atan2(Math.sin(yaw-smoothYaw),Math.cos(yaw-smoothYaw));smoothYaw+=delta*blend;el.style.visibility="visible";el.style.left=(smoothX/w*100)+"%";el.style.top=(smoothY/h*100)+"%";
     if(!brush){anchorX*=.7;anchorY*=.7;}
-    const robotScale=Math.max(.35,canvasWidth/480*.72);const pose="translate(-50%, -50%) scale("+robotScale+") rotateY("+smoothYaw+"rad)";
+    const robotScale=Math.max(.35,canvasWidth/480*.72);const pose="translate(-50%, -50%) scale("+robotScale+")";if(scene)scene.dataset.heading=String(smoothYaw-Math.PI);
     el.style.transform="translate("+anchorX+"px,"+anchorY+"px) "+pose;
-    if(!lightMode&&brush){const tip=el.querySelector<HTMLElement>(".klin-brush-tip");if(tip){
+    if(!lightMode&&brush){const tip=el.querySelector<HTMLElement>('[data-tool-anchor="brush-tip"][data-ready="true"]');if(tip){
      const bounds=canvas.getBoundingClientRect(),r=tip.getBoundingClientRect();
      const tx=bounds.left+rx/w*bounds.width,ty=bounds.top+ry/h*bounds.height;
      anchorX=Math.max(-150,Math.min(150,anchorX+Math.max(-8,Math.min(8,tx-(r.left+r.width/2)))));anchorY=Math.max(-150,Math.min(150,anchorY+Math.max(-8,Math.min(8,ty-(r.top+r.height/2)))));
@@ -487,7 +312,7 @@ function KliniePaintAnimation({image,alt,reveal,onLoad,onComplete,paused=false}:
   return()=>{alive=false;resize.disconnect();cancelAnimationFrame(raf);window.clearTimeout(timeout);window.clearTimeout(watchdog)};
  },[image,reveal]);
  return <div style={{position:"relative",overflow:"hidden",borderRadius:19,background:"#0b1c38"}}>
-  {!done&&<><div style={{position:"relative",aspectRatio:"1",overflow:"hidden"}}><canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/><div ref={robotRef} aria-hidden="true" style={{position:"absolute",visibility:"hidden",left:"50%",top:"50%",width:108,pointerEvents:"none",transformStyle:"preserve-3d",perspective:500}}><ArtistRobot paused={paused}/></div></div><div role="status" aria-live="polite" style={{padding:"10px 12px",minHeight:40,color:"#e2edff",fontSize:13}}>{paused?"Animation paused":phase}</div></>}
+  {!done&&<><div style={{position:"relative",aspectRatio:"1",overflow:"hidden"}}><canvas ref={canvasRef} aria-label="Klinie painting animation" style={{display:"block",width:"100%",height:"auto",aspectRatio:"1"}}/><div ref={robotRef} aria-hidden="true" style={{position:"absolute",visibility:"hidden",left:"50%",top:"50%",width:108,pointerEvents:"none",transformStyle:"preserve-3d",perspective:500}}><ArtistRobot paused={paused} tools="brush"/></div></div><div role="status" aria-live="polite" style={{padding:"10px 12px",minHeight:40,color:"#e2edff",fontSize:13}}>{paused?"Animation paused":phase}</div></>}
   {image&&done&&!failed&&<img ref={imgRef} src={image} alt={alt||"Generated image"} referrerPolicy="no-referrer" onLoad={()=>notify.current?.()} onError={()=>setFailed(true)} style={{display:"block",width:"100%",height:"auto"}}/>}
   {image&&failed&&<p role="status" style={{padding:12}}>Image preview unavailable. Use the original download link below.</p>}
   {image&&!done&&<button type="button" aria-pressed={soundEnabled} onClick={toggleSound} style={{display:"block",margin:"0 10px 8px auto",padding:"7px 10px",borderRadius:10,background:"#102c50",color:"#e7f3ff",border:"1px solid #42628a",fontSize:11}}>{soundEnabled?"Mute drawing sounds":"Enable drawing sounds"}</button>}{soundError&&<p role="status" style={{fontSize:12,padding:8}}>{soundError}</p>}
@@ -519,10 +344,10 @@ function useCreationPromotion(paused:boolean){
  useEffect(()=>{if(elapsed>=duration){setSponsor(null);setSlot(i=>(i+1)%EXTERNAL_RECOMMENDATIONS.length);setElapsed(0)}},[elapsed,duration]);
  return {sponsor,card,elapsed,duration,paused};
 }
-function BannerPerformance({name,elapsed,paused}:{name:string;elapsed:number;paused:boolean}){
- const stage=useRef<HTMLDivElement>(null),flag=useRef<HTMLDivElement>(null),last=useRef({x:0,y:0,w:50});
- useEffect(()=>{let frame=0;const tick=()=>{const el=stage.current,b=flag.current;if(!el||!b)return;const box=el.getBoundingClientRect(),grips=Array.from(el.querySelectorAll<HTMLElement>(".klin-banner-grip"));if(grips.length===2&&elapsed<3){const a=grips[0].getBoundingClientRect(),z=grips[1].getBoundingClientRect();last.current={x:Math.min(a.left,z.left)-box.left,y:(a.top+z.top)/2-box.top,w:Math.max(34,Math.abs(a.left-z.left))}}const {x,y,w}=last.current;b.style.left=x+"px";b.style.top=(elapsed>=3?box.height-40:y)+"px";b.style.width=w+"px";frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame)},[elapsed,paused]);
- return <div ref={stage} style={{height:132,position:"relative",overflow:"hidden",perspective:420}}><div style={{position:"absolute",left:elapsed===0?"24%":"50%",top:0,width:108,height:146,transition:paused?"none":"left .9s ease-in-out",transform:"translateX(-50%) scale(.66)",transformOrigin:"50% 20%"}}><ArtistRobot companion paused={paused} mood={elapsed>=2?"bannerdown":"banner"}/></div><div ref={flag} style={{position:"absolute",height:40,transition:"top .8s ease",zIndex:3,pointerEvents:"none"}}><div style={{height:4,borderRadius:2,background:"linear-gradient(#d6f6ff,#365b81)"}}/><div className="klin-cloth-ripple" style={{padding:"4px 2px",background:"linear-gradient(110deg,#124777,#54bad6,#164b88)",border:"1px solid #8fdef8",fontSize:10,textAlign:"center",overflowWrap:"anywhere",transformOrigin:"top",animation:paused?"none":"klinClothRipple 1.2s ease-in-out infinite"}}>{name}</div></div></div>
+export function BannerPerformance({name,elapsed,paused}:{name:string;elapsed:number;paused:boolean}){
+ const stage=useRef<HTMLDivElement>(null),flag=useRef<HTMLDivElement>(null),last=useRef({x:0,y:0,w:0});
+ useEffect(()=>{let frame=0;const tick=()=>{const el=stage.current,b=flag.current;if(!el||!b)return;const box=el.getBoundingClientRect(),grips=Array.from(el.querySelectorAll<HTMLElement>('[data-tool-anchor$="-grip"][data-ready="true"]'));if(grips.length===2&&elapsed<3){const a=grips[0].getBoundingClientRect(),z=grips[1].getBoundingClientRect();last.current={x:Math.min(a.left,z.left)-box.left,y:(a.top+z.top)/2-box.top,w:Math.abs(a.left-z.left)}}const {x,y,w}=last.current;b.style.visibility=w>0?"visible":"hidden";b.style.left=x+"px";b.style.top=(elapsed>=3?box.height-40:y)+"px";b.style.width=w+"px";frame=requestAnimationFrame(tick)};frame=requestAnimationFrame(tick);return()=>cancelAnimationFrame(frame)},[elapsed,paused]);
+ return <div ref={stage} style={{height:132,position:"relative",overflow:"hidden",perspective:420}}><div style={{position:"absolute",left:elapsed===0?"24%":"50%",top:0,width:108,height:146,transition:paused?"none":"left .9s ease-in-out",transform:"translateX(-50%) scale(.66)",transformOrigin:"50% 20%"}}><ArtistRobot companion paused={paused} mood={elapsed>=2?"bannerdown":"banner"} tools="banner"/></div><div ref={flag} style={{position:"absolute",height:40,transition:elapsed>=3&&!paused?"top .8s ease":"none",zIndex:3,pointerEvents:"none"}}><div style={{height:4,borderRadius:2,background:"linear-gradient(#d6f6ff,#365b81)"}}/><div className="klin-cloth-ripple" style={{maxHeight:48,overflow:"hidden",padding:"4px 2px",background:"linear-gradient(110deg,#124777,#54bad6,#164b88)",border:"1px solid #8fdef8",fontSize:10,textAlign:"center",overflowWrap:"anywhere",transformOrigin:"top",animation:paused?"none":"klinClothRipple 1.2s ease-in-out infinite"}}>{name}</div></div></div>
 }
 
 function PromotionCard({sponsor,card,elapsed=0,duration=15,paused=false}:{sponsor:CreationPromotion|null;card:CreationPromotion;elapsed?:number;duration?:number;paused?:boolean}){

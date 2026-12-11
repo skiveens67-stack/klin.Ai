@@ -1,11 +1,14 @@
 import {earlyAccessPolicy,earlyAccessDecision} from "./lib/klin-early-access.mjs";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import {isAnimationGalleryOwner} from "./lib/klin-animation-access";
 
 export async function middleware(request: NextRequest) {
   // These routes are stateless: health has no account data; developer API authenticates its own API key.
   const earlyAccess=process.env.VERCEL_ENV==="preview"&&process.env.KLIN_EARLY_ACCESS_ENABLED==="true";
   const path=request.nextUrl.pathname;
+  const animationGallery=path==="/testing/animations";
+  const galleryDenied=()=>new NextResponse("Not found.",{status:404,headers:{"Cache-Control":"private, no-store"}});
   const reject=(status:number)=>new NextResponse("Private test access is unavailable.",{status,headers:{"Cache-Control":"private, no-store"}});
   if(!earlyAccess&&(path==="/api/health"||path==="/api/v1/chat/completions"))return NextResponse.next();
   const policy=earlyAccess?earlyAccessPolicy(process.env):null;
@@ -23,7 +26,7 @@ export async function middleware(request: NextRequest) {
 
   // Allow the sign-in page and public health endpoints to render an actionable
   // configuration message when environment variables have not been provisioned.
-  if (!url || !anonKey) return earlyAccess?reject(503):response;
+  if (!url || !anonKey) return animationGallery?galleryDenied():earlyAccess?reject(503):response;
 
   const supabase = createServerClient(url, anonKey, {
     cookies: {
@@ -42,6 +45,7 @@ export async function middleware(request: NextRequest) {
 
   // Refresh and validate the auth token before downstream server components run.
   const {data:{user},error}=await supabase.auth.getUser();
+  if(animationGallery&&!isAnimationGalleryOwner(error?null:user))return galleryDenied();
   if(policy&&!authEntry){
     const decision=earlyAccessDecision(policy,error?null:user);
     if(decision!=="allowed"){
