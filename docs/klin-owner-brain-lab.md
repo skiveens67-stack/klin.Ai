@@ -24,6 +24,8 @@ The deployed normalization checkpoint passed **139/204 (68.1%)** under the same 
 
 A separate real-inference memory smoke test on the deployed checkpoint declined to guess a fictional greenhouse name with memory off and returned `Cedarlight` with one relevant synthetic record attached. It left an unrelated preference out of the response. The hosted relay returned exactly `31` in the separate number-only shelf probe. The isolated Supabase test verified row-level ownership. Hosted saved-memory activation still depends on an approved isolated schema.
 
+On December 11, 2026, the [disposable saved-memory acceptance run](../qa/README.md#independent-brain-saved-memory) passed with two verified synthetic accounts using GoTrue, PostgREST, PostgreSQL, Redis, the actual Next.js routes, and the checkpoint-verified Klin 4B worker. The API accepted an explicitly confirmed save, retained it after sign-out and sign-in, rejected a duplicate slot, and denied anonymous, cross-origin, and cross-account access. The second account could use the same slot for its own record. Four real model jobs verified opt-in retrieval, recall of `Cedarlight`, recall of only the revised `Tesselmere`, and zero records attached after deletion. The first account's replies never included the second account's `Starwillow` record. All 277 application tests, type checking, and lint of the added harness passed. Saved memory remains disabled on the hosted preview pending an active isolated Supabase environment and a hosted run. Medium remains below the intelligence evaluation gate.
+
 ## Larger checkpoints
 
 | Dense parameters | 4-bit weight-only lower bound (decimal GB) | BF16 weight-only lower bound (decimal GB) |
