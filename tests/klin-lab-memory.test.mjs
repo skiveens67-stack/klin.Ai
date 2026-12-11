@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {brainMemoryPreviewEnabled,savedMemoryQuestion,validLabMemories} from "../lib/klin-lab-memory.ts";
+import {brainMemoryPreviewEnabled,brainMemoryQaOnly,savedMemoryQuestion,validLabMemories} from "../lib/klin-lab-memory.ts";
 
 const note={id:"memory-4",text:"Fictional orchard\nThe orchard is called Linden."};
 
@@ -10,6 +10,13 @@ test("saved memory is explicitly scoped to the private preview",()=>{
  assert.equal(brainMemoryPreviewEnabled({...enabled,VERCEL_ENV:"production"}),false);
  assert.equal(brainMemoryPreviewEnabled({VERCEL_ENV:"preview"}),false);
  assert.equal(savedMemoryQuestion("Where am I?",[]),"Where am I?");
+});
+
+test("the restricted memory test deployment only activates for an opted-in preview",()=>{
+ const enabled={VERCEL_ENV:"preview",KLIN_BRAIN_MEMORY_QA_ONLY:"true"};
+ assert.equal(brainMemoryQaOnly(enabled),true);
+ assert.equal(brainMemoryQaOnly({...enabled,VERCEL_ENV:"production"}),false);
+ assert.equal(brainMemoryQaOnly({VERCEL_ENV:"preview"}),false);
 });
 
 test("reference data stays in its JSON field and cannot introduce template control tokens",()=>{

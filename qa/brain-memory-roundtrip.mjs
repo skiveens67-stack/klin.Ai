@@ -163,7 +163,10 @@ try {
     if (result.status !== 200) throw Error("Owner lab unavailable: " + result.status);
     return result.body.state === "online";
   }, "the verified model worker", 60000);
-  if (hosted) await expectResponse("/api/v1/chat/completions", owner, 404);
+  if (hosted) {
+    await expectResponse("/settings/memory", owner, 200);
+    await expectResponse("/api/v1/chat/completions", owner, 404);
+  }
 
   const slot = 17;
   const question = "Synthetic test greenhouse name";

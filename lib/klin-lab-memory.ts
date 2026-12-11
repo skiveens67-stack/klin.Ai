@@ -4,6 +4,10 @@ export function brainMemoryPreviewEnabled(env = process.env) {
   return env.VERCEL_ENV === "preview" && env.KLIN_BRAIN_MEMORY_PREVIEW_ENABLED === "true";
 }
 
+export function brainMemoryQaOnly(env = process.env) {
+  return env.VERCEL_ENV === "preview" && env.KLIN_BRAIN_MEMORY_QA_ONLY === "true";
+}
+
 export function validLabMemories(value: unknown): value is LabMemory[] {
   if (!Array.isArray(value) || value.length > 3) return false;
   const ids = new Set();
