@@ -1,4 +1,4 @@
-export const MOTION_FAMILIES=["idle","walk","run","wave","dance","glide","jump","sit","think","point","spin","pet"] as const;
+export const MOTION_FAMILIES=["idle","walk","run","wave","dance","glide","jump","sit","think","point","spin","pet","nod","shake","shrug","bow","clap","stretch","salute","crossarms","hips","lookaround"] as const;
 export const MOTION_COUNT=MOTION_FAMILIES.length*5*5*4;
 export function robotMotionClip(index:number){
  const i=Math.max(0,Math.min(MOTION_COUNT-1,Math.trunc(Number.isFinite(index)?index:0)));
