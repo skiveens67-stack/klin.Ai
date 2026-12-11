@@ -4,6 +4,7 @@ export const toolGroups=[
  {name:"Make something",href:"/builder",icon:Hammer,desc:"Make a website, app or game."},
  {name:"Make pictures and videos",href:"/creative-studio",icon:Palette,desc:"Bring your ideas to life."},
  {name:"My projects",href:"/projects",icon:FolderKanban,desc:"Keep working on your creations."},
+ {name:"Build your own Klin",href:"/personal-klin",icon:Bot,desc:"Design your own assistant and prepare timed tasks."},
  {name:"My files",href:"/files",icon:FileText,desc:"Find your uploaded files."},
  {name:"Saved pictures",href:"/art-library",icon:Palette,desc:"Browse saved artwork."},
  {name:"Test my project",href:"/testing",icon:FlaskConical,desc:"Check that your creation works."}]},

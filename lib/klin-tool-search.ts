@@ -13,6 +13,7 @@ const aliases:Record<string,string>={
  "/developer":"api developer keys code",
  "/chat-plugins":"plugins connections connect",
  "/family":"family parents kids",
+ "/personal-klin":"personal assistant custom ai build your own klin timed tasks challenge timer",
  "/projects":"projects drafts saved creations"
 };
 const normal=(value:string)=>value.toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
