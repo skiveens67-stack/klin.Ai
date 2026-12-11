@@ -2,7 +2,7 @@ name: Klin shared controls authenticated local E2E
 on:
   push:
     branches: [chatgpt/klin-simple-interface]
-    paths: ['qa/klin-shared-auth-e2e.mjs', 'qa/schema/klin-shared-control.sql', 'app/api/shared-controls/**', '.github/workflows/klin-shared-auth-e2e.yml']
+    paths: ['qa/klin-shared-auth-e2e.mjs', 'qa/schema/klin-shared-control.sql', 'app/api/shared-controls/**', 'app/api/creator-groups/**', 'app/api/chat-plugins/**', 'app/api/gives-back/**', 'qa/schema/klin-phase-integration.sql', 'qa/schema/klin-auth-fixtures.sql', '.github/workflows/klin-shared-auth-e2e.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,7 @@ jobs:
     env:
       KLIN_QA_LOCAL_ONLY: 'YES'
       KLIN_SHARED_CONTROL_ENABLED: 'true'
+      KLIN_PHASE_INTEGRATION_ENABLED: 'true'
       KLIN_EARLY_ACCESS_ENABLED: 'false'
       VERCEL_ENV: preview
       NEXT_TELEMETRY_DISABLED: '1'
@@ -58,7 +59,12 @@ jobs:
           PY
       - name: Apply disposable control schema
         run: |
+          psql "$KLIN_FIXTURE_DB_URL" -v ON_ERROR_STOP=1 -f qa/schema/klin-auth-fixtures.sql
+          psql "$KLIN_FIXTURE_DB_URL" -v ON_ERROR_STOP=1 -f qa/schema/klin-phase-integration.sql
           psql "$KLIN_FIXTURE_DB_URL" -v ON_ERROR_STOP=1 -f qa/schema/klin-shared-control.sql
+          key=$(openssl rand -hex 32)
+          echo "::add-mask::$key"
+          echo "KLIN_CHAT_PLUGIN_ENCRYPTION_KEY=$key" >> "$GITHUB_ENV"
           psql "$KLIN_FIXTURE_DB_URL" -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
       - run: npm run build
       - name: Exercise authenticated routes

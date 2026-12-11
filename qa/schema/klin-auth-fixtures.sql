@@ -1,0 +1,21 @@
+-- Disposable prerequisites only. Never run on a hosted project.
+create table public.conversations(id uuid primary key,user_id uuid not null references auth.users(id) on delete cascade);
+alter table public.conversations enable row level security;
+revoke all on public.conversations from public,anon,authenticated,service_role;
+grant select on public.conversations to authenticated;
+grant select,insert on public.conversations to service_role;
+create policy fixture_chat_owner on public.conversations for select to authenticated using((select auth.uid())=user_id);
+create table public.creator_projects(id uuid primary key,owner_user_id uuid not null references auth.users(id) on delete cascade,project_type text not null,title text not null,description text not null,status text not null,updated_at timestamptz not null default clock_timestamp());
+alter table public.creator_projects enable row level security;
+revoke all on public.creator_projects from public,anon,authenticated,service_role;
+grant select,insert,update on public.creator_projects to service_role;
+create table public.notification_preferences(user_id uuid references auth.users(id) on delete cascade,category text,in_app_enabled boolean not null default true,email_enabled boolean not null default false,primary key(user_id,category));
+create table public.notifications(id uuid primary key default gen_random_uuid(),user_id uuid not null references auth.users(id) on delete cascade,category text not null,title text not null,body text not null,action_url text);
+create table public.notification_deliveries(notification_id uuid references public.notifications(id) on delete cascade,user_id uuid references auth.users(id) on delete cascade,channel text,status text,primary key(notification_id,channel));
+alter table public.notification_preferences enable row level security;
+alter table public.notifications enable row level security;
+alter table public.notification_deliveries enable row level security;
+revoke all on public.notification_preferences,public.notifications,public.notification_deliveries from public,anon,authenticated,service_role;
+grant select on public.notification_preferences to service_role;
+grant select,insert on public.notifications to service_role;
+grant select,insert,update on public.notification_deliveries to service_role;

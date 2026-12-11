@@ -23,10 +23,10 @@ async function account(){
  const verified=await client.auth.getUser();assert.equal(verified.data.user?.id,created.data.user.id);
  return {id:created.data.user.id,client,cookie:()=>[...jar].map(([k,v])=>k+"="+encodeURIComponent(v)).join("; ")};
 }
-async function req(who,body,status,origin="http://localhost:3197"){
+async function req(who,body,status,origin="http://localhost:3197",path="/api/shared-controls"){
  const headers={Host:"localhost:3197",...(who?{Cookie:who.cookie()}:{}),...(body?{Origin:origin,"Content-Type":"application/json"}:{})};
- const r=await fetch(app+"/api/shared-controls",{method:body?"POST":"GET",headers,...(body?{body:JSON.stringify(body)}:{}),redirect:"manual",signal:AbortSignal.timeout(15000)});
- assert.equal(r.status,status,"Shared controls HTTP "+(body?.action??"GET"));
+ const r=await fetch(app+path,{method:body?"POST":"GET",headers,...(body?{body:JSON.stringify(body)}:{}),redirect:"manual",signal:AbortSignal.timeout(15000)});
+ assert.equal(r.status,status,path+" HTTP "+(body?.action??"GET"));
  assert.match(r.headers.get("cache-control")??"",/no-store/);
  return r.json();
 }
@@ -57,5 +57,56 @@ try{
  const paused=(await req(a,null,200)).tasks.find(t=>t.id===id);assert.equal(paused.state,"paused");assert.equal(paused.revision,4);
  await req(a,{action:"cancel",id,revision:4},200);await req(a,{action:"delete-assistant",id:draft.id,revision:2},200);
  assert.equal((await req(a,null,200)).assistants.length,0);pass("explicit extension stays paused; cancellation and deletion work");
+
+ // Exercise actual group membership and project route with synthetic records only.
+ const groupPath="/api/creator-groups",projectPath="/api/creator-groups/projects",pluginPath="/api/chat-plugins";
+ const groupPassword=randomBytes(18).toString("base64url");
+ const group=(await req(a,{action:"create",name:"Synthetic creators",category:"game",password:groupPassword},201,undefined,groupPath)).group;
+ assert.ok(group.id&&!JSON.stringify(group).includes(groupPassword));
+ assert.equal((await req(b,null,200,undefined,groupPath)).groups.length,0);
+ const projectId=randomUUID();
+ const p=await admin.from("creator_projects").insert({id:projectId,owner_user_id:a.id,title:"Original",description:"Synthetic game",project_type:"game",status:"draft"});
+ assert.ok(!p.error,"Fixture project insert failed");
+ await req(a,{action:"link",groupId:group.id,projectId},200,undefined,projectPath);
+ await req(b,{action:"join",groupId:group.id,password:"wrong-password"},403,undefined,groupPath);
+ const joined=await req(b,{action:"join",groupId:group.id,password:groupPassword},201,undefined,groupPath);
+ assert.equal(joined.notificationDelivered,true);
+ const notice=await admin.from("notifications").select("id").eq("user_id",a.id).eq("category","product");
+ assert.ok(!notice.error&&notice.data.length===1);
+ const groupProjects=projectPath+"?group="+group.id;
+ assert.equal((await req(b,null,200,undefined,groupProjects)).projects.length,0);
+ await req(b,{action:"review",groupId:group.id,userId:b.id,decision:"approve",role:"editor"},404,undefined,groupPath);
+ await req(a,{action:"review",groupId:group.id,userId:b.id,decision:"approve",role:"viewer"},200,undefined,groupPath);
+ const listed=(await req(b,null,200,undefined,groupProjects)).projects;
+ assert.equal(listed.length,1);assert.equal(listed[0].title,"Original");
+ const edit={action:"edit",groupId:group.id,projectId,title:"Edited",expectedUpdatedAt:listed[0].updated_at};
+ await req(b,edit,409,undefined,projectPath);
+ await req(a,{action:"manage",groupId:group.id,userId:b.id,role:"editor"},200,undefined,groupPath);
+ await req(b,edit,200,undefined,projectPath);
+ await req(b,edit,409,undefined,projectPath);
+ await req(a,{action:"manage",groupId:group.id,userId:b.id,role:"remove"},200,undefined,groupPath);
+ assert.equal((await req(b,null,200,undefined,groupProjects)).projects.length,0);
+ await req(a,{action:"unlink",groupId:group.id,projectId},200,undefined,projectPath);
+ pass("real Creator Group join, notice, role changes, project permissions and revocation");
+ // No external GitHub requests: verify encrypted storage and revocation with a synthetic token.
+ const chatId=randomUUID(),token="fixture_"+randomBytes(24).toString("hex");
+ const chat=await admin.from("conversations").insert({id:chatId,user_id:a.id});
+ assert.ok(!chat.error,"Fixture chat insert failed");
+ await req(b,null,404,undefined,pluginPath+"?chat="+chatId);
+ const connected=await req(a,{action:"connect",chatId,token},201,undefined,pluginPath);
+ assert.ok(connected.connection.id&&!JSON.stringify(connected).includes(token));
+ const stored=await admin.from("klin_chat_plugin_v2").select("envelope").eq("id",connected.connection.id).single();
+ assert.ok(!stored.error&&stored.data.envelope&&!JSON.stringify(stored.data.envelope).includes(token));
+ await req(b,{action:"revoke",chatId,id:connected.connection.id},404,undefined,pluginPath);
+ await req(a,{action:"revoke",chatId,id:connected.connection.id},200,undefined,pluginPath);
+ const revoked=await admin.from("klin_chat_plugin_v2").select("envelope,revoked_at").eq("id",connected.connection.id).single();
+ assert.equal(revoked.data.envelope,null);assert.ok(revoked.data.revoked_at);
+ pass("real chat-scoped plugin encryption, ownership and revocation without provider calls");
+ const voting=await req(a,null,200,undefined,"/api/gives-back/vote");
+ assert.equal(voting.eligible,false);
+ await req(a,{charityId:"synthetic"},403,undefined,"/api/gives-back/vote");
+ const results=await req(a,null,200,undefined,"/api/gives-back/results");
+ assert.equal(results.paymentEnabled,false);
+ pass("unverified identity cannot vote; results do not activate payments");
  console.log("Authenticated local end-to-end groups: "+report.length);
 }finally{let cleaned=0;for(const uid of accounts){const r=await admin.auth.admin.deleteUser(uid);if(!r.error)cleaned++}assert.equal(cleaned,accounts.length,"Synthetic account cleanup failed")}

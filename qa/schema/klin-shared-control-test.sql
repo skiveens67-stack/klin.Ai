@@ -48,7 +48,7 @@ do $$declare o uuid:='00000000-0000-4000-8000-000000000001';foreign_owner uuid:=
  if not exists(select 1 from public.klin_task_list_v3(o) where id=task and state='expired' and revision=8) then raise exception 'Read failed to expire task';end if;
  if not public.klin_task_approve_time_v3(o,task,8,a,120) then raise exception 'Initial approval failed';end if;
  if public.klin_task_approve_time_v3(o,task,8,b,120) then raise exception 'Concurrent approval accepted';end if;
- update public.klin_task_time_approvals_v3 set approved_at=clock_timestamp()-interval '6 minutes',expires_at=clock_timestamp()-interval '1 minute' where id=a;
+ update public.klin_task_time_approvals_v3 set approved_at=statement_timestamp()-interval '6 minutes',expires_at=statement_timestamp()-interval '1 minute' where id=a;
  if public.klin_task_apply_time_v3(o,task,a,8) then raise exception 'Expired approval used';end if;
  if not public.klin_task_approve_time_v3(o,task,8,b,120) then raise exception 'Expired approval blocked replacement';end if;
  select approved_at+interval '120 seconds' into approved_deadline from public.klin_task_time_approvals_v3 where id=b;
