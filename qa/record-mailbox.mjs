@@ -17,8 +17,17 @@ export async function recordMailbox(browser,{worker,cookie,body,answer,root},env
   const section=page.locator("section").filter({hasText:body});await section.waitFor({timeout:15000});result.visible=true;
   await section.getByRole("button",{name:"Acknowledge",exact:true}).click();
   const editor=section.getByRole("textbox",{name:"Reply"});await editor.waitFor({timeout:15000});result.acknowledged=true;
-  await editor.fill(answer);await section.getByRole("button",{name:"Send reply",exact:true}).click();
-  await section.getByText(answer,{exact:true}).waitFor({timeout:15000});result.replied=true;
+  await editor.fill(answer);
+  const saved=page.waitForResponse(response=>{
+   if(response.url()!==origin+"/api/qa/mailbox"||response.request().method()!=="POST")return false;
+   return response.request().postDataJSON()?.action==="reply";
+  },{timeout:15000});
+  const [savedReply]=await Promise.all([saved,section.getByRole("button",{name:"Send reply",exact:true}).click()]);
+  if(!savedReply.ok())throw Error("Synthetic mailbox reply was rejected");
+  // The textarea can match getByText before its POST finishes. Wait for the
+  // editor to close and the persisted reply to render in its paragraph.
+  await editor.waitFor({state:"hidden",timeout:15000});
+  await section.locator("p").and(section.getByText(answer,{exact:true})).waitFor({timeout:15000});result.replied=true;
   await page.screenshot({path:join(folder,"mailbox.png"),timeout:10000});result.screenshotComplete=(await stat(join(folder,"mailbox.png"))).size>0;
  }catch{result.reason="Synthetic mailbox browser interaction incomplete";}
  finally{if(context){try{const original=video?await video.path():null;await context.close();if(original){const p=join(folder,"mailbox.webm");await copyFile(original,p);result.recordingComplete=(await stat(p)).size>1024;}}catch{}}}

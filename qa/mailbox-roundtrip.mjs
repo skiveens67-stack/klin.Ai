@@ -114,8 +114,10 @@ if(summary.authenticated!==59||summary.acknowledged!==59||summary.replied!==59||
 if(capture){
  const ui=await admin.from("klin_qa_messages").select("worker_id,received_at,reply,replied_at").eq("batch_id",uiBatch);
  if(ui.error)throw Error("Unable to verify persisted browser replies");
+ const browserReadbackFailures=ui.data.filter(r=>!r.replied_at||r.reply!=="Browser ACK from "+r.worker_id).map(r=>r.worker_id);
  const report={expected:59,visible:browserResults.filter(r=>r.visible).length,acknowledged:ui.data.filter(r=>r.received_at).length,replied:ui.data.filter(r=>r.replied_at&&r.reply==="Browser ACK from "+r.worker_id).length,recordings:browserResults.filter(r=>r.recordingComplete).length,screenshots:browserResults.filter(r=>r.screenshotComplete).length,scope:"synthetic mailbox UI only",delivery:"ephemeral runner storage; no public artifacts",modelGenerated:false};
  console.log("QA_BROWSER_SUMMARY="+JSON.stringify(report));
+ if(browserReadbackFailures.length)console.log("QA_BROWSER_READBACK_FAILURES="+JSON.stringify(browserReadbackFailures));
  if(["visible","acknowledged","replied","recordings","screenshots"].some(k=>report[k]!==59))process.exitCode=1;
  const jobs=await admin.from("klin_qa_messages").select("worker_id,received_at,replied_at,reply").eq("batch_id",assignmentBatch);
  if(jobs.error)throw Error("Could not verify assigned reports");
