@@ -168,7 +168,7 @@ function makeDog(t:number,mode:string){
  return m;
 }
 // Same rounded, lit surface renderer as the dog; no CSS boxes for this robot.
-function makeRobot(t:number,mode:string,variant:number,mouth:number,boost:boolean,expression:number,mood:string,outfit:string,heading:number,design?:RobotDesign){
+function makeRobot(t:number,mode:string,variant:number,mouth:number,boost:boolean,expression:number,mood:string,outfit:string,heading:number,design?:RobotDesign,phoneHold=0,headTurn=0){
  const family=mode==="joy"?"jump":mode==="dogpet"?"pet":mode==="sleep"?"sit":mode;const clip=robotMotionClip(motionIndex(family,variant)),u=t*clip.pace,amp=clip.reach,ph=clip.phase;
  const gait=mode==="walk"||mode==="run",dance=mode==="dance",flying=mode==="glide"||boost,jump=mode==="jump"||mode==="joy",sit=mode==="sit"||mode==="sleep";
  const stride=gait?Math.sin(u*(mode==="run"?11:6.5)):0, groove=Math.sin(u*5+ph);
@@ -178,7 +178,11 @@ function makeRobot(t:number,mode:string,variant:number,mouth:number,boost:boolea
  const bodyWidth=design?.bodyWidth??1,headWidth=design?.headWidth??1,headHeight=design?.headHeight??1;
  const P=(x:number,y:number,z=0):Vec=>[x,y+lift,z];
  const face=faceExpression(expression);const tilt=(mode==="think"?-.10:mode==="shake"?Math.sin(u*6)*.17:mode==="lookaround"?Math.sin(u*2)*.22:dance?groove*.09:Math.sin(u*.9+ph)*.045)*amp;const nod=mode==="nod"?Math.sin(u*5)*.18:mode==="bow"?.24+Math.sin(u*2)*.15:0;
- const H=(x:number,y:number,z=0):Vec=>{const width=x*headWidth,height=(y-35)*headHeight;return P(width*Math.cos(tilt)-height*Math.sin(tilt),35+width*Math.sin(tilt)+height*Math.cos(tilt)-z*Math.sin(nod),z*Math.cos(nod)+height*Math.sin(nod))};
+ const H=(x:number,y:number,z=0):Vec=>{
+  const width=x*headWidth,height=(y-35)*headHeight;
+  const across=width*Math.cos(tilt)-height*Math.sin(tilt),depth=z*Math.cos(nod)+height*Math.sin(nod);
+  return P(across*Math.cos(headTurn)-depth*Math.sin(headTurn),35+width*Math.sin(tilt)+height*Math.cos(tilt)-z*Math.sin(nod),across*Math.sin(headTurn)+depth*Math.cos(headTurn));
+ };
  m.ellipsoid(P(0,4),[14*bodyWidth,12,10],blue,undefined,undefined,24,.65);
  m.ellipsoid(P(0,12,1),[15*bodyWidth,14,11],steel,undefined,undefined,24,.64);
  const clothing:Record<string,[string,string]>={casual:["#397f9d","#c4e2ee"],college:["#344f85","#f2cf83"],work:["#475566","#ced9e3"],sports:["#277d73","#f3d16b"],pajamas:["#8c7baf","#dfd6f5"],formal:["#293348","#f1f1f2"],jacket:["#98614e","#f0c69c"]};const garment=clothing[outfit];if(garment){m.ellipsoid(P(0,11,1),[15.7,14.3,11.5],garment[0],undefined,undefined,24,.78);m.ellipsoid(P(0,23,2),[8.4,2.4,7.1],garment[1],undefined,undefined,18,.8);m.ellipsoid(P(0,-1,1),[14.4,2,10.7],garment[1],undefined,undefined,20,.8);if(outfit==="college"||outfit==="jacket")m.ellipsoid(P(0,23,-6),[10,5,6],garment[0],undefined,undefined,18,.8);if(outfit==="formal"||outfit==="work"){m.limb(P(-3,23,11),P(0,18,13),1.2,garment[1]);m.limb(P(3,23,11),P(0,18,13),1.2,garment[1]);}}
@@ -221,6 +225,17 @@ function makeRobot(t:number,mode:string,variant:number,mouth:number,boost:boolea
    hand=P(side*15,mode==="banner"?20:9,18);
    m.anchors[side===-1?"left-grip":"right-grip"]=add(hand,[0,1,3]);
   }
+  if(side===-1&&phoneHold>.01){
+   const wrist=P(-25,27+Math.sin(u*3)*.8,16);
+   elbow=add(elbow,mul(sub(P(-22,15,7),elbow),phoneHold));
+   hand=add(hand,mul(sub(wrist,hand),phoneHold));
+   if(phoneHold>.16){
+    const phone=add(hand,[-2,2.6,3.5]);
+    m.ellipsoid(phone,[3,5.1,1.2],"#23374b",undefined,undefined,18,.46);
+    m.ellipsoid(add(phone,[0,0,1.15]),[2.4,4.5,.22],"#3e6381",undefined,undefined,16,.48);
+    m.ellipsoid(add(phone,[1.2,3.1,1.4]),[.76,.76,.35],"#a4d9e9");
+   }
+  }
   if(garment){m.ellipsoid(shoulder,[6.8,6.4,6.5],garment[0],undefined,undefined,16,.8);m.limb(shoulder,elbow,5.6,garment[0]);}
   m.ellipsoid(shoulder,[6.3,6,6],edge,undefined,undefined,16,.72);m.limb(shoulder,elbow,5.1,steel);m.ellipsoid(elbow,[4.5,4.5,4.5],joint);m.limb(elbow,hand,4.6,blue);m.ellipsoid(hand,[5.1,5.3,4.3],steel,undefined,undefined,18,.72);
   for(let i=0;i<4;i++)m.ellipsoid(add(hand,[(i-1.5)*1.8,-3.7,1.9]),[.95,2.1,1.15],edge,undefined,undefined,8);
@@ -249,7 +264,7 @@ export default function CompanionMesh({kind,appearance,wardrobe=EMPTY_WARDROBE,m
   g.imageSmoothingQuality="high";
   const reduce=window.matchMedia("(prefers-reduced-motion: reduce)");
   const anchors=Array.from(canvas.parentElement?.querySelectorAll<HTMLElement>("[data-tool-anchor]")??[]);
-  let active=true,visible=true,frame=0,last=0,robotTime=0;
+  let active=true,visible=true,frame=0,last=0,robotTime=0,phoneHold=0,headTurn=0;
   const origin=performance.now();
   let robotPrevious=origin;
   const draw=(time:number)=>{
@@ -259,14 +274,18 @@ export default function CompanionMesh({kind,appearance,wardrobe=EMPTY_WARDROBE,m
     const parent=canvas.closest<HTMLElement>("[data-action]");
     const mode=dog?(parent?.dataset.dogMotion||motionRef.current):(parent?.dataset.action||motionRef.current);
     const scene=robot?canvas.closest<HTMLElement>(".klin-robot-scene"):null;
-    const rt=reduce.matches?0:scene?.dataset.paused==="true"?robotTime:robotTime+Math.min(.12,Math.max(0,(time-robotPrevious)/1000));
+    const dt=Math.min(.12,Math.max(0,(time-robotPrevious)/1000));
+    const rt=reduce.matches?0:scene?.dataset.paused==="true"?robotTime:robotTime+dt;
     robotTime=rt;
     robotPrevious=time;
     const call=canvas.closest<HTMLElement>(".klin-call-robot");
     const mouth=Number(call?.style.getPropertyValue("--klin-mouth")||0);
     const heading=Number(scene?.dataset.heading)||0;
     const t=reduce.matches?0:(time-origin)/1000;
-    const mesh=robot?makeRobot(rt,scene?.dataset.mode||motionRef.current,Number(scene?.dataset.variant||0),Number.isFinite(mouth)?mouth:0,scene?.dataset.boost==="true",Number(call?.dataset.expression||0),call?.dataset.emotion||scene?.dataset.expression||"neutral",call?.dataset.outfit||"",heading,design):dog?makeDog(rt,mode):appearance?makeHuman(t,appearance,wardrobe,humanMotion,action,service?progressRef.current:undefined,callMode?callRef.current:undefined):null;
+    const poseBlend=reduce.matches?1:1-Math.exp(-dt*8);
+    phoneHold+=((call?.dataset.phone==="true"?1:0)-phoneHold)*poseBlend;
+    headTurn+=((Number(call?.dataset.gaze)||0)-headTurn)*poseBlend;
+    const mesh=robot?makeRobot(rt,scene?.dataset.mode||motionRef.current,Number(scene?.dataset.variant||0),Number.isFinite(mouth)?mouth:0,scene?.dataset.boost==="true",Number(call?.dataset.expression||0),call?.dataset.emotion||scene?.dataset.expression||"neutral",call?.dataset.outfit||"",heading,design,phoneHold,headTurn):dog?makeDog(rt,mode):appearance?makeHuman(t,appearance,wardrobe,humanMotion,action,service?progressRef.current:undefined,callMode?callRef.current:undefined):null;
     const scale=robot?2.9:service?3.1:dog?3.8:callMode?3.8:2.45;
     const x=canvas.width/2,y=canvas.height*(robot ? .64 : callMode&&!dog ? .68 : .69);
     mesh?.draw(g,canvas.width,canvas.height,scale,x,y);
@@ -294,7 +313,7 @@ export default function CompanionMesh({kind,appearance,wardrobe=EMPTY_WARDROBE,m
   const reducedPoseObserver=new MutationObserver(()=>{if(reduce.matches)refresh()});
   if(scene)reducedPoseObserver.observe(scene,observerOptions);
   const call=robot?canvas.closest<HTMLElement>(".klin-call-robot"):null;
-  if(call)reducedPoseObserver.observe(call,{attributes:true,attributeFilter:["data-expression","data-emotion","data-outfit"]});
+  if(call)reducedPoseObserver.observe(call,{attributes:true,attributeFilter:["data-expression","data-emotion","data-outfit","data-phone","data-gaze"]});
   reduce.addEventListener("change",refresh);
   document.addEventListener("visibilitychange",refresh);
   return()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();reducedPoseObserver.disconnect();reduce.removeEventListener("change",refresh);document.removeEventListener("visibilitychange",refresh)};

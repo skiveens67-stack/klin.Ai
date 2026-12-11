@@ -94,7 +94,28 @@ try{
  assert.equal(await stage.locator("video").count(),0,"The user camera starts off");
  assert.equal(await stage.locator("[data-resident] small").count(),0,"NPCs have no visible floating names");
  await stage.screenshot({path:join(output,"05-face-call-home.png")});
+ const virtualRobot=stage.locator('[aria-label="Klinie robot"]');
+ assert.equal(await virtualRobot.getAttribute("data-phone"),"true");
+ const selfie=await robot.boundingBox();
+ await page.getByRole("button",{name:"Show surroundings",exact:true}).click();
+ await page.waitForFunction(({left})=>{
+  const figure=document.querySelector('.klin-face-stage [aria-label="Klinie robot"] canvas');
+  return figure&&Math.abs(figure.getBoundingClientRect().left-left)>18;
+ },{left:selfie.x});
+ await stage.screenshot({path:join(output,"08-handheld-surroundings.png")});
+ await page.getByRole("button",{name:"Selfie",exact:true}).click();
+ await page.getByRole("button",{name:"Set down virtual camera",exact:true}).click();
+ const placedOrigin=await stage.getAttribute("data-lens-position");
+ assert.equal(await virtualRobot.getAttribute("data-phone"),"false");
  await page.getByText("Explore Klin City & move around",{exact:true}).click();
+ await page.getByRole("button",{name:"Open front door",exact:true}).click();
+ await page.getByText(/Walking to destination/).waitFor();
+ await page.getByText("At Home",{exact:true}).waitFor();
+ assert.equal(await stage.getAttribute("data-lens-position"),placedOrigin,"The placed camera must not follow the actor");
+ assert.equal(await stage.locator("video").count(),0,"Virtual camera controls must not open the user camera");
+ await stage.screenshot({path:join(output,"09-stationary-camera.png")});
+ await page.getByRole("button",{name:"Pick up virtual camera",exact:true}).click();
+ await page.waitForFunction(()=>Math.abs(Number(document.querySelector(".klin-face-stage")?.dataset.lensPosition)-6)<.02);
  await page.getByRole("button",{name:"Go outside",exact:true}).click();
  const positions=[];
  for(let i=0;i<14;i++){
@@ -126,7 +147,7 @@ try{
 
  const guarded=await context.request.get(origin+"/testing/animations",{maxRedirects:0});
  assert.equal(guarded.status(),404,"An anonymous user cannot load the animation gallery");
- console.log(JSON.stringify({physicalDevice:false,viewport:[390,844],distinctSampledExpressions:hashes.size,renderedWalkCycle:true,fullDockSilhouette:true,bannerWristTracking:true,sharedPaintingMesh:true,virtualCityTravel:true,separateLocalWardrobesAndCityResume:true,cameraOffByDefault:true,anonymousGalleryBlocked:true,applicationErrors:errors.length}));
+ console.log(JSON.stringify({physicalDevice:false,viewport:[390,844],distinctSampledExpressions:hashes.size,renderedWalkCycle:true,fullDockSilhouette:true,bannerWristTracking:true,sharedPaintingMesh:true,virtualCityTravel:true,separateLocalWardrobesAndCityResume:true,handheldFraming:true,placedCameraStaysInWorldSpace:true,cameraOffByDefault:true,anonymousGalleryBlocked:true,applicationErrors:errors.length}));
 }finally{
  await browser.close();
 }

@@ -88,9 +88,9 @@ const ROBOT_CSS=`
 @media(prefers-reduced-motion:reduce){.klin-promo-motion,.klin-cloth-ripple{animation:none!important}.klin-shared-contact{transition:none}}
 `;
 
-export function ArtistRobot({paused=false,walking=false,companion=false,mood,variant=0,tools}:{paused?:boolean;walking?:boolean;companion?:boolean;mood?:KlinieMood;variant?:number;tools?:"brush"|"banner"}){
+export function ArtistRobot({paused=false,walking=false,companion=false,mood,variant=0,tools,heading}:{paused?:boolean;walking?:boolean;companion?:boolean;mood?:KlinieMood;variant?:number;tools?:"brush"|"banner";heading?:number}){
  const mode=mood||(walking?"walk":companion?"idle":"think");
- return <div className="klin-robot-scene" data-paused={paused} data-variant={variant} data-mode={mode} style={{position:"relative",width:108,height:146}}>
+ return <div className="klin-robot-scene" data-paused={paused} data-variant={variant} data-mode={mode} data-heading={heading} style={{position:"relative",width:108,height:146}}>
   <style>{ROBOT_CSS}</style>
   <span className="klin-shared-contact" aria-hidden="true"/>
   <div className="klin-mesh-robot"><CompanionMesh kind="robot" motion={mode} tools={tools}/></div>

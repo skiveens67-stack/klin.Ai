@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef} from "react";
 import {cityLot,CITY_LOTS,LOT_WIDTH,cityDaylight} from "@/lib/klin-city";
+import {cityProjection} from "@/lib/klin-face-camera";
 type V=[number,number,number];type Face={p:V[];c:string};
 export default function KlinCityWorld({position,door,pan,zoom,hour=12}:{position:number;door:number;pan:number;zoom:number;hour?:number}){
  const ref=useRef<HTMLCanvasElement>(null),state=useRef({position,door,pan,zoom,hour});state.current={position,door,pan,zoom,hour};
@@ -11,9 +12,7 @@ export default function KlinCityWorld({position,door,pan,zoom,hour=12}:{position
  const render=(now:number)=>{frame=requestAnimationFrame(render);if(document.hidden||!dirty&&now-last<66)return;last=now;dirty=false;
  const {position,door,pan,zoom,hour}=state.current,w=canvas.width,h=canvas.height,faces:Face[]=[];
  const day=cityDaylight(hour),night=day==="night",twilight=day==="sunrise"||day==="sunset"||day==="evening";const light=night?.46:twilight?.77:1;
- const angle=pan*.005,cs=Math.cos(angle),sn=Math.sin(angle),scale=Math.min(w/15,h/8)*zoom;
- const view=([x,y,z]:V):V=>[(x-position)*cs-(z-2)*sn,y,(z-2)*cs+(x-position)*sn+14];
- const proj=(v:V):[number,number]=>{const [x,y,z]=view(v),f=scale*14/Math.max(4,z);return [w*.49+x*f,h*.50+(3.35-y)*f]};
+ const {view,project:proj,scale}=cityProjection({position,pan,zoom},w,h);
  const poly=(p:V[],c:string)=>faces.push({p,c});
  const paint=(p:Face)=>{g.beginPath();p.p.forEach((v,i)=>{const [x,y]=proj(v);i?g.lineTo(x,y):g.moveTo(x,y)});g.closePath();g.fillStyle=light<1&&/^#[0-9a-f]{6}$/i.test(p.c)?shade(p.c,light):p.c;g.fill()};
  const shade=(c:string,k:number)=>{const n=parseInt(c.slice(1),16);return "#"+[n>>16,(n>>8)&255,n&255].map(v=>Math.min(255,Math.round(v*k)).toString(16).padStart(2,"0")).join("")};

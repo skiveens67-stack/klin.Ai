@@ -6,6 +6,7 @@ import {ArtistRobot,type KlinieMood} from "./ChatCreation";
 import {playKlinSound} from "@/lib/klin-companion-audio";
 import FaceBuildStudio from "./FaceBuildStudio";
 import KlinCityWorld from "./KlinCityWorld";
+import {cityProjection,easeFaceLens,faceLensTarget,type FaceLens,type FaceLensMode} from "@/lib/klin-face-camera";
 import {CITY_LOTS,CITY_DESTINATIONS,LOT_WIDTH,cityLot,advanceCity,doorAmount,cityName,KLIN_OUTFITS,dailyOutfit,cityRoutine,cityDaylight,CITY_PEOPLE,CITY_ROBOT_DESIGNS,residentTarget,faceWorldStorageKey,parseFaceWorldSnapshot,type KlinOutfit,type CityDestination} from "@/lib/klin-city";
 import {MOTION_COUNT,MOTION_FAMILIES,robotMotionClip} from "@/lib/klin-motion-library";
 import {FACE_VARIANTS,callFacePose,HANDS,HIDING_PLACES,randomChoice,rockPaperScissors,cameraPan,cameraZoom,type Hand,type FaceCommand} from "@/lib/klin-face-call";
@@ -13,6 +14,9 @@ type Phase="connecting"|"listening"|"thinking"|"speaking"|"muted"|"paused";
 const destinations=Object.keys(CITY_DESTINATIONS) as CityDestination[];
 export default function KlinFaceStage({accountId,phase,command,onShare,mouthLevel=0,cityRequest,callEmotion="neutral"}:{accountId?:string;phase:Phase;mouthLevel?:number;cityRequest?:{name:CityDestination;id:number}|null;callEmotion?:string;command:{name:FaceCommand;id:number}|null;onShare:(file:File)=>Promise<void>}){
  const video=useRef<HTMLVideoElement>(null),stream=useRef<MediaStream|null>(null),epoch=useRef(0),alive=useRef(true);
+ const stage=useRef<HTMLDivElement>(null),[stageSize,setStageSize]=useState({width:360,height:360});
+ const lensRef=useRef<FaceLens>({position:0,pan:0,zoom:1}),[lens,setLens]=useState(lensRef.current);
+ const [lensMode,setLensMode]=useState<FaceLensMode>("selfie"),stationaryLens=useRef(lensRef.current),facingDirection=useRef(1);
  const [camera,setCamera]=useState(false),[pending,setPending]=useState(false),[facing,setFacing]=useState<"user"|"environment">("user"),[cameraError,setCameraError]=useState(""),[sharing,setSharing]=useState(false);
  const [position,setPosition]=useState(0),[target,setTarget]=useState(0),[lot,setLot]=useState(1),[emotion,setEmotion]=useState("neutral");const positionRef=useRef(0);const traveling=Math.abs(target-position)>.02;const [pan,setPan]=useState(0),[zoom,setZoom]=useState(1),[running,setRunning]=useState(false),[expressionOverride,setExpressionOverride]=useState<number|null>(null),[game,setGame]=useState<"hands"|"hide"|null>(null),[gameResult,setGameResult]=useState(""),[score,setScore]=useState({you:0,klin:0}),[hidden,setHidden]=useState<typeof HIDING_PLACES[number]|null>(null);
  const [outfit,setOutfit]=useState<KlinOutfit>("casual"),[autoOutfit,setAutoOutfit]=useState(true),[localHour,setLocalHour]=useState(12),[weekday,setWeekday]=useState(1),[routineEnabled,setRoutineEnabled]=useState(true),[dressing,setDressing]=useState(false),[greeting,setGreeting]=useState("");const [residents,setResidents]=useState<number[]>(()=>CITY_PEOPLE.map(p=>p.home));const residentsRef=useRef<number[]>(CITY_PEOPLE.map(p=>p.home));const previousOutfit=useRef<KlinOutfit>("casual");const schedule=cityRoutine(localHour,weekday);
@@ -20,13 +24,48 @@ export default function KlinFaceStage({accountId,phase,command,onShare,mouthLeve
  const [worldReady,setWorldReady]=useState(false);
  const currentWorld=useRef({target,outfit,autoOutfit,routineEnabled});
  currentWorld.current={target,outfit,autoOutfit,routineEnabled};
+ useEffect(()=>{
+  const element=stage.current;
+  if(!element)return;
+  const resize=new ResizeObserver(([entry])=>{const {width,height}=entry.contentRect;if(width>0&&height>0)setStageSize({width,height})});
+  resize.observe(element);
+  return()=>resize.disconnect();
+ },[]);
+ useEffect(()=>{
+  if(traveling)facingDirection.current=Math.sign(target-position);
+  const goal=faceLensTarget(lensMode,position,facingDirection.current,stationaryLens.current,pan,zoom);
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches){lensRef.current=goal;setLens(goal);return}
+  let frame=0,last=performance.now();
+  const follow=(now:number)=>{
+   if(now-last<30){frame=requestAnimationFrame(follow);return}
+   const current=easeFaceLens(lensRef.current,goal,(now-last)/1000);
+   last=now;
+   lensRef.current=current;
+   setLens(current);
+   if(current.position!==goal.position||current.pan!==goal.pan||current.zoom!==goal.zoom)frame=requestAnimationFrame(follow);
+  };
+  frame=requestAnimationFrame(follow);
+  return()=>cancelAnimationFrame(frame);
+ },[lensMode,position,target,traveling,pan,zoom]);
+ const projection=cityProjection(lens,stageSize.width,stageSize.height);
+ const [stageX]=projection.project([position,0,2]);
+ const actorX=stageX/stageSize.width*100;
+ function chooseLens(mode:FaceLensMode){
+  if(mode==="stationary")stationaryLens.current=lensRef.current;
+  setLensMode(mode);
+ }
  useEffect(()=>{const sync=()=>{const now=new Date();setLocalHour(now.getHours());setWeekday(now.getDay())};sync();const timer=window.setInterval(sync,30000);return()=>window.clearInterval(timer)},[]);
  useEffect(()=>{if(!autoOutfit)return;const dest=destinations.find(d=>CITY_DESTINATIONS[d]===target)||"other";if(positionRef.current<=6||!traveling)setOutfit(dailyOutfit(localHour,dest))},[target,traveling,localHour,autoOutfit]);
  useEffect(()=>{
   if(storageKey){
    try{
     const saved=parseFaceWorldSnapshot(localStorage.getItem(storageKey));
-    if(saved){positionRef.current=saved.position;setPosition(saved.position);setTarget(saved.target);setOutfit(saved.outfit);setAutoOutfit(saved.autoOutfit);setRoutineEnabled(saved.routineEnabled)}
+    if(saved){
+     positionRef.current=saved.position;
+     lensRef.current={position:saved.position,pan:0,zoom:1};
+     setLens(lensRef.current);
+     setPosition(saved.position);setTarget(saved.target);setOutfit(saved.outfit);setAutoOutfit(saved.autoOutfit);setRoutineEnabled(saved.routineEnabled);
+    }
    }catch{/* Device storage can be disabled. */}
   }
   setWorldReady(true);
@@ -85,10 +124,15 @@ export default function KlinFaceStage({accountId,phase,command,onShare,mouthLeve
  function find(place:typeof HIDING_PLACES[number]){if(!hidden)return;const correct=place===hidden;setGameResult(correct?"You found Klin behind the "+place.toLowerCase()+"!":"Not there. Try another spot.");if(correct){setHidden(null);setEmotion("happy")}}
  const robotMood:KlinieMood=traveling?"walk":idle==="nod"?"nod":idle==="shake"?"shake":["shrug","bow","clap","stretch","salute","crossarms","hips","lookaround"].includes(idle)?idle as KlinieMood:running?"run":idle==="walk"?"walk":idle==="glide"?"glide":idle==="dance"?"dance":idle==="wave"?"wave":idle==="jump"?"joy":idle==="sit"?"sit":idle==="spin"?"spin":idle==="point"?"point":idle==="think"?"think":idle==="pet"?"dogpet":idle==="pickup"?"point":idle==="scratch"||idle==="charge"||phase==="thinking"?"think":phase==="speaking"?"idle":"idle";
  return <div className="klin-face-stage-wrap"><style>{`.klin-call-robot{position:relative;width:108px;height:176px;margin:0 auto;display:flex;align-items:flex-end;justify-content:center;perspective:650px}.klin-call-robot-model{position:relative;transform-style:preserve-3d;transition:transform .65s ease}.klin-call-robot-shadow,.klin-call-dog-shadow{position:absolute;pointer-events:none;bottom:0;left:50%;width:76px;height:15px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(ellipse,rgba(0,0,0,.42),rgba(0,0,0,.16) 45%,transparent 75%);transition:opacity .65s,scale .65s}.klin-call-dog-shadow{width:66px;height:12px}.klin-call-robot[data-flight="true"] .klin-call-robot-model{transform:translateY(-22px)}.klin-call-robot[data-flight="true"] .klin-call-robot-shadow{opacity:.56;scale:1.2}.klin-call-robot[data-speaking="true"] .klin-expression path:last-child{transform-box:fill-box;transform-origin:center;transform:scaleY(calc(1 + var(--klin-mouth,0)*2.4));stroke-width:calc(1.7px + var(--klin-mouth,0)*1.8px);transition:transform .075s linear,stroke-width .075s linear}.klin-face-3d[data-travel="walk"]{animation:klinCallTravel 4.5s ease-in-out both!important}.klin-face-3d[data-travel="run"]{animation:klinCallTravel 2.9s ease-in-out 2!important}@keyframes klinCallTravel{0%,100%{translate:0 0}28%{translate:-18% 0}72%{translate:18% 0}}@media(prefers-reduced-motion:reduce){.klin-face-3d[data-travel]{animation:none!important}.klin-call-robot[data-speaking="true"] .klin-expression path:last-child{transform:none;transition:none}}@media(prefers-reduced-motion:reduce){.klin-call-robot-model,.klin-call-robot-shadow{transition:none!important}.klin-call-robot[data-speaking="true"] .klin-expression path:last-child{animation:none!important}}`}</style>
- <div className="klin-face-stage" data-phase={phase} style={{isolation:"isolate",height:"clamp(300px,50vh,440px)",position:"relative",overflow:"hidden"}}><KlinCityWorld position={position} door={doorAmount(position,target)} pan={pan} zoom={zoom} hour={localHour}/>
- <div className="klin-face-world" style={{position:"absolute",inset:0,transform:"translateX("+pan*.6+"%) scale("+zoom+")",transformOrigin:"50% 72%",background:"transparent",zIndex:2}}>{!(game==="hide"&&hidden)&&<><div className={"klin-face-3d "+(running||idle==="walk"?"walking":idle==="charge"?"charging":"")} data-travel={running?"run":idle==="walk"?"walk":"idle"} style={{position:"absolute",left:"49%",bottom:"20%",width:108,height:176,transform:"translateX(-50%)",overflow:"visible"}}><div className="klin-call-robot" data-flight={robotMood==="glide"} data-speaking={phase==="speaking"} data-expression={expressionOverride??callFacePose(callEmotion!=="neutral"?callEmotion:emotion,phase==="thinking")} data-outfit={outfit} data-emotion={callEmotion!=="neutral"?callEmotion:emotion} style={{"--klin-mouth":Math.max(0,Math.min(1,mouthLevel))} as React.CSSProperties} aria-label="Klinie robot"><div className="klin-call-robot-shadow" aria-hidden="true"/><div className="klin-call-robot-model" style={{scale:"1.42",transformOrigin:"50% 100%",opacity:dressing?.35:1,transition:"opacity .3s, transform .65s"}}><ArtistRobot companion mood={robotMood} variant={clip%100}/></div></div>{dogVisible&&<div className={"klin-face-dog "+(idle==="pickup"?"held":idle==="pet"?"petted":"")} style={{position:"absolute",left:"97%",bottom:0,width:61,height:51,transform:"none",overflow:"visible"}}><div className="klin-call-dog-shadow" aria-hidden="true"/><CompanionMesh kind="dog" callMode motion={idle==="pickup"?"doghappy":idle==="pet"?"dogpet":traveling||running||idle==="walk"?"dogwalk":"idle"}/></div>}</div>{idle==="charge"&&<span className="klin-face-action-label">Recharging · character animation</span>}</>}</div>
- {!(game==="hide"&&hidden)&&CITY_PEOPLE.map((person,i)=>({person,x:residents[i]})).filter(({x})=>Math.abs(position-x)<7).sort((a,b)=>Math.abs(position-a.x)-Math.abs(position-b.x)||a.person.id.localeCompare(b.person.id)).slice(0,2).sort((a,b)=>a.x-b.x||a.person.id.localeCompare(b.person.id)).map(({person,x},i)=><div key={person.id} data-resident={person.id} role="img" aria-label={person.name+", "+person.role} style={{position:"absolute",left:i===0?"12%":"84%",transform:"translateX(-50%)",bottom:"43%",width:"clamp(30px,12%,54px)",height:"clamp(52px,23%,90px)",pointerEvents:"none",transition:"left .5s ease,bottom .5s ease",zIndex:1}}><div className="klin-call-robot" data-outfit={person.outfit} data-emotion="happy" style={{width:"100%",height:"100%",transform:"scale("+Math.min(1,person.scale)+")",transformOrigin:"50% 100%"}}><div className="klin-call-robot-shadow" aria-hidden="true"/><div className="klin-robot-scene" data-mode={Math.abs(x-residentTarget(person,localHour,weekday))>.1?"walk":"idle"} data-variant={i*12} style={{width:"100%",height:"100%"}}><CompanionMesh kind="robot" design={CITY_ROBOT_DESIGNS[person.id]}/></div></div></div>)}<span className="klin-face-room-label" style={{zIndex:4}}>Klin City · {cityName(position)} · {cityDaylight(localHour)}{traveling?" · walking":""}</span>
+ <div ref={stage} className="klin-face-stage" data-phase={phase} data-lens-mode={lensMode} data-lens-position={lens.position} style={{isolation:"isolate",height:"clamp(300px,50vh,440px)",position:"relative",overflow:"hidden"}}><KlinCityWorld position={lens.position} door={doorAmount(position,target)} pan={lens.pan} zoom={lens.zoom} hour={localHour}/>
+ <div className="klin-face-world" style={{position:"absolute",inset:0,background:"transparent",zIndex:2}}>{!(game==="hide"&&hidden)&&<><div className={"klin-face-3d "+(running||idle==="walk"?"walking":idle==="charge"?"charging":"")} data-travel={running?"run":idle==="walk"?"walk":"idle"} style={{position:"absolute",left:actorX+"%",bottom:"20%",width:108,height:176,transform:"translateX(-50%) scale("+lens.zoom+")",transformOrigin:"50% 100%",overflow:"visible"}}><div className="klin-call-robot" data-flight={robotMood==="glide"} data-speaking={phase==="speaking"} data-expression={expressionOverride??callFacePose(callEmotion!=="neutral"?callEmotion:emotion,phase==="thinking")} data-outfit={outfit} data-emotion={callEmotion!=="neutral"?callEmotion:emotion} style={{"--klin-mouth":Math.max(0,Math.min(1,mouthLevel))} as React.CSSProperties} data-phone={lensMode!=="stationary"&&!["pet","pickup","charge"].includes(idle)} data-gaze={traveling?facingDirection.current*(phase==="speaking"&&lensMode==="selfie"?.46:-.12):lensMode==="surroundings"?-facingDirection.current*.25:0} aria-label="Klinie robot"><div className="klin-call-robot-shadow" aria-hidden="true"/><div className="klin-call-robot-model" style={{scale:"1.42",transformOrigin:"50% 100%",opacity:dressing?.35:1,transition:"opacity .3s, transform .65s"}}><ArtistRobot companion mood={robotMood} variant={clip%100} heading={traveling?facingDirection.current*-.48:0}/></div></div>{dogVisible&&<div className={"klin-face-dog "+(idle==="pickup"?"held":idle==="pet"?"petted":"")} style={{position:"absolute",left:"97%",bottom:0,width:61,height:51,transform:"none",overflow:"visible"}}><div className="klin-call-dog-shadow" aria-hidden="true"/><CompanionMesh kind="dog" callMode motion={idle==="pickup"?"doghappy":idle==="pet"?"dogpet":traveling||running||idle==="walk"?"dogwalk":"idle"}/></div>}</div>{idle==="charge"&&<span className="klin-face-action-label">Recharging · character animation</span>}</>}</div>
+ {!(game==="hide"&&hidden)&&CITY_PEOPLE.map((person,i)=>({person,x:residents[i]})).filter(({x})=>Math.abs(position-x)<7&&Math.abs(lens.position-x)<10).sort((a,b)=>Math.abs(position-a.x)-Math.abs(position-b.x)||a.person.id.localeCompare(b.person.id)).slice(0,2).sort((a,b)=>a.x-b.x||a.person.id.localeCompare(b.person.id)).map(({person,x},i)=><div key={person.id} data-resident={person.id} role="img" aria-label={person.name+", "+person.role} style={{position:"absolute",left:i===0?"12%":"84%",transform:"translateX(-50%)",bottom:(100-projection.project([x,0,2.6])[1]/stageSize.height*100)+"%",width:"clamp(30px,12%,54px)",height:"clamp(52px,23%,90px)",pointerEvents:"none",transition:"left .5s ease,bottom .5s ease",zIndex:1}}><div className="klin-call-robot" data-outfit={person.outfit} data-emotion="happy" style={{width:"100%",height:"100%",transform:"scale("+Math.min(1,person.scale)+")",transformOrigin:"50% 100%"}}><div className="klin-call-robot-shadow" aria-hidden="true"/><div className="klin-robot-scene" data-mode={Math.abs(x-residentTarget(person,localHour,weekday))>.1?"walk":"idle"} data-variant={i*12} style={{width:"100%",height:"100%"}}><CompanionMesh kind="robot" design={CITY_ROBOT_DESIGNS[person.id]}/></div></div></div>)}<span className="klin-face-room-label" style={{zIndex:4}}>Klin City · {cityName(position)} · {cityDaylight(localHour)}{traveling?" · walking":""}</span>
  <div className="klin-face-self" style={{top:8,right:8,bottom:"auto",width:76,height:84,zIndex:4}}>{camera?<video ref={video} autoPlay playsInline muted aria-label="Your local camera preview" style={{transform:facing==="user"?"scaleX(-1)":undefined}}/>:<div><CameraOff size={19}/><small>Camera off</small></div>}<span>You · {camera?"local preview":"private"}</span></div>
+ </div>
+ <div className="klin-face-camera-actions" role="group" aria-label="Klinie's virtual camera">
+  <button type="button" aria-pressed={lensMode==="selfie"} onClick={()=>chooseLens("selfie")}>Selfie</button>
+  <button type="button" aria-pressed={lensMode==="surroundings"} onClick={()=>chooseLens("surroundings")}>Show surroundings</button>
+  <button type="button" aria-pressed={lensMode==="stationary"} onClick={()=>chooseLens(lensMode==="stationary"?"selfie":"stationary")}>{lensMode==="stationary"?"Pick up virtual camera":"Set down virtual camera"}</button>
  </div>
  <div className="klin-face-camera-actions"><button disabled={pending} onClick={()=>camera?stop():void enableCamera()}>{camera?<CameraOff/>:<Camera/>}{pending?"Opening…":camera?"Camera off":"Camera on"}</button>{camera&&<><button disabled={pending||sharing} onClick={()=>void enableCamera(facing==="user"?"environment":"user")} aria-label="Switch front and rear camera"><SwitchCamera/>Flip</button><button disabled={sharing||phase!=="listening"} onClick={()=>void share()}>{sharing?"Sharing…":"Show Klin"}</button></>}</div>
  {cameraError&&<p role="alert" className="klin-live-error">{cameraError}</p>}
