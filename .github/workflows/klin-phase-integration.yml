@@ -74,3 +74,12 @@ jobs:
           psql -v ON_ERROR_STOP=1 -c "create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls; create schema auth; create table auth.users(id uuid primary key); create table public.conversations(id uuid primary key); create table public.creator_projects(id uuid primary key, owner_user_id uuid not null, project_type text not null, title text not null, description text not null, status text not null, updated_at timestamptz not null default now()); grant select,update on public.creator_projects to service_role;"
           psql -v ON_ERROR_STOP=1 -f qa/schema/klin-phase-integration.sql
           psql -v ON_ERROR_STOP=1 -f qa/schema/klin-phase-integration-test.sql
+      - name: Verify memory isolation in a separate fixture database
+        run: |
+          set -euo pipefail
+          work=$(mktemp -d)
+          trap 'rm -f "$work/test.sql" "$work/memory-schema-under-test.sql"; rmdir "$work"' EXIT
+          sed '/^create role anon nologin;$/d; /^create role authenticated nologin;$/d' qa/schema/memory-isolation-test.sql > "$work/test.sql"
+          sed 's/^rollback;$/commit;/' docs/sql/klin_brain_memory_review.sql > "$work/memory-schema-under-test.sql"
+          psql -v ON_ERROR_STOP=1 -c 'create database klin_memory_fixture'
+          PGDATABASE=klin_memory_fixture psql -v ON_ERROR_STOP=1 -f "$work/test.sql"

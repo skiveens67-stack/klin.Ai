@@ -2,9 +2,9 @@
 import {NextResponse} from "next/server";
 import {createSupabaseServerClient} from "@/lib/supabase/server";
 import {hasTrustedOrigin,readLimitedJson} from "@/lib/request-security";
+import {brainMemoryPreviewEnabled as enabled} from "@/lib/klin-lab-memory";
 export const dynamic="force-dynamic";
 const reply=(data:unknown,status=200)=>NextResponse.json(data,{status,headers:{"Cache-Control":"private, no-store"}});
-const enabled=()=>process.env.VERCEL_ENV==="preview"&&process.env.KLIN_BRAIN_MEMORY_PREVIEW_ENABLED==="true";
 export async function GET(){
  if(!enabled())return reply({error:"Memory preview not enabled."},503);
  try{

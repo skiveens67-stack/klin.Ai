@@ -1,5 +1,6 @@
 // One ephemeral owner-only inference slot per deployment. No database tables or provider fallback.
 import {createCipheriv,createDecipheriv,createHash,randomBytes,randomUUID,timingSafeEqual} from "node:crypto";
+import {validLabMemories,type LabMemory} from "./klin-lab-memory.ts";
 export const expectedModel={name:"klin-qwen3-4b-norm",parameters:4022468096,
  checkpoint:"f8e6abcd047ac7d3cc3f70487b93f999c1d5dec9f90e6ed3001e0ab2b547828b"};
 export type Turn={role:"user"|"assistant";content:string};
@@ -74,15 +75,15 @@ async function command(...args:(string|number)[]){
  return data.result;
 }
 export const probeTurns:Turn[]=[{role:"user",content:"Four shelves hold seven books each. Three books are removed from the whole collection and six are added to the whole collection. How many books are there now? Reply with the number only."}];
-export async function submitJob(messages:Turn[]){
- if(!validTurns(messages))throw Error("Invalid messages");
+export async function submitJob(messages:Turn[],memories:LabMemory[]=[]){
+ if(!validTurns(messages)||!validLabMemories(memories))throw Error("Invalid messages");
  const id=randomUUID(),expires=Date.now()+175000;
  const result=await command("EVAL",`
  if redis.call('EXISTS',KEYS[1])==0 then return -1 end
  if not redis.call('SET',KEYS[2],ARGV[1],'NX','EX',180) then return 0 end
  redis.call('SET',KEYS[3],ARGV[2],'EX',175)
  redis.call('SET',KEYS[4],ARGV[3],'EX',185)
- return 1`,4,key("online"),key("active"),key("pending"),key(id),id,seal({id,messages,expires}),seal({state:"queued"}));
+ return 1`,4,key("online"),key("active"),key("pending"),key(id),id,seal({id,messages,memories,expires}),seal({state:"queued"}));
  return result===1?{state:"queued",id}:result===0?{state:"busy"}:{state:"offline"};
 }
 export async function takeJob(){

@@ -6,7 +6,7 @@ async function post(body:unknown){
  const r=await fetch(path,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(body),cache:"no-store"});
  return await r.json();
 }
-export default function BrainLab({portal,checkpoint}:{portal:string|null;checkpoint:string}){
+export default function BrainLab({portal,checkpoint,savedMemoryAvailable}:{portal:string|null;checkpoint:string;savedMemoryAvailable:boolean}){
  const peer=useRef<Window|null>(null),portJob=useRef(""),display=useRef(""),pending=useRef<Turn[]>([]);
  const handshake=useRef<ReturnType<typeof setInterval>|null>(null),watchdog=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [linked,setLinked]=useState(false);
@@ -62,6 +62,7 @@ export default function BrainLab({portal,checkpoint}:{portal:string|null;checkpo
  },[portal,checkpoint]);
  const [turns,setTurns]=useState<Turn[]>([]),[draft,setDraft]=useState(""),[partial,setPartial]=useState("");
  const [state,setState]=useState("Checking runtime"),[active,setActive]=useState(false);
+ const [useSavedMemory,setUseSavedMemory]=useState(false),[matchedMemories,setMatchedMemories]=useState<number|null>(null);
  const [speed,setSpeed]=useState(""),job=useRef(""),generation=useRef(0);
  const invalidatePending=useCallback(()=>{generation.current++;},[]);
  useEffect(()=>{
@@ -83,8 +84,8 @@ export default function BrainLab({portal,checkpoint}:{portal:string|null;checkpo
   const question:Turn={role:"user",content:prompt};
   let context=turns.slice(-12).map(t=>({...t,content:t.content.slice(0,3000)}));
   while(context.reduce((n,t)=>n+t.content.length,prompt.length)>9000)context=context.slice(2);
-  setActive(true);setSpeed("");setPartial("");setState("Submitting");
-  if(linked&&peer.current&&!peer.current.closed&&portal){
+  setActive(true);setSpeed("");setPartial("");setMatchedMemories(null);setState("Submitting");
+  if(!useSavedMemory&&linked&&peer.current&&!peer.current.closed&&portal){
    const id=crypto.randomUUID();portJob.current=id;pending.current=[...context,question];display.current="";
    peer.current.postMessage({kind:"klin-chat",id,messages:pending.current},portal);
    watchdog.current=setTimeout(()=>{
@@ -93,7 +94,7 @@ export default function BrainLab({portal,checkpoint}:{portal:string|null;checkpo
    return;
   }
   try{
-   const queued=await post({messages:[...context,question]});
+   const queued=await post({messages:[...context,question],useSavedMemory});
    if(!queued.id)throw Error(portal&&queued.state==="unavailable"?"Relay unavailable. Select Connect private compute.":queued.state||"Unavailable");
    if(serial!==generation.current){await post({cancel:queued.id});return;}
    job.current=queued.id;
@@ -106,6 +107,10 @@ export default function BrainLab({portal,checkpoint}:{portal:string|null;checkpo
     setState(v.state==="unavailable"&&portal?"Relay unavailable. Select Connect private compute.":v.state);setPartial(v.text||"");
     if(v.state==="ready"){
      setTurns(t=>[...t,question,{role:"assistant",content:v.text}]);setDraft("");setPartial("");
+     if(useSavedMemory){
+      setUseSavedMemory(false);
+      setMatchedMemories(typeof queued.matchedMemories==="number"?queued.matchedMemories:null);
+     }
      setSpeed("First model token "+(v.firstTokenMs/1000).toFixed(2)+" s · Model response "+(v.elapsedMs/1000).toFixed(2)+" s · Including queue "+((performance.now()-started)/1000).toFixed(2)+" s");return;
     }
     if(!["queued","working"].includes(v.state))throw Error(v.state);
@@ -126,9 +131,12 @@ export default function BrainLab({portal,checkpoint}:{portal:string|null;checkpo
  {partial&&<p style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{partial}</p>}
  <form onSubmit={e=>{e.preventDefault();void send();}}><label htmlFor="brain-question">Message Klin</label>
  <textarea id="brain-question" rows={4} maxLength={3000} value={draft} onChange={e=>setDraft(e.target.value)} readOnly={active} style={{width:"100%",font:"inherit"}}/>
+ {savedMemoryAvailable&&<p><label><input type="checkbox" checked={useSavedMemory} disabled={active} onChange={e=>setUseSavedMemory(e.target.checked)}/> Use my saved memory for this message</label>{" · "}
+ <a href="/settings/memory">Manage saved memory</a>{useSavedMemory&&<small style={{display:"block"}}>Uses the secure relay to send relevant records to the private model.</small>}</p>}
  <button disabled={active||!draft.trim()}>Send</button> <button type="button" disabled={!active} onClick={()=>void stop()}>Stop</button>{" "}
- <button type="button" disabled={active} onClick={()=>{setTurns([]);setDraft("");setPartial("");setSpeed("");}}>Clear conversation</button></form>
+ <button type="button" disabled={active} onClick={()=>{setTurns([]);setDraft("");setPartial("");setSpeed("");setMatchedMemories(null);setUseSavedMemory(false);}}>Clear conversation</button></form>
  <p role="status">{state} {speed}</p>
+ {matchedMemories!==null&&<p role="status">{matchedMemories?matchedMemories+" saved records matched this question.":"No saved records matched this question."}</p>}
  <button disabled={active} onClick={()=>setDraft("In this fictional test my boat is named Juniper. Reply only noted.")}>Try a memory test</button>{" "}
  <button disabled={active} onClick={()=>setDraft("Four shelves hold seven books each. Three books are removed from the whole collection and six are added. How many remain?")}>Try a reasoning test</button>
  </section>;
