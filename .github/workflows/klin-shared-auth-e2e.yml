@@ -1,0 +1,76 @@
+name: Klin shared controls authenticated local E2E
+on:
+  push:
+    branches: [chatgpt/klin-simple-interface]
+    paths: ['qa/klin-shared-auth-e2e.mjs', 'qa/schema/klin-shared-control.sql', 'app/api/shared-controls/**', '.github/workflows/klin-shared-auth-e2e.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: klin-shared-auth-e2e-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  local-auth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      KLIN_QA_LOCAL_ONLY: 'YES'
+      KLIN_SHARED_CONTROL_ENABLED: 'true'
+      KLIN_EARLY_ACCESS_ENABLED: 'false'
+      VERCEL_ENV: preview
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 22
+      - run: npm ci --no-audit --no-fund
+      - name: Start disposable local Supabase
+        run: |
+          mkdir -p "$RUNNER_TEMP/klin-isolated-supabase"
+          cd "$RUNNER_TEMP/klin-isolated-supabase"
+          npm exec --yes --package=supabase@2.122.1 -- supabase --version
+          npm exec --yes --package=supabase@2.122.1 -- supabase init --help
+          npm exec --yes --package=supabase@2.122.1 -- supabase init
+          npm exec --yes --package=supabase@2.122.1 -- supabase start --help
+          npm exec --yes --package=supabase@2.122.1 -- supabase start > "$RUNNER_TEMP/klin-local-start.log" 2>&1
+          npm exec --yes --package=supabase@2.122.1 -- supabase status -o env > "$RUNNER_TEMP/klin-local-keys"
+          python3 - <<'PY'
+          import os, shlex
+          values={}
+          for line in open(os.environ["RUNNER_TEMP"]+"/klin-local-keys"):
+              if "=" in line:
+                  k,v=line.strip().split("=",1)
+                  if k in ("API_URL","ANON_KEY","SERVICE_ROLE_KEY","DB_URL"):
+                      parsed=shlex.split(v)
+                      if len(parsed)==1: values[k]=parsed[0]
+          assert values["API_URL"]=="http://127.0.0.1:54321"
+          from urllib.parse import urlsplit
+          db=urlsplit(values["DB_URL"])
+          assert db.hostname=="127.0.0.1" and db.port==54322
+          with open(os.environ["GITHUB_ENV"],"a") as f:
+              for dest,src in [("NEXT_PUBLIC_SUPABASE_URL","API_URL"),("NEXT_PUBLIC_SUPABASE_ANON_KEY","ANON_KEY"),("SUPABASE_SERVICE_ROLE_KEY","SERVICE_ROLE_KEY"),("KLIN_FIXTURE_DB_URL","DB_URL")]:
+                  v=values[src];assert "\n" not in v and "\r" not in v
+                  if src!="API_URL": print("::add-mask::"+v)
+                  f.write(dest+"="+v+"\n")
+          PY
+      - name: Apply disposable control schema
+        run: |
+          psql "$KLIN_FIXTURE_DB_URL" -v ON_ERROR_STOP=1 -f qa/schema/klin-shared-control.sql
+          psql "$KLIN_FIXTURE_DB_URL" -v ON_ERROR_STOP=1 -c "notify pgrst, 'reload schema';"
+      - run: npm run build
+      - name: Exercise authenticated routes
+        run: |
+          node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3197 > "$RUNNER_TEMP/klin-local-app.log" 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          node qa/klin-shared-auth-e2e.mjs
+      - name: Stop disposable Supabase
+        if: always()
+        run: |
+          if [ -d "$RUNNER_TEMP/klin-isolated-supabase/supabase" ]; then
+            cd "$RUNNER_TEMP/klin-isolated-supabase"
+            npm exec --yes --package=supabase@2.122.1 -- supabase stop --no-backup > /dev/null 2>&1 || true
+          fi

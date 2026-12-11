@@ -39,7 +39,7 @@ export function transitionTask(t:TaskDeadline,authenticatedOwner:string,action:"
 export type DeadlineApproval={id:string;taskId:string;owner:string;revision:number;additionalMs:number;approvedAt:number;expiresAt:number};
 export function extendTaskDeadline(t:TaskDeadline,authenticatedOwner:string,approval:DeadlineApproval,now:number):TaskDeadline|null{
  if(!valid(t,now)||!approval||authenticatedOwner!==t.owner||approval.owner!==t.owner||approval.taskId!==t.taskId||approval.revision!==t.revision||!id(approval.id)||t.extensions.includes(approval.id)||t.extensions.length>=100||!time(approval.additionalMs)||approval.additionalMs<60000||!time(approval.approvedAt)||!time(approval.expiresAt)||approval.approvedAt<t.startedAt||approval.approvedAt>now||now>=approval.expiresAt||approval.expiresAt-approval.approvedAt>300000||t.state==="cancelled"||t.state==="completed")return null;
- const deadline=Math.max(now,t.deadline)+approval.additionalMs;
- if(!time(deadline)||deadline>t.startedAt+MAX_TASK_MS)return null;
- return {...t,deadline,state:t.state==="paused"?"paused":"running",revision:t.revision+1,extensions:[...t.extensions,approval.id]};
+ const deadline=Math.max(approval.approvedAt,t.deadline)+approval.additionalMs;
+ if(!time(deadline)||deadline<=now||deadline>t.startedAt+MAX_TASK_MS)return null;
+ return {...t,deadline,state:"paused",revision:t.revision+1,extensions:[...t.extensions,approval.id]};
 }

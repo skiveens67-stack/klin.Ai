@@ -6,7 +6,7 @@ const str=(v:unknown,n:number):v is string=>typeof v==="string"&&v.trim().length
 export function parsePersonalConfig(value:unknown):PersonalConfig{
  if(!value||typeof value!=="object"||Array.isArray(value))throw Error("Invalid assistant settings");
  const x=value as Record<string,unknown>;
- if(Object.keys(x).some(k=>!["name","purpose","rules","appearance","voice","memoryEnabled"].includes(k))||!str(x.name,60)||!str(x.purpose,500)||typeof x.rules!=="string"||x.rules.length>3000||typeof x.memoryEnabled!=="boolean"||!["blue","silver","purple","green"].includes(String(x.appearance))||!PERSONAL_VOICE_IDS.some(v=>v===x.voice))throw Error("Invalid assistant settings");
+ if(Object.keys(x).some(k=>!["name","purpose","rules","appearance","voice","memoryEnabled"].includes(k))||!str(x.name,60)||!str(x.purpose,500)||typeof x.rules!=="string"||x.rules.length>3000||/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/.test(x.rules)||typeof x.memoryEnabled!=="boolean"||typeof x.appearance!=="string"||!["blue","silver","purple","green"].includes(x.appearance)||!PERSONAL_VOICE_IDS.some(v=>v===x.voice))throw Error("Invalid assistant settings");
  return {name:x.name.trim(),purpose:x.purpose.trim(),rules:x.rules.trim(),appearance:x.appearance as PersonalConfig["appearance"],voice:x.voice as PersonalConfig["voice"],memoryEnabled:x.memoryEnabled};
 }
 export function personalScope(input:{owner:string;assistant:string;authenticatedOwner:string;requestedAssistant:string;external:boolean;memoryEnabled:boolean;action:"chat"|"memory:read"|"memory:clear"|"configure"|"external:embed"|"external:write"|"spend"}){
