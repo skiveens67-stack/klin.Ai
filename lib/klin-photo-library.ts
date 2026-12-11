@@ -1,6 +1,8 @@
 import approvedStock from "../data/klin-stock/approved.json" with {type:"json"};
+import reviewedRemote from "../data/klin-stock/reviewed-remote.json" with {type:"json"};
+import {validateStockCatalog,type StockPhoto} from "./klin-stock-catalog.ts";
 // Curated photographs with documented licenses. No arbitrary search-result scraping.
-type Photo={id:string;title:string;description:string;author:string;license:string;licenseUrl:string;source:string;url:string;localPath?:string;topic?:string;origin?:"ai-generated";provenance?:string;reviewed?:boolean;photorealistic?:boolean};
+type Photo=Omit<StockPhoto,"origin"|"reviewed"|"photorealistic"|"topic"|"provenance"|"sourceSha1">&Partial<Pick<StockPhoto,"origin"|"reviewed"|"photorealistic"|"topic"|"provenance"|"sourceSha1">>;
 const commons="https://commons.wikimedia.org/wiki/File:";
 const upload="https://upload.wikimedia.org/wikipedia/commons/";
 const seedPhotos:Photo[]=[
@@ -11,12 +13,12 @@ const seedPhotos:Photo[]=[
  {id:"photo-space",title:"Apollo 15 launch",description:"NASA photograph of the Apollo 15 Saturn V launch",author:"NASA",license:"US public domain",licenseUrl:"https://commons.wikimedia.org/wiki/Template:PD-USGov-NASA",source:commons+"Launch_of_Apollo_15_Saturn_V.jpg",url:upload+"b/b7/Launch_of_Apollo_15_Saturn_V.jpg"},
  {id:"photo-flower",title:"Flower garden",description:"A real garden filled with colorful flowers",author:"Mikelesofal",license:"CC0 1.0",licenseUrl:"https://creativecommons.org/publicdomain/zero/1.0/",source:commons+"Flower_garden_in_Wadi_al-Hayaa.jpg",url:upload+"a/aa/Flower_garden_in_Wadi_al-Hayaa.jpg"}
 ];
-const imported:Photo[]=(approvedStock as unknown as Photo[]).filter(p=>/^stock-[a-f0-9]{40}$/.test(p.id)&&p.localPath===p.id+".jpg"&&p.origin==="ai-generated"&&p.reviewed===true&&p.photorealistic===true&&typeof p.provenance==="string"&&p.provenance.trim().length>10&&typeof p.topic==="string"&&p.source.startsWith("https://commons.wikimedia.org/wiki/File:")&&p.url.startsWith("https://upload.wikimedia.org/")&&["CC0 1.0","CC BY 4.0","CC BY 3.0","CC BY-SA 4.0","CC BY-SA 3.0"].includes(p.license)&&p.licenseUrl.startsWith("https://creativecommons.org/")&&!!p.author);
+const imported=validateStockCatalog([...approvedStock,...reviewedRemote]);
 // Camera photos are retained solely for historical messages, not new requests.
 export const photoLibrary=imported;
 export function photoById(id:string){return [...seedPhotos,...photoLibrary].find(p=>p.id===id)??null}
 export function photoMatch(prompt:string):string|null{
  const key=prompt.toLowerCase().trim().replace(/[.!?]+$/,"").replace(/\s+/g," ").replace(/^(?:a|an|the)\s+/,"").replace(/^(?:realistic|photorealistic|real)\s+/,"").replace(/^(?:photo|photograph) of (?:a |an |the )?/,"");
  // No camera-photo fallback. The curated manifest must be reviewed first.
- return imported.find(p=>p.topic===key)?.id??null;
+ return imported.find(p=>p.topic===key||p.aliases?.includes(key))?.id??null;
 }

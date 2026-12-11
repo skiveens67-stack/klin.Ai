@@ -34,7 +34,7 @@ for(const [topic] of topics){
     for(;;){const x=await reader.read();if(x.done)break;size+=x.value.length;if(size>12000000){await reader.cancel();throw Error("Oversize")}chunks.push(x.value)}
     const raw=Buffer.concat(chunks);const digest=createHash("sha1").update(raw).digest("hex");if(seen.has(digest))continue;const image=await sharp(raw,{failOn:"warning",limitInputPixels:25000000}).rotate().resize({width:1200,height:1200,fit:"inside",withoutEnlargement:true}).jpeg({quality:85}).toBuffer();
     const id="stock-"+digest,localPath=id+".jpg";
-    await writeFile(join(out,localPath),image);seen.add(i.sha1);seen.add(digest);rows.push({id,topic,title:plain(file.title?.replace(/^File:/,"").replace(/\.jpe?g$/i,"")),description:plain(m.ImageDescription?.value)||topic,author,license,licenseUrl,source:i.descriptionurl,url:i.url,localPath,origin:"ai-generated",provenance,reviewed:false,photorealistic:false});
+    await writeFile(join(out,localPath),image);seen.add(i.sha1);seen.add(digest);rows.push({id,topic,title:plain(file.title?.replace(/^File:/,"").replace(/\.jpe?g$/i,"")),description:plain(m.ImageDescription?.value)||topic,author,license,licenseUrl,source:i.descriptionurl,url:i.url,localPath,sourceSha1:digest,assetSha256:createHash("sha256").update(image).digest("hex"),origin:"ai-generated",provenance,reviewed:false,photorealistic:false});
     count++;
    }catch{errors.download++;/* Invalid or unavailable images never count. */}
    await pause(250);
