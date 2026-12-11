@@ -4,6 +4,14 @@
 
 Project: `Klin.Ai` (`jkujzqvxzkzgpdlntoek`)
 
+## Read-only update — 2026-12-11
+
+The connected project has 64 migration records, each with one stored SQL source string. SHA-256 comparison against 60 tracked SQL files and 84 SQL blobs reachable from the workspace's Git refs found 31 byte-for-byte matches. Two additional sources matched after removing only leading and trailing whitespace. The remaining 31 records could not be matched by either method. The branch has 43 files in `supabase/migrations`, and only three live records match a tracked filename's version and name exactly.
+
+Catalog checks found none of the eight pending tables: `business_conversations`, `business_conversation_members`, `business_messages`, `notification_preferences`, `notification_deliveries`, `content_moderation_queue`, `project_versions`, and `klin_brain_memories`. The connected project listed no preview database branches. The second connected project was inactive.
+
+The next reconciliation step is to review the 31 unmatched source bodies, identify any split or combined migrations, and replay the agreed sequence on an isolated database before reviewing a forward-only migration. The current audit read the catalog and stored-source digests only.
+
 ## Observed counts
 
 - Live Supabase migration history: 16 applied records.

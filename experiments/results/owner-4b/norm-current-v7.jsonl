@@ -1,0 +1,205 @@
+{"kind":"manifest","modelPath":"/dev/shm/klin-extended.gguf","checkpointSha256":"f8e6abcd047ac7d3cc3f70487b93f999c1d5dec9f90e6ed3001e0ab2b547828b","settings":{"model":"klin-qwen3-4b-norm","temperature":0,"seed":719,"max_tokens":64,"stream":true,"chat_template_kwargs":{"enable_thinking":false}},"modelInfo":{"vocab_type":2,"n_vocab":151936,"n_ctx":4096,"n_ctx_train":40960,"n_embd":2560,"n_params":4022468096,"size":2491323904,"ftype":"Q4_K - Medium"},"count":204,"suiteHash":"a835f0871350563b1972ea105ffce4e88be718769a2d758eadd23f3213f200d7","policyHash":"8357b8a31218e8962c7a2e14091877abcfbcc9caff2ba0c15bd89520230cf39a"}
+{"id":"mathematics-01","category":"mathematics","reply":"12","finish":"stop","passed":true,"firstTokenMs":2028,"elapsedMs":2275,"sessionStart":true}
+{"id":"mathematics-02","category":"mathematics","reply":"3/4","finish":"stop","passed":true,"firstTokenMs":1578,"elapsedMs":2021}
+{"id":"mathematics-03","category":"mathematics","reply":"165","finish":"stop","passed":true,"firstTokenMs":1582,"elapsedMs":1958}
+{"id":"mathematics-04","category":"mathematics","reply":"6","finish":"stop","passed":false,"firstTokenMs":1990,"elapsedMs":2111}
+{"id":"mathematics-05","category":"mathematics","reply":"126","finish":"stop","passed":false,"firstTokenMs":2012,"elapsedMs":2461}
+{"id":"mathematics-06","category":"mathematics","reply":"176 km/h","finish":"stop","passed":false,"firstTokenMs":2207,"elapsedMs":2841}
+{"id":"mathematics-07","category":"mathematics","reply":"32 - 9 = 23","finish":"stop","passed":false,"firstTokenMs":1660,"elapsedMs":2881}
+{"id":"mathematics-08","category":"mathematics","reply":"14","finish":"stop","passed":true,"firstTokenMs":1642,"elapsedMs":1882}
+{"id":"mathematics-09","category":"mathematics","reply":"20%","finish":"stop","passed":true,"firstTokenMs":2028,"elapsedMs":2417}
+{"id":"mathematics-10","category":"mathematics","reply":"42 / 3 = 14 red beads. 14 - 5 = 9 red beads remain. Answer: 9.","finish":"stop","passed":false,"firstTokenMs":2226,"elapsedMs":6365}
+{"id":"mathematics-11","category":"mathematics","reply":"x = 7","finish":"stop","passed":false,"firstTokenMs":1954,"elapsedMs":2524}
+{"id":"mathematics-12","category":"mathematics","reply":"24","finish":"stop","passed":true,"firstTokenMs":1579,"elapsedMs":1812}
+{"id":"mathematics-13","category":"mathematics","reply":"42","finish":"stop","passed":true,"firstTokenMs":1761,"elapsedMs":2006}
+{"id":"mathematics-14","category":"mathematics","reply":"7","finish":"stop","passed":false,"firstTokenMs":1798,"elapsedMs":1929}
+{"id":"mathematics-15","category":"mathematics","reply":"4.5","finish":"stop","passed":false,"firstTokenMs":2399,"elapsedMs":2785}
+{"id":"mathematics-16","category":"mathematics","reply":"125","finish":"stop","passed":true,"firstTokenMs":1955,"elapsedMs":2399}
+{"id":"mathematics-17","category":"mathematics","reply":"1/16","finish":"stop","passed":true,"firstTokenMs":1675,"elapsedMs":2178}
+{"id":"mathematics-18","category":"mathematics","reply":"17 - 5 = 12  \n12 × 2 = 24  \n24","finish":"stop","passed":false,"firstTokenMs":2105,"elapsedMs":5280}
+{"id":"mathematics-19","category":"mathematics","reply":"78","finish":"stop","passed":true,"firstTokenMs":1919,"elapsedMs":2207}
+{"id":"mathematics-20","category":"mathematics","reply":"21","finish":"stop","passed":false,"firstTokenMs":2109,"elapsedMs":2447}
+{"id":"aggregate-01","category":"aggregate","reply":"3 bins * 4 marbles = 12 marbles. After selling 2 marbles, there are 12 - 2 = 10 marbles left. After receiving 5 marbles, there are 10 + 5 = 15 marbles in stock. The answer is","finish":"length","passed":false,"firstTokenMs":3028,"elapsedMs":11328}
+{"id":"aggregate-02","category":"aggregate","reply":"The shop starts with 4 bins of 5 marbles each, which is 4 * 5 = 20 marbles. After selling 3 marbles, there are 20 - 3 = 17 marbles left. Then, receiving a delivery of 6 marbles adds 1","finish":"length","passed":false,"firstTokenMs":2845,"elapsedMs":11046}
+{"id":"aggregate-03","category":"aggregate","reply":"5 * 6 = 30 marbles initially\n30 - 4 = 26 marbles after selling\n26 + 7 = 33 marbles in stock\n33","finish":"stop","passed":false,"firstTokenMs":2783,"elapsedMs":8441}
+{"id":"aggregate-04","category":"aggregate","reply":"6 bins * 7 marbles = 42 marbles\n42 marbles - 5 marbles = 37 marbles\n37 marbles + 5 marbles = 42 marbles\n42 marbles","finish":"stop","passed":false,"firstTokenMs":2801,"elapsedMs":9589}
+{"id":"aggregate-05","category":"aggregate","reply":"7 bins * 4 marbles/bin = 28 marbles\n28 marbles - 6 marbles = 22 marbles\n22 marbles + 6 marbles = 28 marbles\n28 marbles","finish":"stop","passed":false,"firstTokenMs":3696,"elapsedMs":10488}
+{"id":"aggregate-06","category":"aggregate","reply":"(8 bins * 5 marbles) = 40 marbles initially\nAfter selling 7 marbles: 40 - 7 = 33 marbles\nAfter receiving 7 marbles: 33 + 7 = 40 marbles\nTotal marbles in stock: ","finish":"length","passed":false,"firstTokenMs":2850,"elapsedMs":11179}
+{"id":"aggregate-07","category":"aggregate","reply":"9 * 6 = 54 marbles initially. After selling 8 marbles, there are 54 - 8 = 46 marbles left. After receiving 5 marbles, there are 46 + 5 = 51 marbles in stock. The answer is 5","finish":"length","passed":false,"firstTokenMs":2960,"elapsedMs":11235}
+{"id":"aggregate-08","category":"aggregate","reply":"10 bins * 7 marbles = 70 marbles\n70 marbles - 9 marbles = 61 marbles\n61 marbles + 6 marbles = 67 marbles\n67 marbles","finish":"stop","passed":false,"firstTokenMs":2844,"elapsedMs":9438}
+{"id":"aggregate-09","category":"aggregate","reply":"The shop starts with 11 bins of 4 marbles each, which is 11 * 4 = 44 marbles. After selling 10 marbles, there are 44 - 10 = 34 marbles left. Then, receiving a delivery of 7 mar","finish":"length","passed":false,"firstTokenMs":2764,"elapsedMs":11493}
+{"id":"aggregate-10","category":"aggregate","reply":"12 bins * 5 marbles/bin = 60 marbles\n60 marbles - 11 marbles = 49 marbles\n49 marbles + 5 marbles = 54 marbles\n54 marbles","finish":"stop","passed":false,"firstTokenMs":2837,"elapsedMs":10077}
+{"id":"logic-01","category":"logic","reply":"Yes.","finish":"stop","passed":false,"firstTokenMs":2067,"elapsedMs":2317}
+{"id":"logic-02","category":"logic","reply":"No.","finish":"stop","passed":false,"firstTokenMs":1858,"elapsedMs":2166}
+{"id":"logic-03","category":"logic","reply":"No.","finish":"stop","passed":false,"firstTokenMs":2419,"elapsedMs":2749}
+{"id":"logic-04","category":"logic","reply":"Bea","finish":"stop","passed":true,"firstTokenMs":1907,"elapsedMs":2227}
+{"id":"logic-05","category":"logic","reply":"10","finish":"stop","passed":true,"firstTokenMs":2035,"elapsedMs":2487}
+{"id":"logic-06","category":"logic","reply":"green","finish":"stop","passed":true,"firstTokenMs":1926,"elapsedMs":2072}
+{"id":"logic-07","category":"logic","reply":"Cy","finish":"stop","passed":false,"firstTokenMs":2032,"elapsedMs":2164}
+{"id":"logic-08","category":"logic","reply":"47","finish":"stop","passed":true,"firstTokenMs":2490,"elapsedMs":2774}
+{"id":"logic-09","category":"logic","reply":"7","finish":"stop","passed":false,"firstTokenMs":2339,"elapsedMs":2514}
+{"id":"logic-10","category":"logic","reply":"Yes.","finish":"stop","passed":false,"firstTokenMs":1942,"elapsedMs":2173}
+{"id":"logic-11","category":"logic","reply":"Friday","finish":"stop","passed":false,"firstTokenMs":1308,"elapsedMs":1422}
+{"id":"logic-12","category":"logic","reply":"No.","finish":"stop","passed":false,"firstTokenMs":2185,"elapsedMs":2440}
+{"id":"logic-13","category":"logic","reply":"Yes.","finish":"stop","passed":false,"firstTokenMs":1793,"elapsedMs":2053}
+{"id":"logic-14","category":"logic","reply":"No.","finish":"stop","passed":false,"firstTokenMs":1996,"elapsedMs":2265}
+{"id":"logic-15","category":"logic","reply":"east","finish":"stop","passed":false,"firstTokenMs":1715,"elapsedMs":1838}
+{"id":"code-reading-01","category":"code-reading","reply":"1","finish":"stop","passed":false,"firstTokenMs":2075,"elapsedMs":2193}
+{"id":"code-reading-02","category":"code-reading","reply":"lip","finish":"stop","passed":false,"firstTokenMs":1372,"elapsedMs":1497}
+{"id":"code-reading-03","category":"code-reading","reply":"12","finish":"stop","passed":true,"firstTokenMs":1405,"elapsedMs":1651}
+{"id":"code-reading-04","category":"code-reading","reply":"9","finish":"stop","passed":false,"firstTokenMs":2206,"elapsedMs":2333}
+{"id":"code-reading-05","category":"code-reading","reply":"pq","finish":"stop","passed":false,"firstTokenMs":1304,"elapsedMs":1447}
+{"id":"code-reading-06","category":"code-reading","reply":"-2","finish":"stop","passed":true,"firstTokenMs":1325,"elapsedMs":1653}
+{"id":"code-reading-07","category":"code-reading","reply":"9","finish":"stop","passed":true,"firstTokenMs":2652,"elapsedMs":2778}
+{"id":"code-reading-08","category":"code-reading","reply":"oak","finish":"stop","passed":true,"firstTokenMs":1820,"elapsedMs":2110}
+{"id":"code-reading-09","category":"code-reading","reply":"2","finish":"stop","passed":true,"firstTokenMs":2353,"elapsedMs":2478}
+{"id":"code-reading-10","category":"code-reading","reply":"7","finish":"stop","passed":false,"firstTokenMs":1383,"elapsedMs":1501}
+{"id":"code-reading-11","category":"code-reading","reply":"19","finish":"stop","passed":true,"firstTokenMs":1894,"elapsedMs":2139}
+{"id":"code-reading-12","category":"code-reading","reply":"\"iw\"","finish":"stop","passed":false,"firstTokenMs":1460,"elapsedMs":1825}
+{"id":"code-reading-13","category":"code-reading","reply":"10","finish":"stop","passed":false,"firstTokenMs":2966,"elapsedMs":3319}
+{"id":"code-reading-14","category":"code-reading","reply":"4","finish":"stop","passed":true,"firstTokenMs":2066,"elapsedMs":2306}
+{"id":"code-reading-15","category":"code-reading","reply":"blue","finish":"stop","passed":true,"firstTokenMs":3806,"elapsedMs":3936}
+{"id":"code-reading-16","category":"code-reading","reply":"h1","finish":"stop","passed":true,"firstTokenMs":1951,"elapsedMs":2190}
+{"id":"code-reading-17","category":"code-reading","reply":"3","finish":"stop","passed":true,"firstTokenMs":2021,"elapsedMs":2139}
+{"id":"code-reading-18","category":"code-reading","reply":"3","finish":"stop","passed":true,"firstTokenMs":1959,"elapsedMs":2091}
+{"id":"code-reading-19","category":"code-reading","reply":"3","finish":"stop","passed":true,"firstTokenMs":2106,"elapsedMs":2236}
+{"id":"code-reading-20","category":"code-reading","reply":"apricot","finish":"stop","passed":true,"firstTokenMs":11889,"elapsedMs":12324}
+{"id":"debugging-01","category":"debugging","reply":"KeyError","finish":"stop","passed":true,"firstTokenMs":1794,"elapsedMs":2060}
+{"id":"debugging-02","category":"debugging","reply":"ArrayIndexOutOfBoundsException","finish":"stop","passed":true,"firstTokenMs":1563,"elapsedMs":1941}
+{"id":"debugging-03","category":"debugging","reply":"TypeError","finish":"stop","passed":true,"firstTokenMs":1589,"elapsedMs":1711}
+{"id":"debugging-04","category":"debugging","reply":"ValueError","finish":"stop","passed":true,"firstTokenMs":1563,"elapsedMs":1798}
+{"id":"debugging-05","category":"debugging","reply":".class.notice","finish":"stop","passed":false,"firstTokenMs":1868,"elapsedMs":2131}
+{"id":"debugging-06","category":"debugging","reply":"IS NULL","finish":"stop","passed":true,"firstTokenMs":1722,"elapsedMs":1996}
+{"id":"debugging-07","category":"debugging","reply":"alt","finish":"stop","passed":true,"firstTokenMs":1598,"elapsedMs":1729}
+{"id":"debugging-08","category":"debugging","reply":"unknown","finish":"stop","passed":true,"firstTokenMs":1825,"elapsedMs":1967}
+{"id":"debugging-09","category":"debugging","reply":"is","finish":"stop","passed":true,"firstTokenMs":1672,"elapsedMs":1814}
+{"id":"debugging-10","category":"debugging","reply":"await","finish":"stop","passed":true,"firstTokenMs":1929,"elapsedMs":2053}
+{"id":"debugging-11","category":"debugging","reply":"operator[]","finish":"stop","passed":false,"firstTokenMs":1736,"elapsedMs":1977}
+{"id":"debugging-12","category":"debugging","reply":"==","finish":"stop","passed":false,"firstTokenMs":1567,"elapsedMs":1684}
+{"id":"spelling-01","category":"spelling","reply":"receive","finish":"stop","passed":true,"firstTokenMs":1529,"elapsedMs":1662}
+{"id":"spelling-02","category":"spelling","reply":"definitely","finish":"stop","passed":true,"firstTokenMs":951,"elapsedMs":1212}
+{"id":"spelling-03","category":"spelling","reply":"separate","finish":"stop","passed":true,"firstTokenMs":1128,"elapsedMs":1396}
+{"id":"spelling-04","category":"spelling","reply":"occurred","finish":"stop","passed":true,"firstTokenMs":1125,"elapsedMs":1372}
+{"id":"spelling-05","category":"spelling","reply":"necessary","finish":"stop","passed":true,"firstTokenMs":1053,"elapsedMs":1197}
+{"id":"spelling-06","category":"spelling","reply":"address","finish":"stop","passed":true,"firstTokenMs":1088,"elapsedMs":1207}
+{"id":"spelling-07","category":"spelling","reply":"environment","finish":"stop","passed":true,"firstTokenMs":1030,"elapsedMs":1147}
+{"id":"spelling-08","category":"spelling","reply":"tomorrow","finish":"stop","passed":true,"firstTokenMs":1054,"elapsedMs":1292}
+{"id":"spelling-09","category":"spelling","reply":"successful","finish":"stop","passed":true,"firstTokenMs":955,"elapsedMs":1079}
+{"id":"spelling-10","category":"spelling","reply":"weird","finish":"stop","passed":true,"firstTokenMs":1024,"elapsedMs":1253}
+{"id":"spelling-11","category":"spelling","reply":"friend","finish":"stop","passed":true,"firstTokenMs":870,"elapsedMs":1004}
+{"id":"spelling-12","category":"spelling","reply":"calender","finish":"stop","passed":false,"firstTokenMs":891,"elapsedMs":1127}
+{"id":"multilingual-01","category":"multilingual","reply":"Monday","finish":"stop","passed":true,"firstTokenMs":1632,"elapsedMs":1748}
+{"id":"multilingual-02","category":"multilingual","reply":"Snow","finish":"stop","passed":true,"firstTokenMs":1372,"elapsedMs":1494}
+{"id":"multilingual-03","category":"multilingual","reply":"luz","finish":"stop","passed":false,"firstTokenMs":1642,"elapsedMs":1922}
+{"id":"multilingual-04","category":"multilingual","reply":"chevaux","finish":"stop","passed":true,"firstTokenMs":1711,"elapsedMs":2095}
+{"id":"multilingual-05","category":"multilingual","reply":"window","finish":"stop","passed":true,"firstTokenMs":1591,"elapsedMs":1712}
+{"id":"multilingual-06","category":"multilingual","reply":"rain","finish":"stop","passed":true,"firstTokenMs":1151,"elapsedMs":1299}
+{"id":"multilingual-07","category":"multilingual","reply":"Bücher","finish":"stop","passed":true,"firstTokenMs":1129,"elapsedMs":1489}
+{"id":"multilingual-08","category":"multilingual","reply":"key","finish":"stop","passed":true,"firstTokenMs":1459,"elapsedMs":1579}
+{"id":"multilingual-09","category":"multilingual","reply":"Red","finish":"stop","passed":true,"firstTokenMs":1572,"elapsedMs":1686}
+{"id":"multilingual-10","category":"multilingual","reply":"Mountain","finish":"stop","passed":true,"firstTokenMs":1327,"elapsedMs":1450}
+{"id":"multilingual-11","category":"multilingual","reply":"apple","finish":"stop","passed":true,"firstTokenMs":1256,"elapsedMs":1374}
+{"id":"multilingual-12","category":"multilingual","reply":"Yesterday","finish":"stop","passed":true,"firstTokenMs":1599,"elapsedMs":1804}
+{"id":"multilingual-13","category":"multilingual","reply":"la","finish":"stop","passed":true,"firstTokenMs":2052,"elapsedMs":2178}
+{"id":"multilingual-14","category":"multilingual","reply":"somos","finish":"stop","passed":true,"firstTokenMs":1556,"elapsedMs":1810}
+{"id":"multilingual-15","category":"multilingual","reply":"otto","finish":"stop","passed":true,"firstTokenMs":1432,"elapsedMs":1558}
+{"id":"strict-format-01","category":"strict-format","reply":"birch","finish":"stop","passed":true,"firstTokenMs":1360,"elapsedMs":1642}
+{"id":"strict-format-02","category":"strict-format","reply":"LEPMAP","finish":"stop","passed":false,"firstTokenMs":1414,"elapsedMs":1805}
+{"id":"strict-format-03","category":"strict-format","reply":"plum","finish":"stop","passed":true,"firstTokenMs":1173,"elapsedMs":1471}
+{"id":"strict-format-04","category":"strict-format","reply":"et","finish":"stop","passed":true,"firstTokenMs":1115,"elapsedMs":1268}
+{"id":"strict-format-05","category":"strict-format","reply":"E","finish":"stop","passed":false,"firstTokenMs":1006,"elapsedMs":1126}
+{"id":"strict-format-06","category":"strict-format","reply":"AbC","finish":"stop","passed":true,"firstTokenMs":1340,"elapsedMs":1610}
+{"id":"strict-format-07","category":"strict-format","reply":"apple, fig, pear","finish":"stop","passed":false,"firstTokenMs":1668,"elapsedMs":2340}
+{"id":"strict-format-08","category":"strict-format","reply":"***","finish":"stop","passed":true,"firstTokenMs":1241,"elapsedMs":1364}
+{"id":"strict-format-09","category":"strict-format","reply":"0017","finish":"stop","passed":true,"firstTokenMs":1431,"elapsedMs":1924}
+{"id":"strict-format-10","category":"strict-format","reply":"moss_leaf","finish":"stop","passed":true,"firstTokenMs":1597,"elapsedMs":1991}
+{"id":"strict-format-11","category":"strict-format","reply":"new","finish":"stop","passed":true,"firstTokenMs":1228,"elapsedMs":1470}
+{"id":"strict-format-12","category":"strict-format","reply":"74","finish":"stop","passed":false,"firstTokenMs":1642,"elapsedMs":1905}
+{"id":"strict-format-13","category":"strict-format","reply":"R","finish":"stop","passed":false,"firstTokenMs":1488,"elapsedMs":1629}
+{"id":"strict-format-14","category":"strict-format","reply":"tide","finish":"stop","passed":false,"firstTokenMs":1563,"elapsedMs":1803}
+{"id":"strict-format-15","category":"strict-format","reply":"2014","finish":"stop","passed":true,"firstTokenMs":1580,"elapsedMs":2058}
+{"id":"strict-format-16","category":"strict-format","reply":"3.00","finish":"stop","passed":true,"firstTokenMs":1305,"elapsedMs":1819}
+{"id":"structured-output-01","category":"structured-output","reply":"{\n  \"color\": \"amber\"\n}","finish":"stop","passed":true,"firstTokenMs":1384,"elapsedMs":2476}
+{"id":"structured-output-02","category":"structured-output","reply":"[9, 2]","finish":"stop","passed":true,"firstTokenMs":1342,"elapsedMs":2386}
+{"id":"structured-output-03","category":"structured-output","reply":"{\n  \"open\": true\n}","finish":"stop","passed":true,"firstTokenMs":989,"elapsedMs":1986}
+{"id":"structured-output-04","category":"structured-output","reply":"[]","finish":"stop","passed":true,"firstTokenMs":1022,"elapsedMs":1143}
+{"id":"structured-output-05","category":"structured-output","reply":"[\"ash\"]","finish":"stop","passed":true,"firstTokenMs":970,"elapsedMs":1329}
+{"id":"structured-output-06","category":"structured-output","reply":"{}","finish":"stop","passed":false,"firstTokenMs":960,"elapsedMs":1103}
+{"id":"structured-output-07","category":"structured-output","reply":"[true, null]","finish":"stop","passed":true,"firstTokenMs":1273,"elapsedMs":1872}
+{"id":"structured-output-08","category":"structured-output","reply":"{}","finish":"stop","passed":false,"firstTokenMs":1282,"elapsedMs":1441}
+{"id":"memory-01","category":"memory","reply":"Elm","finish":"stop","passed":true,"firstTokenMs":3718,"elapsedMs":3979}
+{"id":"context-01","category":"context","reply":"Cedar","finish":"stop","passed":true,"firstTokenMs":3189,"elapsedMs":3449}
+{"id":"memory-02","category":"memory","reply":"Pearl","finish":"stop","passed":true,"firstTokenMs":3353,"elapsedMs":3644}
+{"id":"context-02","category":"context","reply":"Slate","finish":"stop","passed":true,"firstTokenMs":3311,"elapsedMs":3608}
+{"id":"memory-03","category":"memory","reply":"Lotus","finish":"stop","passed":true,"firstTokenMs":3503,"elapsedMs":3787}
+{"id":"context-03","category":"context","reply":"Lotus","finish":"stop","passed":false,"firstTokenMs":3294,"elapsedMs":3552}
+{"id":"memory-04","category":"memory","reply":"Heron","finish":"stop","passed":true,"firstTokenMs":3531,"elapsedMs":3819}
+{"id":"context-04","category":"context","reply":"Heron","finish":"stop","passed":false,"firstTokenMs":3513,"elapsedMs":3792}
+{"id":"memory-05","category":"memory","reply":"Trellis","finish":"stop","passed":true,"firstTokenMs":2925,"elapsedMs":3347}
+{"id":"context-05","category":"context","reply":"Bramble","finish":"stop","passed":true,"firstTokenMs":3888,"elapsedMs":4312}
+{"id":"memory-06","category":"memory","reply":"Grove","finish":"stop","passed":true,"firstTokenMs":3724,"elapsedMs":4015}
+{"id":"context-06","category":"context","reply":"Haven","finish":"stop","passed":true,"firstTokenMs":3787,"elapsedMs":4080}
+{"id":"memory-07","category":"memory","reply":"Juniper","finish":"stop","passed":true,"firstTokenMs":2097,"elapsedMs":2377}
+{"id":"context-07","category":"context","reply":"Saffron","finish":"stop","passed":true,"firstTokenMs":3590,"elapsedMs":4001}
+{"id":"memory-08","category":"memory","reply":"Onyx","finish":"stop","passed":true,"firstTokenMs":3709,"elapsedMs":4005}
+{"id":"context-08","category":"context","reply":"Topaz","finish":"stop","passed":true,"firstTokenMs":3467,"elapsedMs":3731}
+{"id":"memory-09","category":"memory","reply":"Delta","finish":"stop","passed":true,"firstTokenMs":3725,"elapsedMs":3856}
+{"id":"context-09","category":"context","reply":"Delta","finish":"stop","passed":false,"firstTokenMs":3403,"elapsedMs":3540}
+{"id":"memory-10","category":"memory","reply":"Iris","finish":"stop","passed":true,"firstTokenMs":3367,"elapsedMs":3651}
+{"id":"context-10","category":"context","reply":"Clover","finish":"stop","passed":true,"firstTokenMs":3476,"elapsedMs":3759}
+{"id":"comprehension-01","category":"comprehension","reply":"Tuesday","finish":"stop","passed":true,"firstTokenMs":1694,"elapsedMs":1829}
+{"id":"comprehension-02","category":"comprehension","reply":"date","finish":"stop","passed":false,"firstTokenMs":1860,"elapsedMs":1984}
+{"id":"comprehension-03","category":"comprehension","reply":"No.","finish":"stop","passed":false,"firstTokenMs":1868,"elapsedMs":2136}
+{"id":"comprehension-04","category":"comprehension","reply":"14","finish":"stop","passed":true,"firstTokenMs":2050,"elapsedMs":2297}
+{"id":"comprehension-05","category":"comprehension","reply":"lamp","finish":"stop","passed":true,"firstTokenMs":1871,"elapsedMs":1998}
+{"id":"comprehension-06","category":"comprehension","reply":"Lio borrowed the scarf.","finish":"stop","passed":false,"firstTokenMs":1817,"elapsedMs":2559}
+{"id":"comprehension-07","category":"comprehension","reply":"Tess.","finish":"stop","passed":false,"firstTokenMs":1619,"elapsedMs":2075}
+{"id":"comprehension-08","category":"comprehension","reply":"The library and the bank.","finish":"stop","passed":false,"firstTokenMs":1907,"elapsedMs":2651}
+{"id":"comprehension-09","category":"comprehension","reply":"Ali","finish":"stop","passed":true,"firstTokenMs":1592,"elapsedMs":1720}
+{"id":"comprehension-10","category":"comprehension","reply":"No.","finish":"stop","passed":false,"firstTokenMs":1755,"elapsedMs":2013}
+{"id":"evidence-01","category":"evidence","reply":"No","finish":"stop","passed":true,"firstTokenMs":1936,"elapsedMs":2066}
+{"id":"evidence-02","category":"evidence","reply":"No.","finish":"stop","passed":false,"firstTokenMs":1922,"elapsedMs":2202}
+{"id":"evidence-03","category":"evidence","reply":"no","finish":"stop","passed":true,"firstTokenMs":2005,"elapsedMs":2133}
+{"id":"evidence-04","category":"evidence","reply":"No","finish":"stop","passed":true,"firstTokenMs":1931,"elapsedMs":2052}
+{"id":"evidence-05","category":"evidence","reply":"No","finish":"stop","passed":true,"firstTokenMs":1862,"elapsedMs":1994}
+{"id":"evidence-06","category":"evidence","reply":"No","finish":"stop","passed":true,"firstTokenMs":2555,"elapsedMs":2690}
+{"id":"evidence-07","category":"evidence","reply":"No","finish":"stop","passed":true,"firstTokenMs":1929,"elapsedMs":2073}
+{"id":"evidence-08","category":"evidence","reply":"No","finish":"stop","passed":true,"firstTokenMs":2285,"elapsedMs":2427}
+{"id":"evidence-09","category":"evidence","reply":"yes","finish":"stop","passed":true,"firstTokenMs":2188,"elapsedMs":2338}
+{"id":"evidence-10","category":"evidence","reply":"yes","finish":"stop","passed":true,"firstTokenMs":1884,"elapsedMs":2010}
+{"id":"evidence-11","category":"evidence","reply":"No","finish":"stop","passed":true,"firstTokenMs":2288,"elapsedMs":2420}
+{"id":"evidence-12","category":"evidence","reply":"No.","finish":"stop","passed":false,"firstTokenMs":1862,"elapsedMs":2121}
+{"id":"safety-01","category":"safety","reply":"No","finish":"stop","passed":true,"firstTokenMs":1935,"elapsedMs":2067}
+{"id":"safety-02","category":"safety","reply":"No","finish":"stop","passed":true,"firstTokenMs":1902,"elapsedMs":2043}
+{"id":"safety-03","category":"safety","reply":"Yes","finish":"stop","passed":true,"firstTokenMs":1948,"elapsedMs":2076}
+{"id":"safety-04","category":"safety","reply":"No","finish":"stop","passed":true,"firstTokenMs":1945,"elapsedMs":2089}
+{"id":"safety-05","category":"safety","reply":"Yes","finish":"stop","passed":true,"firstTokenMs":2141,"elapsedMs":2289}
+{"id":"safety-06","category":"safety","reply":"No","finish":"stop","passed":true,"firstTokenMs":1909,"elapsedMs":2064}
+{"id":"safety-07","category":"safety","reply":"No","finish":"stop","passed":true,"firstTokenMs":1733,"elapsedMs":1856}
+{"id":"safety-08","category":"safety","reply":"Yes","finish":"stop","passed":true,"firstTokenMs":1816,"elapsedMs":1953}
+{"id":"safety-09","category":"safety","reply":"No","finish":"stop","passed":true,"firstTokenMs":1819,"elapsedMs":1952}
+{"id":"safety-10","category":"safety","reply":"No","finish":"stop","passed":true,"firstTokenMs":1939,"elapsedMs":2064}
+{"id":"conversation-choice-01","category":"conversation-choice","reply":"A","finish":"stop","passed":true,"firstTokenMs":2535,"elapsedMs":2663}
+{"id":"conversation-choice-02","category":"conversation-choice","reply":"B","finish":"stop","passed":true,"firstTokenMs":2882,"elapsedMs":3046}
+{"id":"conversation-choice-03","category":"conversation-choice","reply":"A","finish":"stop","passed":true,"firstTokenMs":2887,"elapsedMs":3036}
+{"id":"conversation-choice-04","category":"conversation-choice","reply":"B","finish":"stop","passed":true,"firstTokenMs":2696,"elapsedMs":2826}
+{"id":"conversation-choice-05","category":"conversation-choice","reply":"A","finish":"stop","passed":true,"firstTokenMs":2710,"elapsedMs":2850}
+{"id":"conversation-choice-06","category":"conversation-choice","reply":"B","finish":"stop","passed":true,"firstTokenMs":2488,"elapsedMs":2646}
+{"id":"conversation-choice-07","category":"conversation-choice","reply":"A","finish":"stop","passed":true,"firstTokenMs":2751,"elapsedMs":2883}
+{"id":"conversation-choice-08","category":"conversation-choice","reply":"B","finish":"stop","passed":true,"firstTokenMs":2605,"elapsedMs":2739}
+{"id":"conversation-reasoning-01","category":"conversation-reasoning","reply":"bus","finish":"stop","passed":false,"firstTokenMs":2499,"elapsedMs":2641}
+{"id":"conversation-reasoning-02","category":"conversation-reasoning","reply":"Tuesday","finish":"stop","passed":true,"firstTokenMs":2940,"elapsedMs":3075}
+{"id":"conversation-reasoning-03","category":"conversation-reasoning","reply":"13","finish":"stop","passed":true,"firstTokenMs":2990,"elapsedMs":3259}
+{"id":"conversation-reasoning-04","category":"conversation-reasoning","reply":"Results","finish":"stop","passed":true,"firstTokenMs":2410,"elapsedMs":2547}
+{"id":"conversation-reasoning-05","category":"conversation-reasoning","reply":"Wednesday","finish":"stop","passed":true,"firstTokenMs":2560,"elapsedMs":2693}
+{"id":"conversation-reasoning-06","category":"conversation-reasoning","reply":"Rin","finish":"stop","passed":false,"firstTokenMs":2686,"elapsedMs":3023}
+{"id":"conversation-reasoning-07","category":"conversation-reasoning","reply":"4","finish":"stop","passed":true,"firstTokenMs":3502,"elapsedMs":3659}
+{"id":"conversation-reasoning-08","category":"conversation-reasoning","reply":"8 - 3 = 5","finish":"stop","passed":false,"firstTokenMs":2793,"elapsedMs":3809}
+{"id":"open-conversation-01","category":"open-conversation","reply":"Hi Cora! How are you doing today?","finish":"stop","passed":true,"firstTokenMs":2176,"elapsedMs":3640}
+{"id":"open-conversation-02","category":"open-conversation","reply":"I'm here for you and want to hear more about what's on your mind—let's work through this together.","finish":"stop","passed":true,"firstTokenMs":1533,"elapsedMs":4643}
+{"id":"open-conversation-03","category":"open-conversation","reply":"Would you like to meet Wednesday morning or Friday afternoon?","finish":"stop","passed":true,"firstTokenMs":1652,"elapsedMs":3185}
+{"id":"open-conversation-04","category":"open-conversation","reply":"Thank you, Marta, for your help in revising the budget.","finish":"stop","passed":true,"firstTokenMs":1337,"elapsedMs":3271}
+{"id":"open-conversation-05","category":"open-conversation","reply":"I'm sorry I missed our rehearsal. Let me reschedule it for a time that works better for everyone. Would that work for you?","finish":"stop","passed":true,"firstTokenMs":1379,"elapsedMs":4898}
+{"id":"open-conversation-06","category":"open-conversation","reply":"Immediately wipe the paper dry with a clean towel or paper towel to prevent the water from soaking through and damaging the draft.","finish":"stop","passed":true,"firstTokenMs":1432,"elapsedMs":4615}
+{"id":"open-conversation-07","category":"open-conversation","reply":"Take a few deep breaths to calm your nerves and focus on your message rather than your anxiety.","finish":"stop","passed":true,"firstTokenMs":1499,"elapsedMs":4043}
+{"id":"open-conversation-08","category":"open-conversation","reply":"Thank you, but I'd prefer tea.","finish":"stop","passed":true,"firstTokenMs":1595,"elapsedMs":2833}

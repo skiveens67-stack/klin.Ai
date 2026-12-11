@@ -1,10 +1,10 @@
 # Klin implementation and verification tracker
 
-Updated 2026-12-11. The handoff at 26c81ab and the owner brain work are integrated on `chatgpt/klin-owner-brain-preview`. This branch builds as a protected Vercel preview. Hosted account and integration testing is tracked separately from builds and disposable tests. [Handoff](https://github.com/skiveens67-stack/klin.Ai/issues/4) · [Integration checks](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48768972642) · [59-account run](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48673566025)
+Updated 2026-12-11. The handoff at 26c81ab and the owner brain work are integrated on `chatgpt/klin-owner-brain-preview`. This branch builds as a protected Vercel preview. Hosted account and integration testing is tracked separately from builds and disposable tests. [Handoff](https://github.com/skiveens67-stack/klin.Ai/issues/4) · [Integration checks](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48770412494) · [59-account run](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48770411629)
 
 | Phase | Verified implementation or evidence | Open gate |
 |---:|---|---|
-| 1. Independent brain | 4,022,468,096 parameters verified from GGUF. Private CPU chat, saved-memory opt-in, and checkpoint-verified Vercel relay. | Earlier deployed model score 143/204 under the earlier policy. Instruct-2507 candidate 146/204 under current V7. Medium requires 194/204. Hard locked. Always-on compute, isolated hosted memory schema and owner acceptance pending. |
+| 1. Independent brain | 4,022,468,096 parameters verified from GGUF. Private CPU chat, saved-memory opt-in, and checkpoint-verified Vercel relay. | Under the same current V7 policy, the deployed checkpoint passed 139/204 and the Instruct-2507 candidate passed 146/204. Medium requires 194/204. Hard locked. Always-on compute, isolated hosted memory schema and owner acceptance pending. |
 | 2. Klino | Provider routing, saved-art isolation, image byte decoding and procedural video QA | Hosted image/edit/video verification and independent creation quality |
 | 3. Project builder | Private project routes and version/restore foundation | End-to-end creation, workers, delivery and project QA |
 | 4. Developer API | Scoped key and accounting routes with access-control tests | Authenticated issuance, quota, revocation and refund verification |
@@ -21,7 +21,7 @@ Updated 2026-12-11. The handoff at 26c81ab and the owner brain work are integrat
 | 15. Groups and family | Group drafts, role/member revocation tested in disposable Postgres. Family foundations | Hosted authenticated group edit and family communication/privacy |
 | 16. Shorts | Feed and engagement foundations | Hosted publishing, moderation and ad verification |
 | 17. Native apps | Browser installability foundation | Tested iOS and Android artifacts and offline device QA |
-| 18. QA testers | 59/59 synthetic accounts authenticated and replied. Each browser check saved a recording and screenshot | Hosted creator checks and owner reporting evidence |
+| 18. QA testers | 59/59 synthetic accounts authenticated. All 59 browser replies persisted after the harness was repaired to wait for the successful save and rendered reply. Each browser check saved a recording and screenshot. | Hosted creator checks and owner reporting evidence |
 | 19. Privacy and recovery | Reauthenticated text/profile export and isolated draft ownership tests | Full archive, retention and recovery session revocation |
 | 20. Memberships and Gems | Entitlement and ledger foundations with fixture tests | Reconcile live Gems, avatar/reward usage and approvals |
 | 21. Reliability | OTP fixture, media refund reconciliation, hosted preview health and Face Call media cleanup | Owner-session and provider recovery acceptance |
@@ -35,4 +35,4 @@ Updated 2026-12-11. The handoff at 26c81ab and the owner brain work are integrat
 | 29. Audience testing | Requirements recorded | Functional creation and revision loop plus identified audience evidence |
 | 30. Personal Klin | Requirements recorded | Assistant UI and isolation, timed jobs, approved Gem tariff and safe embeds. White-label payments held |
 
-Hosted nonpayment integrations that require the pending schema still need an authorized isolated Supabase environment. Each production launch gate in [Medium completion status](MEDIUM_STAGE_COMPLETION_STATUS.md) remains a separate owner-reviewed record. [Model measurements and deployment runbook](klin-owner-brain-lab.md)
+Hosted nonpayment integrations that require the pending schema still need an authorized isolated Supabase environment. The current read-only inventory found 31 migrations still unmatched after exact and outer-whitespace SHA-256 comparison. Each production launch gate in [Medium completion status](MEDIUM_STAGE_COMPLETION_STATUS.md) remains a separate owner-reviewed record. [Migration inventory](SUPABASE_MIGRATION_RECONCILIATION_2026-11-20.md) · [Model measurements and deployment runbook](klin-owner-brain-lab.md)
