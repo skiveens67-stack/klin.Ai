@@ -1,10 +1,10 @@
 # Klin implementation and verification tracker
 
-Updated 2026-12-10. The handoff at 26c81ab and the owner brain work are integrated on `chatgpt/klin-owner-brain-preview`. This branch builds as a protected Vercel preview. Hosted account and integration testing is tracked separately from builds and disposable tests. [Handoff](https://github.com/skiveens67-stack/klin.Ai/issues/4) · [Integration checks](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48674275354) · [59-account run](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48673566025)
+Updated 2026-12-11. The handoff at 26c81ab and the owner brain work are integrated on `chatgpt/klin-owner-brain-preview`. This branch builds as a protected Vercel preview. Hosted account and integration testing is tracked separately from builds and disposable tests. [Handoff](https://github.com/skiveens67-stack/klin.Ai/issues/4) · [Integration checks](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48768972642) · [59-account run](https://github.com/skiveens67-stack/klin.Ai/actions/runs/48673566025)
 
 | Phase | Verified implementation or evidence | Open gate |
 |---:|---|---|
-| 1. Independent brain | 4,022,468,096 parameters verified from GGUF, CPU chat, basic probes, streamed inference and a verified Vercel-to-worker response | Medium 143/204 against 95% gate. Hard locked. Always-on compute and acceptance in the owner account pending |
+| 1. Independent brain | 4,022,468,096 parameters verified from GGUF. Private CPU chat, saved-memory opt-in, and checkpoint-verified Vercel relay. | Earlier deployed model score 143/204 under the earlier policy. Instruct-2507 candidate 146/204 under current V7. Medium requires 194/204. Hard locked. Always-on compute, isolated hosted memory schema and owner acceptance pending. |
 | 2. Klino | Provider routing, saved-art isolation, image byte decoding and procedural video QA | Hosted image/edit/video verification and independent creation quality |
 | 3. Project builder | Private project routes and version/restore foundation | End-to-end creation, workers, delivery and project QA |
 | 4. Developer API | Scoped key and accounting routes with access-control tests | Authenticated issuance, quota, revocation and refund verification |

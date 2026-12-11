@@ -16,6 +16,10 @@ The two JSONL files in experiments/results/owner-4b contain the actual synthetic
 
 The current runner uses the unchanged 204-case bank with the current V7 policy. It verifies the served checkpoint's SHA-256 before evaluating and can resume validated rows after an interruption. Historical files carry their original policy hash. A current-policy score requires all 204 attempts and at least 194 passes. Use `node --experimental-strip-types experiments/klin-heldout-run.mjs --summary /path/to/result.jsonl` to inspect the raw score and policy.
 
+For a message that explicitly asks for only the number, the lab waits for a complete generation and returns the model's standalone final number when it has one. Ambiguous replies remain unchanged. The runner grades raw model output independently of this display formatting.
+
+The separately evaluated Qwen3-4B-Instruct-2507 Q4_K_M candidate passed **146/204 (71.6%)** under the current V7 policy. It has **4,022,468,096** parameters and used pretrained weights. This evaluation updated zero weights and processed zero training tokens. The SHA-256 of the 2,497,280,448-byte GGUF was `8cdb57cbb880d313736a9bc4e3d3d2485f145b5e19cf33783746e753e82641fc`. First-token times were 39.744 seconds initially and 53.597 seconds after the runtime restart, with a 1.671-second median for the other requests. It missed all ten aggregate arithmetic output contracts and passed ten of ten context, ten of ten memory and ten of ten narrow safety cases. The output and manifest are saved in [instruct-2507.jsonl](../experiments/results/owner-4b/instruct-2507.jsonl). [Apache-2.0 base revision](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507/tree/cdbee75f17c01a7cc42f958dc650907174af0554) · [GGUF conversion revision](https://huggingface.co/lmstudio-community/Qwen3-4B-Instruct-2507-GGUF/tree/4edb920b6f14e3b9284d4502a6485103d72cde05)
+
 ## Larger checkpoints
 
 | Dense parameters | 4-bit weight-only lower bound (decimal GB) | BF16 weight-only lower bound (decimal GB) |

@@ -1,6 +1,7 @@
 import {readFileSync} from "node:fs";
 import {verifyPairing} from "../lib/klin-lab-pairing.ts";
 import {assertLocalIdentity,ownerLabMessages,verifyLocalCheckpoint} from "../lib/klin-lab-model.ts";
+import {isNumberOnlyRequest,numberOnlyReply} from "../lib/klin-lab-answer.ts";
 import {expectedModel,validTurns} from "../lib/klin-lab-relay.ts";
 import {createServer} from "node:http";
 import {askLocalBrain,localBrainConfig} from "../lib/klin-local-brain.ts";
@@ -108,7 +109,11 @@ const server=createServer({requestTimeout:10000,headersTimeout:10000,connections
   response.flushHeaders();
   heartbeat=setInterval(()=>{if(!response.destroyed)response.write("\n");},10000);
   const write=(event)=>{if(!response.destroyed)response.write(JSON.stringify(event)+"\n");};
-  const answer=await askLocalBrain(bounded,{greedy:true,maxTokens:320,signal:abort.signal,onToken:token=>write({token})});
+  const formatNumber=isNumberOnlyRequest(messages.at(-1).content);
+  const answer=await askLocalBrain(bounded,{greedy:true,maxTokens:320,signal:abort.signal,requireStop:formatNumber,onToken:token=>{
+   if(!formatNumber)write({token});
+  }});
+  if(formatNumber&&answer.state==="ready")write({token:numberOnlyReply(answer.text)});
   if(!response.destroyed)response.end(JSON.stringify({state:answer.state})+"\n");
  }catch{
   if(!response.destroyed){

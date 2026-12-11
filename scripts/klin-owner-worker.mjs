@@ -5,6 +5,7 @@ import {askLocalBrain,localBrainConfig} from "../lib/klin-local-brain.ts";
 import {assertLocalIdentity,ownerLabMessages,verifyLocalCheckpoint} from "../lib/klin-lab-model.ts";
 import {expectedModel,validTurns} from "../lib/klin-lab-relay.ts";
 import {validLabMemories} from "../lib/klin-lab-memory.ts";
+import {isNumberOnlyRequest,numberOnlyReply} from "../lib/klin-lab-answer.ts";
 const origin=new URL(process.env.KLIN_LAB_DEPLOYMENT);
 if(origin.protocol!=="https:"||!origin.host.endsWith(".vercel.app")||origin.href!==origin.origin+"/")throw Error("Expected an HTTPS Vercel deployment origin");
 const secret=readFileSync(process.env.KLIN_LAB_KEY_FILE,"utf8").trim();
@@ -37,10 +38,15 @@ async function answer(job){
  try{
   const messages=await ownerLabMessages(server,job.messages,signal,job.memories??[]);
   if(messages){
-   const result=await askLocalBrain(messages,{signal,maxTokens:320,greedy:true,onToken:token=>{
-    firstTokenMs??=Math.round(performance.now()-start);text+=token;
+   const formatNumber=isNumberOnlyRequest(job.messages.at(-1).content);
+   const result=await askLocalBrain(messages,{signal,maxTokens:320,greedy:true,requireStop:formatNumber,onToken:token=>{
+    firstTokenMs??=Math.round(performance.now()-start);
+    if(!formatNumber)text+=token;
    }});
-   if(result.state==="ready")state="ready";
+   if(result.state==="ready"){
+    if(formatNumber)text=numberOnlyReply(result.text);
+    state="ready";
+   }
   }
  }finally{
   controller.abort();await progress;
