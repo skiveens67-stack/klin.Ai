@@ -64,4 +64,65 @@ alter table public.klin_personal_drafts_v3 enable row level security;
 revoke all on public.klin_personal_drafts_v3 from public,anon,authenticated,service_role;
 grant select,insert,update,delete on public.klin_personal_drafts_v3 to service_role;
 create index klin_personal_drafts_owner on public.klin_personal_drafts_v3(owner_id,updated_at desc);
+-- Serialized creation quotas. Limits are preview safeguards, not subscription entitlements.
+create function public.klin_task_draft_v3(p_owner uuid,p_id uuid,p_description text,p_duration integer) returns setof public.klin_task_controls_v3
+language plpgsql security invoker set search_path='' as $$
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_owner::text,2830));
+ if (select count(*) from public.klin_task_controls_v3 where owner_id=p_owner and state in ('draft','running','paused'))>=20 or
+ (select count(*) from public.klin_task_controls_v3 where owner_id=p_owner and created_at>=clock_timestamp()-interval '24 hours')>=40 then return;end if;
+ return query insert into public.klin_task_controls_v3(id,owner_id,description,duration_seconds) values(p_id,p_owner,p_description,p_duration) on conflict(id) do nothing returning *;
+end;$$;
+create function public.klin_personal_draft_v3(p_owner uuid,p_id uuid,p_config jsonb) returns setof public.klin_personal_drafts_v3
+language plpgsql security invoker set search_path='' as $$
+begin
+ perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended(p_owner::text,2830));
+ if (select count(*) from public.klin_personal_drafts_v3 where owner_id=p_owner)>=20 then return;end if;
+ return query insert into public.klin_personal_drafts_v3(id,owner_id,config) values(p_id,p_owner,p_config) on conflict(id) do nothing returning *;
+end;$$;
+-- Explicit owner-approved time only, no charge authorization. Approval never starts workers.
+create table public.klin_task_time_approvals_v3(
+ id uuid primary key,task_id uuid not null references public.klin_task_controls_v3(id) on delete cascade,
+ owner_id uuid not null references auth.users(id) on delete cascade,revision bigint not null,
+ additional_seconds integer not null check(additional_seconds between 60 and 259200),
+ approved_at timestamptz not null,expires_at timestamptz not null,consumed_at timestamptz,
+ check(expires_at>approved_at and expires_at<=approved_at+interval '5 minutes')
+);
+alter table public.klin_task_time_approvals_v3 enable row level security;
+revoke all on public.klin_task_time_approvals_v3 from public,anon,authenticated,service_role;
+grant select,insert,update on public.klin_task_time_approvals_v3 to service_role;
+create unique index klin_time_approval_revision on public.klin_task_time_approvals_v3(task_id,revision);
+create function public.klin_task_approve_time_v3(p_owner uuid,p_id uuid,p_revision bigint,p_approval uuid,p_seconds integer) returns boolean
+language plpgsql security invoker set search_path='' as $$
+declare r public.klin_task_controls_v3%rowtype;t timestamptz;n integer;
+begin
+ if p_seconds is null or p_seconds not between 60 and 259200 then return false;end if;
+ select * into r from public.klin_task_controls_v3 where owner_id=p_owner and id=p_id for update;
+ if not found or r.revision<>p_revision or r.state not in ('running','paused','expired') then return false;end if;
+ t=clock_timestamp();
+ if greatest(t,r.deadline)+make_interval(secs=>p_seconds)>r.started_at+interval '72 hours' then return false;end if;
+ insert into public.klin_task_time_approvals_v3(id,task_id,owner_id,revision,additional_seconds,approved_at,expires_at)
+ values(p_approval,p_id,p_owner,p_revision,p_seconds,t,t+interval '5 minutes') on conflict do nothing;
+ get diagnostics n=row_count;return n=1;
+end;$$;
+-- Invoked only by trusted execution service after separate resource/budget authorization.
+-- Time approval alone does not authorize charges or dispatch.
+create function public.klin_task_apply_time_v3(p_owner uuid,p_id uuid,p_approval uuid,p_revision bigint) returns boolean
+language plpgsql security invoker set search_path='' as $$
+declare r public.klin_task_controls_v3%rowtype;a public.klin_task_time_approvals_v3%rowtype;t timestamptz;d timestamptz;
+begin
+ select * into r from public.klin_task_controls_v3 where owner_id=p_owner and id=p_id for update;
+ if not found or r.revision<>p_revision or r.state not in ('running','paused','expired') then return false;end if;
+ select * into a from public.klin_task_time_approvals_v3 where id=p_approval and task_id=p_id and owner_id=p_owner and revision=p_revision for update;
+ if not found or a.consumed_at is not null then return false;end if;
+ t=clock_timestamp();if t>=a.expires_at then return false;end if;
+ d=greatest(t,r.deadline)+make_interval(secs=>a.additional_seconds);
+ if d>r.started_at+interval '72 hours' then return false;end if;
+ update public.klin_task_time_approvals_v3 set consumed_at=t where id=p_approval;
+ -- Even with approved time, remain paused until a separate authorized resume.
+ update public.klin_task_controls_v3 set deadline=d,state='paused',revision=revision+1 where id=p_id;
+ return true;
+end;$$;
+revoke all on function public.klin_task_draft_v3(uuid,uuid,text,integer),public.klin_personal_draft_v3(uuid,uuid,jsonb),public.klin_task_approve_time_v3(uuid,uuid,bigint,uuid,integer),public.klin_task_apply_time_v3(uuid,uuid,uuid,bigint) from public,anon,authenticated,service_role;
+grant execute on function public.klin_task_draft_v3(uuid,uuid,text,integer),public.klin_personal_draft_v3(uuid,uuid,jsonb),public.klin_task_approve_time_v3(uuid,uuid,bigint,uuid,integer),public.klin_task_apply_time_v3(uuid,uuid,uuid,bigint) to service_role;
 commit;
