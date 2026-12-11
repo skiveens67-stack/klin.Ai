@@ -173,7 +173,7 @@ function makeRobot(t:number,mode:string,variant:number,mouth:number,boost:boolea
  const yaw=mode==="spin"?u*1.6:gait?Math.sin(u*3)*.14-.25:dance?groove*.22:-.10+Math.sin(u*.7+ph)*.13;
  const m=new Mesh(yaw,.08,true),steel="#9abbd6",blue="#557ca5",edge="#ceddeb",dark="#102942",cyan="#79ecff",joint="#385575";
  const P=(x:number,y:number,z=0):Vec=>[x,y+lift,z];
- const face=faceExpression(expression);const tilt=(mode==="think"?-.10:mode==="shake"?Math.sin(u*6)*.17:dance?groove*.09:Math.sin(u*.9+ph)*.045)*amp;const nod=mode==="nod"?Math.sin(u*5)*.18:0;
+ const face=faceExpression(expression);const tilt=(mode==="think"?-.10:mode==="shake"?Math.sin(u*6)*.17:mode==="lookaround"?Math.sin(u*2)*.22:dance?groove*.09:Math.sin(u*.9+ph)*.045)*amp;const nod=mode==="nod"?Math.sin(u*5)*.18:mode==="bow"?.24+Math.sin(u*2)*.15:0;
  const H=(x:number,y:number,z=0):Vec=>P(x*Math.cos(tilt)-(y-35)*Math.sin(tilt),35+x*Math.sin(tilt)+(y-35)*Math.cos(tilt)-z*Math.sin(nod),z*Math.cos(nod)+(y-35)*Math.sin(nod));
  m.ellipsoid(P(0,4),[14,12,10],blue,undefined,undefined,24,.65);
  m.ellipsoid(P(0,12,1),[15,14,11],steel,undefined,undefined,24,.64);
@@ -195,8 +195,9 @@ function makeRobot(t:number,mode:string,variant:number,mouth:number,boost:boolea
   m.ellipsoid(add(foot,[0,-1,2.4]),[6.5,4.3,8.5],edge,undefined,undefined,20,.60);m.ellipsoid(add(foot,[0,-3.5,2.4]),[6.1,1.7,8.1],joint,undefined,undefined,16,.65);
   if(flying){m.ellipsoid(add(foot,[0,-7,1]),[2.6,5.8+Math.sin(u*18+side)*1.2,2.6],"#398fe8");m.ellipsoid(add(foot,[0,-6,1]),[1.5,3.2,1.5],"#c8faff");}
   const shoulder=P(side*14,20),wave=mode==="wave"&&side===1,point=mode==="point"&&side===1,pet=mode==="pet"||mode==="dogpet";
-  const thinking=mode==="think"&&side===1;const swing=step*-6+(dance?groove*4:0),elbow=P(side*(wave||point?20:18),wave?27:thinking?23:point?19:pet?5:9+(dance?groove*5:0),swing+((point||pet)?6:0));
-  const hand=P(side*(wave?21:thinking?9:point?25:pet?12:18),wave?36+Math.sin(u*8+ph)*3*amp:thinking?29:point?19:pet?1:1+(dance?groove*7:0),swing*1.35+((point||pet||thinking)?13:0));
+  const thinking=mode==="think"&&side===1;const swing=step*-6+(dance?groove*4:0);let elbow=P(side*(wave||point?20:18),wave?27:thinking?23:point?19:pet?5:9+(dance?groove*5:0),swing+((point||pet)?6:0));
+  let hand=P(side*(wave?21:thinking?9:point?25:pet?12:18),wave?36+Math.sin(u*8+ph)*3*amp:thinking?29:point?19:pet?1:1+(dance?groove*7:0),swing*1.35+((point||pet||thinking)?13:0));
+  if(mode==="shrug"){elbow=P(side*21,17,2);hand=P(side*25,23+groove*amp,5)}else if(mode==="clap"){elbow=P(side*18,16,9);hand=P(side*(3+Math.abs(Math.sin(u*5))*7*amp),21,18)}else if(mode==="stretch"){elbow=P(side*18,32,0);hand=P(side*20,46+groove*amp,1)}else if(mode==="salute"&&side===1){elbow=P(22,29,7);hand=P(10,45,17)}else if(mode==="crossarms"){elbow=P(side*16,9,7);hand=P(-side*5,17,16)}else if(mode==="hips"){elbow=P(side*23,8,0);hand=P(side*13,0,8)}else if(mode==="bow"){elbow=P(side*17,8,5);hand=P(side*12,0,12)}
   m.ellipsoid(shoulder,[6.3,6,6],edge,undefined,undefined,16,.72);m.limb(shoulder,elbow,5.1,steel);m.ellipsoid(elbow,[4.5,4.5,4.5],joint);m.limb(elbow,hand,4.6,blue);m.ellipsoid(hand,[5.1,5.3,4.3],steel,undefined,undefined,18,.72);
   for(let i=0;i<4;i++)m.ellipsoid(add(hand,[(i-1.5)*1.8,-3.7,1.9]),[.95,2.1,1.15],edge,undefined,undefined,8);
  }
