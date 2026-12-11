@@ -27,7 +27,7 @@ export const toolGroups=[
  {name:"Memberships",href:"/plans",icon:CreditCard,desc:"Compare plans and prices."},
  {name:"Account",href:"/account",icon:Settings,desc:"Manage your account and privacy."},
  {name:"Settings",href:"/settings",icon:Settings,desc:"Change your preferences."},
- {name:"Get help",href:"/support",icon:HelpCircle,desc:"Ask for help."},
+ {name:"Get help",href:"/support?from=app",icon:HelpCircle,desc:"Send support, bug reports, feedback and partnership requests without leaving Klin."},
  {name:"Appeal a decision",href:"/appeals",icon:HelpCircle,desc:"Ask for another review."}]},
  {name:"Business tools",items:[
  {name:"Build a business",href:"/builder?type=business",icon:BriefcaseBusiness,desc:"Start a business plan."},

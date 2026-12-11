@@ -8,7 +8,7 @@ const aliases:Record<string,string>={
  "/settings":"preferences password email profile face id",
  "/domains":"domain website address email",
  "/shorts":"tiktok reels short videos",
- "/support":"help support contact bug report",
+ "/support":"help support contact bug report feedback partnership partner email",
  "/plans":"subscriptions membership plans upgrade",
  "/developer":"api developer keys code",
  "/chat-plugins":"plugins connections connect",
@@ -21,7 +21,7 @@ export function searchKlinTools<T extends SearchItem>(query:string,items:readonl
  const key=normal(query);if(!key)return [];
  const words=key.split(" ");
  const hits=items.flatMap((item,index)=>{
-  const label=normal(item.label),haystack=normal(item.label+" "+(item.keywords??"")+" "+(aliases[item.href]??""));
+  const label=normal(item.label),haystack=normal(item.label+" "+(item.keywords??"")+" "+(aliases[item.href]??aliases[item.href.split("?")[0]]??""));
   if(!words.every(word=>haystack.includes(word)))return [];
   const score=label===key?100:label.startsWith(key)?80:label.includes(key)?60:words.every(word=>label.includes(word))?40:10;
   return [{item,index,score}];
