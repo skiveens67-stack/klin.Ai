@@ -1,6 +1,6 @@
 export const CITY_LOTS=2048;
 export const LOT_WIDTH=18;
-export const CITY_DESTINATIONS={home:0,kitchen:-5,door:6,street:12,neighbor:24,park:42,work:66,cafe:84,library:102,shop:120} as const;
+export const CITY_DESTINATIONS={home:0,kitchen:-5,door:6,street:12,neighbor:24,park:42,work:60,cafe:78,library:96,shop:114} as const;
 export type CityDestination=keyof typeof CITY_DESTINATIONS;
 export const CITY_MIN=-6,CITY_MAX=(CITY_LOTS-1)*LOT_WIDTH+12;
 export function cityLot(index:number){
@@ -9,7 +9,7 @@ export function cityLot(index:number){
  return {id:i,x:i*LOT_WIDTH,kind:i===0?"home":i===1?"neighbor":i===2?"park":i===3?"work":i===4?"cafe":i===5?"library":i===6?"shop":(["house","park","office","shop","garden","plaza","studio","library"] as const)[i%8],width:7+hash(i)*5,height:2.8+hash(i+101)*6,depth:3+hash(i+201)*3,color:["#d2bca4","#aebec8","#b3c3a5","#b2a6bc","#c5b0a6","#b5c7d2","#c1bda9","#9caebd"][i%8],seed:i};
 }
 export function advanceCity(position:number,target:number,seconds:number){
- const p=Math.min(CITY_MAX,Math.max(CITY_MIN,position)),goal=Math.min(CITY_MAX,Math.max(CITY_MIN,target));
+ const p=Math.min(CITY_MAX,Math.max(CITY_MIN,Number.isFinite(position)?position:0)),goal=Math.min(CITY_MAX,Math.max(CITY_MIN,Number.isFinite(target)?target:p));
  const dt=Math.min(.1,Math.max(0,Number.isFinite(seconds)?seconds:0)),delta=goal-p;
  return p+Math.sign(delta)*Math.min(Math.abs(delta),4*dt);
 }
