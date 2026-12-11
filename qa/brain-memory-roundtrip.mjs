@@ -14,17 +14,29 @@ const redisUrl = process.env.KLIN_MEMORY_QA_REDIS_HTTP;
 const app = process.env.KLIN_QA_APP_URL;
 const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const adminKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const hosted = process.argv.includes("--hosted");
+const previewAccess = process.env.KLIN_MEMORY_QA_PREVIEW_COOKIE_FILE;
 const loopback = /^http:\/\/127\.0\.0\.1:[1-9]\d{3,4}$/;
-if (process.env.KLIN_QA_LOCAL_ONLY !== "YES" || !fixture || !anonKey || !adminKey ||
-    ![authUrl, redisUrl, app].every(value => loopback.test(value ?? ""))) {
+if (hosted) {
+  const ref = process.env.KLIN_MEMORY_QA_ISOLATED_PROJECT_REF;
+  if (process.env.KLIN_MEMORY_QA_HOSTED !== "YES" || !/^[a-z]{20}$/.test(ref ?? "") ||
+      authUrl !== `https://${ref}.supabase.co` || !/^https:\/\/[a-z0-9-]+\.vercel\.app$/.test(app ?? "") ||
+      !anonKey || !previewAccess || !process.env.KLIN_MEMORY_QA_ACCOUNTS_FILE) {
+    throw Error("An explicitly authorized isolated Supabase project and private Vercel preview are required.");
+  }
+} else if (process.env.KLIN_QA_LOCAL_ONLY !== "YES" || !fixture || !anonKey || !adminKey ||
+           ![authUrl, redisUrl, app].every(value => loopback.test(value ?? ""))) {
   throw Error("A disposable loopback-only auth, app and Redis fixture is required.");
 }
-const origin = app.replace("127.0.0.1", "localhost");
+const origin = hosted ? app : app.replace("127.0.0.1", "localhost");
+const previewCookie = hosted ? (await readFile(previewAccess, "utf8")).trim() : "";
+if (hosted && !previewCookie) throw Error("Private preview access is required.");
 const memoryPath = "/api/brain/memory";
 const labPath = "/api/brain/lab";
-const admin = createClient(authUrl, adminKey, { auth: { persistSession: false, autoRefreshToken: false } });
+const admin = hosted ? null : createClient(authUrl, adminKey, { auth: { persistSession: false, autoRefreshToken: false } });
 const accounts = [];
 const children = [];
+const sessions = [];
 
 async function account() {
   const email = "klin-memory-" + randomUUID() + "@example.invalid";
@@ -54,6 +66,7 @@ async function login(record) {
   assert.equal(session.error, null, session.error?.message);
   assert.equal(session.data.user?.id, record.id);
   assert.equal(session.data.user.role, "authenticated");
+  sessions.push(client);
   return { client, cookie: () => [...jar].map(([name, value]) => name + "=" + encodeURIComponent(value)).join("; ") };
 }
 
@@ -69,18 +82,19 @@ async function start(label, args, env) {
 }
 
 async function request(path, session, options = {}) {
+  const cookie = [previewCookie, session?.cookie()].filter(Boolean).join("; ");
   const response = await fetch(origin + path, {
     method: options.body === undefined ? "GET" : "POST",
     headers: {
       origin: options.origin ?? origin,
-      ...(session ? { cookie: session.cookie() } : {}),
+      ...(cookie ? { cookie } : {}),
       ...(options.body === undefined ? {} : { "content-type": "application/json" }),
     },
     body: options.body === undefined ? undefined : JSON.stringify(options.body),
     redirect: "error",
     signal: AbortSignal.timeout(30000),
   });
-  return { status: response.status, body: await response.json() };
+  return { status: response.status, body: response.headers.get("content-type")?.includes("application/json") ? await response.json() : {} };
 }
 
 async function expectResponse(path, session, expected, options) {
@@ -99,10 +113,7 @@ async function until(check, label, timeoutMs) {
   throw Error("Timed out waiting for " + label);
 }
 
-try {
-  const [a, b] = await Promise.all([account(), account()]);
-  let owner = await login(a);
-  const other = await login(b);
+async function startLocal(ownerId) {
   const relaySecret = randomBytes(32).toString("hex");
   const secretFile = join(fixture, "lab.key");
   await writeFile(secretFile, relaySecret, { mode: 0o600, flag: "wx" });
@@ -112,7 +123,7 @@ try {
     KLIN_EARLY_ACCESS_ENABLED: "false",
     KLIN_MEMORY_QA_REDIRECTS: "YES",
     VERCEL_ENV: "preview",
-    KLIN_QA_OWNER_USER_ID: a.id,
+    KLIN_QA_OWNER_USER_ID: ownerId,
     KLIN_BRAIN_MEMORY_PREVIEW_ENABLED: "true",
     KLIN_LAB_SECRET: relaySecret,
     KLIN_LAB_KEY_FILE: secretFile,
@@ -137,12 +148,22 @@ try {
     return fetch(app + "/api/health", { signal: AbortSignal.timeout(2000) }).then(r => r.ok, () => false);
   }, "the disposable app", 90000);
   const worker = await start("worker", ["--import=" + preload, "--experimental-strip-types", "scripts/klin-owner-worker.mjs"], qaEnv);
+  return worker;
+}
+
+try {
+  const [a, b] = hosted ? JSON.parse(await readFile(process.env.KLIN_MEMORY_QA_ACCOUNTS_FILE, "utf8")) : await Promise.all([account(), account()]);
+  assert(a.id !== b.id && [a, b].every(record => /^klin-memory-[a-f0-9-]+@example\.invalid$/.test(record.email)), "Two distinct synthetic accounts required.");
+  let owner = await login(a);
+  const other = await login(b);
+  const worker = hosted ? null : await startLocal(a.id);
   await until(async () => {
-    if (worker.exitCode !== null) throw Error("Disposable model worker exited.");
+    if (worker && worker.exitCode !== null) throw Error("Disposable model worker exited.");
     const result = await request(labPath, owner);
     if (result.status !== 200) throw Error("Owner lab unavailable: " + result.status);
     return result.body.state === "online";
-  }, "the verified local model worker", 60000);
+  }, "the verified model worker", 60000);
+  if (hosted) await expectResponse("/api/v1/chat/completions", owner, 404);
 
   const slot = 17;
   const question = "Synthetic test greenhouse name";
@@ -169,7 +190,7 @@ try {
   assert.deepEqual(isolated.data, []);
   await expectResponse(labPath, other, 403, { body: { messages: [{ role: "user", content: prompt }], useSavedMemory: true } });
 
-  await owner.client.auth.signOut({ scope: "local" });
+  assert.equal((await owner.client.auth.signOut({ scope: "local" })).error, null);
   owner = await login(a);
   assert.match((await expectResponse(memoryPath, owner, 200)).memories[0]?.answer ?? "", /Cedarlight/i);
   async function recall(useSavedMemory, matchedMemories) {
@@ -198,10 +219,11 @@ try {
   assert.match((await expectResponse(memoryPath, other, 200)).memories[0]?.answer ?? "", /Starwillow/i);
   await expectResponse(memoryPath, other, 200, change("delete"));
   console.log(JSON.stringify({
-    scope: "disposable local stack", verifiedAccounts: 2, realModelJobs: 4, save: true, retainedAfterResignIn: true,
+    scope: hosted ? "private hosted preview" : "disposable local stack", verifiedAccounts: 2, realModelJobs: 4, save: true, retainedAfterResignIn: true,
     recallOptIn: true, editedRecall: true, deletedRecall: true, crossAccountDenial: true, ownerLabRestriction: true,
   }));
 } finally {
   for (const child of children.reverse()) if (child.exitCode === null) child.kill("SIGTERM");
+  await Promise.all(sessions.map(session => session.auth.signOut({ scope: "local" })));
   for (const account of accounts) await admin.auth.admin.deleteUser(account.id);
 }

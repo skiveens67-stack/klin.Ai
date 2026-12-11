@@ -2,11 +2,17 @@ import {earlyAccessPolicy,earlyAccessDecision} from "./lib/klin-early-access.mjs
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+const memoryQaRoutes = new Set(["/login", "/api/auth/logout", "/testing/brain", "/api/health", "/api/brain/memory", "/api/brain/lab", "/api/brain/lab/worker"]);
+
 export async function middleware(request: NextRequest) {
   // These routes are stateless: health has no account data; developer API authenticates its own API key.
   const earlyAccess=process.env.VERCEL_ENV==="preview"&&process.env.KLIN_EARLY_ACCESS_ENABLED==="true";
   const path=request.nextUrl.pathname;
   const reject=(status:number)=>new NextResponse("Private test access is unavailable.",{status,headers:{"Cache-Control":"private, no-store"}});
+  if(process.env.VERCEL_ENV==="preview"&&process.env.KLIN_BRAIN_MEMORY_QA_ONLY==="true"){
+    if(path==="/")return NextResponse.redirect(new URL("/testing/brain",request.url));
+    if(!memoryQaRoutes.has(path))return reject(404);
+  }
   if(!earlyAccess&&(path==="/api/health"||path==="/api/v1/chat/completions"))return NextResponse.next();
   const policy=earlyAccess?earlyAccessPolicy(process.env):null;
   if(policy&&(!policy.valid||!policy.open))return reject(403);
