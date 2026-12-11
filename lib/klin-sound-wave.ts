@@ -1,9 +1,9 @@
 // Original, locally synthesized companion effects; no provider requests.
-export const KLIN_SOUNDS=["pencil","brush","step","ladder","done","bark","flip","beep","pour","trip","glide"] as const;
+export const KLIN_SOUNDS=["pencil","brush","step","ladder","done","bark","flip","beep","pour","trip","glide","rocket"] as const;
 export type KlinSound=typeof KLIN_SOUNDS[number];
 export const SOUND_RATE=24000;
 export function soundSamples(kind:KlinSound):Float32Array{
- const durations:Record<KlinSound,number>={pencil:.19,brush:.24,step:.18,ladder:.22,done:.65,bark:.35,flip:.38,beep:.56,pour:.28,trip:.3,glide:.34};
+ const durations:Record<KlinSound,number>={pencil:.19,brush:.24,step:.18,ladder:.22,done:.65,bark:.35,flip:.38,beep:.56,pour:.28,trip:.3,glide:.34,rocket:.48};
  const d=durations[kind],samples=new Float32Array(Math.round(d*SOUND_RATE));let seed=7831,filtered=0,phase=0;
  for(let i=0;i<samples.length;i++){
   const t=i/SOUND_RATE,p=t/d;seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -13,6 +13,7 @@ export function soundSamples(kind:KlinSound):Float32Array{
    case "pencil":value=(noise-filtered)*(.30+.16*Math.sin(t*160));break;
    case "brush":value=(filtered*1.7+noise*.16)*(.8+.2*Math.sin(t*55));break;
    case "pour":value=filtered*1.7+noise*.12;break;
+   case "rocket":value=(filtered*1.5+noise*.14+Math.sin(2*Math.PI*(95*t+38*t*t))*.42)*(0.75+0.25*Math.sin(t*34));break;
    case "trip":value=(filtered*1.6+Math.sin(2*Math.PI*170*t)*.5)*(p<.5?1:.45);break;
    default:{
     const f=kind==="beep"?(p<.48?660:880):kind==="done"?(p<.33?523:p<.66?659:784):kind==="bark"?310-160*p:kind==="step"?135-65*p:kind==="ladder"?920-560*p:kind==="flip"?300+1000*p:850-420*p;
