@@ -1,0 +1,2666 @@
+{
+  "version": 1,
+  "status": "draft-not-generated",
+  "profiles": [
+    {
+      "id": "manga:narrator",
+      "description": "Extremely deep, resonant, measured, commanding cinematic narrator. Mysterious and distinct from both demons. Original synthetic adult voice."
+    },
+    {
+      "id": "manga:kaito",
+      "description": "Young adult, natural and earnest, emotionally vulnerable but determined."
+    },
+    {
+      "id": "manga:sora",
+      "description": "Bright expressive fictional character, youthful adult-performed style."
+    },
+    {
+      "id": "manga:ren",
+      "description": "Relaxed youthful fictional character, adult-performed style."
+    },
+    {
+      "id": "manga:mother",
+      "description": "Warm, reassuring, mature adult."
+    },
+    {
+      "id": "manga:yuko",
+      "description": "Gentle older adult, expressive and comforting."
+    },
+    {
+      "id": "manga:blue",
+      "description": "Deep, controlled, intimidating fictional supernatural adult."
+    },
+    {
+      "id": "manga:tokuko",
+      "description": "Dark, aggressive and commanding fictional supernatural adult."
+    },
+    {
+      "id": "manga:customer",
+      "description": "Blunt, ordinary adult."
+    },
+    {
+      "id": "manga:bystander",
+      "description": "Natural adult supporting voice."
+    },
+    {
+      "id": "chat:kai",
+      "description": "Calm, clear, approachable adult voice."
+    },
+    {
+      "id": "chat:luna",
+      "description": "Friendly expressive adult."
+    },
+    {
+      "id": "chat:atlas",
+      "description": "Deep steady adult."
+    },
+    {
+      "id": "chat:nova",
+      "description": "Energetic adult."
+    },
+    {
+      "id": "chat:echo",
+      "description": "Soft neutral adult."
+    },
+    {
+      "id": "chat:aria",
+      "description": "Professional adult."
+    },
+    {
+      "id": "chat:orion",
+      "description": "Relaxed adult."
+    }
+  ],
+  "clips": [
+    {
+      "id": "bd-1-1-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "sad",
+      "text": "父ががんで亡くなった後、俺たちは日本から韓国へ引っ越した。",
+      "chapter": 1,
+      "page": 1,
+      "line": 1
+    },
+    {
+      "id": "bd-1-1-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "sad",
+      "text": "After our father died of cancer, we moved from Japan to Korea.",
+      "chapter": 1,
+      "page": 1,
+      "line": 1
+    },
+    {
+      "id": "bd-1-2-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "quiet",
+      "text": "新しい街、新しい家。",
+      "chapter": 1,
+      "page": 2,
+      "line": 1
+    },
+    {
+      "id": "bd-1-2-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "quiet",
+      "text": "A new city. A new home.",
+      "chapter": 1,
+      "page": 2,
+      "line": 1
+    },
+    {
+      "id": "bd-1-3-1-ja",
+      "profile": "manga:mother",
+      "language": "ja",
+      "mood": "warm",
+      "text": "母さんは仕事中。夕食は冷蔵庫にあるよ。夜更かししないでね。",
+      "chapter": 1,
+      "page": 3,
+      "line": 1
+    },
+    {
+      "id": "bd-1-3-1-en-US",
+      "profile": "manga:mother",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Mom is at work. Dinner is in the fridge. Don't stay up too late.",
+      "chapter": 1,
+      "page": 3,
+      "line": 1
+    },
+    {
+      "id": "bd-1-4-1-ja",
+      "profile": "manga:mother",
+      "language": "ja",
+      "mood": "happy",
+      "text": "どの大学に合格したか、聞くのが楽しみ！",
+      "chapter": 1,
+      "page": 4,
+      "line": 1
+    },
+    {
+      "id": "bd-1-4-1-en-US",
+      "profile": "manga:mother",
+      "language": "en-US",
+      "mood": "happy",
+      "text": "I can't wait to hear which colleges accepted you!",
+      "chapter": 1,
+      "page": 4,
+      "line": 1
+    },
+    {
+      "id": "bd-1-5-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "レンは自分の部屋へ向かった。",
+      "chapter": 1,
+      "page": 5,
+      "line": 1
+    },
+    {
+      "id": "bd-1-5-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "Ren headed to his room.",
+      "chapter": 1,
+      "page": 5,
+      "line": 1
+    },
+    {
+      "id": "bd-1-6-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "ソラは冷蔵庫を開けた。",
+      "chapter": 1,
+      "page": 6,
+      "line": 1
+    },
+    {
+      "id": "bd-1-6-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "Sora opened the refrigerator.",
+      "chapter": 1,
+      "page": 6,
+      "line": 1
+    },
+    {
+      "id": "bd-1-7-1-ja",
+      "profile": "manga:sora",
+      "language": "ja",
+      "mood": "happy",
+      "text": "ラーメンにしよう。",
+      "chapter": 1,
+      "page": 7,
+      "line": 1
+    },
+    {
+      "id": "bd-1-7-1-en-US",
+      "profile": "manga:sora",
+      "language": "en-US",
+      "mood": "happy",
+      "text": "I'll make ramen.",
+      "chapter": 1,
+      "page": 7,
+      "line": 1
+    },
+    {
+      "id": "bd-1-8-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "ソラはテレビを見ながらラーメンを食べた。",
+      "chapter": 1,
+      "page": 8,
+      "line": 1
+    },
+    {
+      "id": "bd-1-8-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "Sora ate ramen while watching television.",
+      "chapter": 1,
+      "page": 8,
+      "line": 1
+    },
+    {
+      "id": "bd-1-9-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "少し自転車に乗ってくる。",
+      "chapter": 1,
+      "page": 9,
+      "line": 1
+    },
+    {
+      "id": "bd-1-9-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "I'm going out for a bike ride.",
+      "chapter": 1,
+      "page": 9,
+      "line": 1
+    },
+    {
+      "id": "bd-1-10-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "quiet",
+      "text": "夜の街を走った。",
+      "chapter": 1,
+      "page": 10,
+      "line": 1
+    },
+    {
+      "id": "bd-1-10-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "quiet",
+      "text": "I rode through the city at night.",
+      "chapter": 1,
+      "page": 10,
+      "line": 1
+    },
+    {
+      "id": "bd-1-11-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "worried",
+      "text": "今の音は何だ？",
+      "chapter": 1,
+      "page": 11,
+      "line": 1
+    },
+    {
+      "id": "bd-1-11-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "worried",
+      "text": "What was that sound?",
+      "chapter": 1,
+      "page": 11,
+      "line": 1
+    },
+    {
+      "id": "bd-1-12-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "まあいいか。",
+      "chapter": 1,
+      "page": 12,
+      "line": 1
+    },
+    {
+      "id": "bd-1-12-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "Whatever.",
+      "chapter": 1,
+      "page": 12,
+      "line": 1
+    },
+    {
+      "id": "bd-1-13-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "これにしよう。",
+      "chapter": 1,
+      "page": 13,
+      "line": 1
+    },
+    {
+      "id": "bd-1-13-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "I'll get these.",
+      "chapter": 1,
+      "page": 13,
+      "line": 1
+    },
+    {
+      "id": "bd-1-14-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "frustrated",
+      "text": "くそっ、あと1ドル足りない。",
+      "chapter": 1,
+      "page": 14,
+      "line": 1
+    },
+    {
+      "id": "bd-1-14-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "frustrated",
+      "text": "Damn, I'm one dollar short.",
+      "chapter": 1,
+      "page": 14,
+      "line": 1
+    },
+    {
+      "id": "bd-1-15-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "worried",
+      "text": "1ドル貸してくれませんか？",
+      "chapter": 1,
+      "page": 15,
+      "line": 1
+    },
+    {
+      "id": "bd-1-15-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "worried",
+      "text": "Could you spare a dollar?",
+      "chapter": 1,
+      "page": 15,
+      "line": 1
+    },
+    {
+      "id": "bd-1-15-2-ja",
+      "profile": "manga:customer",
+      "language": "ja",
+      "mood": "cold",
+      "text": "無理だ。",
+      "chapter": 1,
+      "page": 15,
+      "line": 2
+    },
+    {
+      "id": "bd-1-15-2-en-US",
+      "profile": "manga:customer",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "No.",
+      "chapter": 1,
+      "page": 15,
+      "line": 2
+    },
+    {
+      "id": "bd-1-16-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "frustrated",
+      "text": "ついてないな。",
+      "chapter": 1,
+      "page": 16,
+      "line": 1
+    },
+    {
+      "id": "bd-1-16-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "frustrated",
+      "text": "Just my luck.",
+      "chapter": 1,
+      "page": 16,
+      "line": 1
+    },
+    {
+      "id": "bd-1-17-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "sad",
+      "text": "店の前に座り込んだ。",
+      "chapter": 1,
+      "page": 17,
+      "line": 1
+    },
+    {
+      "id": "bd-1-17-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "sad",
+      "text": "I sat outside the store.",
+      "chapter": 1,
+      "page": 17,
+      "line": 1
+    },
+    {
+      "id": "bd-1-18-1-ja",
+      "profile": "manga:yuko",
+      "language": "ja",
+      "mood": "warm",
+      "text": "まだ優しい人はいるよ。これを持っていきなさい。",
+      "chapter": 1,
+      "page": 18,
+      "line": 1
+    },
+    {
+      "id": "bd-1-18-1-en-US",
+      "profile": "manga:yuko",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "There are still kind people out here. Take this.",
+      "chapter": 1,
+      "page": 18,
+      "line": 1
+    },
+    {
+      "id": "bd-1-19-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "worried",
+      "text": "多すぎます。",
+      "chapter": 1,
+      "page": 19,
+      "line": 1
+    },
+    {
+      "id": "bd-1-19-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "worried",
+      "text": "That's too much.",
+      "chapter": 1,
+      "page": 19,
+      "line": 1
+    },
+    {
+      "id": "bd-1-19-2-ja",
+      "profile": "manga:yuko",
+      "language": "ja",
+      "mood": "warm",
+      "text": "いいのよ。ユウコ、あるいはおばあちゃんと呼んで。",
+      "chapter": 1,
+      "page": 19,
+      "line": 2
+    },
+    {
+      "id": "bd-1-19-2-en-US",
+      "profile": "manga:yuko",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "It's all right. Call me Yuko, or Grandma.",
+      "chapter": 1,
+      "page": 19,
+      "line": 2
+    },
+    {
+      "id": "bd-2-1-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "quiet",
+      "text": "ユウコは自分の話を始めた。",
+      "chapter": 2,
+      "page": 1,
+      "line": 1
+    },
+    {
+      "id": "bd-2-1-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "quiet",
+      "text": "Yuko began telling me her story.",
+      "chapter": 2,
+      "page": 1,
+      "line": 1
+    },
+    {
+      "id": "bd-2-2-1-ja",
+      "profile": "manga:yuko",
+      "language": "ja",
+      "mood": "sad",
+      "text": "私は78歳。夫は戦争で亡くなったの。",
+      "chapter": 2,
+      "page": 2,
+      "line": 1
+    },
+    {
+      "id": "bd-2-2-1-en-US",
+      "profile": "manga:yuko",
+      "language": "en-US",
+      "mood": "sad",
+      "text": "I'm seventy-eight. My husband died in the war.",
+      "chapter": 2,
+      "page": 2,
+      "line": 1
+    },
+    {
+      "id": "bd-2-3-1-ja",
+      "profile": "manga:yuko",
+      "language": "ja",
+      "mood": "warm",
+      "text": "子どもが3人、孫が5人いる。",
+      "chapter": 2,
+      "page": 3,
+      "line": 1
+    },
+    {
+      "id": "bd-2-3-1-en-US",
+      "profile": "manga:yuko",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "I have three children and five grandchildren.",
+      "chapter": 2,
+      "page": 3,
+      "line": 1
+    },
+    {
+      "id": "bd-2-4-1-ja",
+      "profile": "manga:yuko",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "市が家を150万ドルで買いたいと言ったの。",
+      "chapter": 2,
+      "page": 4,
+      "line": 1
+    },
+    {
+      "id": "bd-2-4-1-en-US",
+      "profile": "manga:yuko",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "The city offered me one and a half million dollars for my house.",
+      "chapter": 2,
+      "page": 4,
+      "line": 1
+    },
+    {
+      "id": "bd-2-5-1-ja",
+      "profile": "manga:yuko",
+      "language": "ja",
+      "mood": "sad",
+      "text": "断ったら、子どもたちは口をきいてくれなくなった。",
+      "chapter": 2,
+      "page": 5,
+      "line": 1
+    },
+    {
+      "id": "bd-2-5-1-en-US",
+      "profile": "manga:yuko",
+      "language": "en-US",
+      "mood": "sad",
+      "text": "When I refused, my children stopped speaking to me.",
+      "chapter": 2,
+      "page": 5,
+      "line": 1
+    },
+    {
+      "id": "bd-2-6-1-ja",
+      "profile": "manga:yuko",
+      "language": "ja",
+      "mood": "warm",
+      "text": "お金は多くないけど、家も食べ物もある。",
+      "chapter": 2,
+      "page": 6,
+      "line": 1
+    },
+    {
+      "id": "bd-2-6-1-en-US",
+      "profile": "manga:yuko",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "I don't have much money, but I have a home and food.",
+      "chapter": 2,
+      "page": 6,
+      "line": 1
+    },
+    {
+      "id": "bd-2-7-1-ja",
+      "profile": "manga:yuko",
+      "language": "ja",
+      "mood": "warm",
+      "text": "あなたにも家と食べ物と水がある。でもお金がない。",
+      "chapter": 2,
+      "page": 7,
+      "line": 1
+    },
+    {
+      "id": "bd-2-7-1-en-US",
+      "profile": "manga:yuko",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "You have a home, food and water too. But not much money.",
+      "chapter": 2,
+      "page": 7,
+      "line": 1
+    },
+    {
+      "id": "bd-2-8-1-ja",
+      "profile": "manga:yuko",
+      "language": "ja",
+      "mood": "sad",
+      "text": "世間は評判や流行、お金ばかり気にするものね。",
+      "chapter": 2,
+      "page": 8,
+      "line": 1
+    },
+    {
+      "id": "bd-2-8-1-en-US",
+      "profile": "manga:yuko",
+      "language": "en-US",
+      "mood": "sad",
+      "text": "People care so much about reputation, trends and money.",
+      "chapter": 2,
+      "page": 8,
+      "line": 1
+    },
+    {
+      "id": "bd-2-9-1-ja",
+      "profile": "manga:yuko",
+      "language": "ja",
+      "mood": "warm",
+      "text": "さて、そろそろ行くわ。名前は？",
+      "chapter": 2,
+      "page": 9,
+      "line": 1
+    },
+    {
+      "id": "bd-2-9-1-en-US",
+      "profile": "manga:yuko",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Well, I'd better go. What's your name?",
+      "chapter": 2,
+      "page": 9,
+      "line": 1
+    },
+    {
+      "id": "bd-2-10-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "warm",
+      "text": "カイトです。またね、おばあちゃん。",
+      "chapter": 2,
+      "page": 10,
+      "line": 1
+    },
+    {
+      "id": "bd-2-10-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "I'm Kaito. See you, Grandma.",
+      "chapter": 2,
+      "page": 10,
+      "line": 1
+    },
+    {
+      "id": "bd-2-11-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "quiet",
+      "text": "帰り道、妙に静かだった。",
+      "chapter": 2,
+      "page": 11,
+      "line": 1
+    },
+    {
+      "id": "bd-2-11-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "quiet",
+      "text": "The streets were strangely quiet on my way home.",
+      "chapter": 2,
+      "page": 11,
+      "line": 1
+    },
+    {
+      "id": "bd-2-12-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "worried",
+      "text": "あの影は何だ？",
+      "chapter": 2,
+      "page": 12,
+      "line": 1
+    },
+    {
+      "id": "bd-2-12-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "worried",
+      "text": "What's that shadow?",
+      "chapter": 2,
+      "page": 12,
+      "line": 1
+    },
+    {
+      "id": "bd-2-13-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "relieved",
+      "text": "ようやく家に着いた。",
+      "chapter": 2,
+      "page": 13,
+      "line": 1
+    },
+    {
+      "id": "bd-2-13-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "relieved",
+      "text": "I finally got home.",
+      "chapter": 2,
+      "page": 13,
+      "line": 1
+    },
+    {
+      "id": "bd-2-14-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "レンは部屋に、ソラはテレビの前にいた。",
+      "chapter": 2,
+      "page": 14,
+      "line": 1
+    },
+    {
+      "id": "bd-2-14-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "Ren was in his room, and Sora was in front of the TV.",
+      "chapter": 2,
+      "page": 14,
+      "line": 1
+    },
+    {
+      "id": "bd-2-15-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "sad",
+      "text": "離婚する前の、家族の写真。",
+      "chapter": 2,
+      "page": 15,
+      "line": 1
+    },
+    {
+      "id": "bd-2-15-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "sad",
+      "text": "A picture of our family, before the divorce.",
+      "chapter": 2,
+      "page": 15,
+      "line": 1
+    },
+    {
+      "id": "bd-2-16-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "worried",
+      "text": "母さんにこれ以上無理はさせられない。",
+      "chapter": 2,
+      "page": 16,
+      "line": 1
+    },
+    {
+      "id": "bd-2-16-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "worried",
+      "text": "Mom can't keep pushing herself like this.",
+      "chapter": 2,
+      "page": 16,
+      "line": 1
+    },
+    {
+      "id": "bd-2-17-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "determined",
+      "text": "レンとソラに服を買ってやりたい。仕事を探そう。",
+      "chapter": 2,
+      "page": 17,
+      "line": 1
+    },
+    {
+      "id": "bd-2-17-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "determined",
+      "text": "I want to buy Ren and Sora clothes. I'll find a job.",
+      "chapter": 2,
+      "page": 17,
+      "line": 1
+    },
+    {
+      "id": "bd-2-18-1-ja",
+      "profile": "manga:mother",
+      "language": "ja",
+      "mood": "warm",
+      "text": "みんな元気？",
+      "chapter": 2,
+      "page": 18,
+      "line": 1
+    },
+    {
+      "id": "bd-2-18-1-en-US",
+      "profile": "manga:mother",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Is everyone doing okay?",
+      "chapter": 2,
+      "page": 18,
+      "line": 1
+    },
+    {
+      "id": "bd-2-18-2-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "warm",
+      "text": "うん、元気だよ。",
+      "chapter": 2,
+      "page": 18,
+      "line": 2
+    },
+    {
+      "id": "bd-2-18-2-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Yeah, we're okay.",
+      "chapter": 2,
+      "page": 18,
+      "line": 2
+    },
+    {
+      "id": "bd-2-19-1-ja",
+      "profile": "manga:mother",
+      "language": "ja",
+      "mood": "warm",
+      "text": "クリスマスのために残業するね。",
+      "chapter": 2,
+      "page": 19,
+      "line": 1
+    },
+    {
+      "id": "bd-2-19-1-en-US",
+      "profile": "manga:mother",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "I'm working overtime for Christmas.",
+      "chapter": 2,
+      "page": 19,
+      "line": 1
+    },
+    {
+      "id": "bd-2-19-2-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "worried",
+      "text": "母さん、俺にも手伝わせて。",
+      "chapter": 2,
+      "page": 19,
+      "line": 2
+    },
+    {
+      "id": "bd-2-19-2-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "worried",
+      "text": "Mom, let me help too.",
+      "chapter": 2,
+      "page": 19,
+      "line": 2
+    },
+    {
+      "id": "bd-2-20-1-ja",
+      "profile": "manga:mother",
+      "language": "ja",
+      "mood": "warm",
+      "text": "勉強に集中して。私は大丈夫。",
+      "chapter": 2,
+      "page": 20,
+      "line": 1
+    },
+    {
+      "id": "bd-2-20-1-en-US",
+      "profile": "manga:mother",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Focus on your studies. I'll be fine.",
+      "chapter": 2,
+      "page": 20,
+      "line": 1
+    },
+    {
+      "id": "bd-2-20-2-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "sad",
+      "text": "わかったよ、母さん。",
+      "chapter": 2,
+      "page": 20,
+      "line": 2
+    },
+    {
+      "id": "bd-2-20-2-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "sad",
+      "text": "Okay, Mom.",
+      "chapter": 2,
+      "page": 20,
+      "line": 2
+    },
+    {
+      "id": "bd-2-21-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "quiet",
+      "text": "寒いな……",
+      "chapter": 2,
+      "page": 21,
+      "line": 1
+    },
+    {
+      "id": "bd-2-21-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "quiet",
+      "text": "It's cold...",
+      "chapter": 2,
+      "page": 21,
+      "line": 1
+    },
+    {
+      "id": "bd-2-21-2-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "alarmed",
+      "text": "その瞬間、街が揺れた。",
+      "chapter": 2,
+      "page": 21,
+      "line": 2
+    },
+    {
+      "id": "bd-2-21-2-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "alarmed",
+      "text": "At that moment, the city shook.",
+      "chapter": 2,
+      "page": 21,
+      "line": 2
+    },
+    {
+      "id": "bd-3-1-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "alarmed",
+      "text": "何だ、あの爆発は？",
+      "chapter": 3,
+      "page": 1,
+      "line": 1
+    },
+    {
+      "id": "bd-3-1-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "alarmed",
+      "text": "What was that explosion?",
+      "chapter": 3,
+      "page": 1,
+      "line": 1
+    },
+    {
+      "id": "bd-3-2-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "alarmed",
+      "text": "人間じゃない……。",
+      "chapter": 3,
+      "page": 2,
+      "line": 1
+    },
+    {
+      "id": "bd-3-2-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "alarmed",
+      "text": "That can't be human.",
+      "chapter": 3,
+      "page": 2,
+      "line": 1
+    },
+    {
+      "id": "bd-3-3-1-ja",
+      "profile": "manga:bystander",
+      "language": "ja",
+      "mood": "alarmed",
+      "text": "助けて！",
+      "chapter": 3,
+      "page": 3,
+      "line": 1
+    },
+    {
+      "id": "bd-3-3-1-en-US",
+      "profile": "manga:bystander",
+      "language": "en-US",
+      "mood": "alarmed",
+      "text": "Help!",
+      "chapter": 3,
+      "page": 3,
+      "line": 1
+    },
+    {
+      "id": "bd-3-4-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "urgent",
+      "text": "レン、ソラ、家から出るな！",
+      "chapter": 3,
+      "page": 4,
+      "line": 1
+    },
+    {
+      "id": "bd-3-4-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "urgent",
+      "text": "Ren, Sora! Stay inside!",
+      "chapter": 3,
+      "page": 4,
+      "line": 1
+    },
+    {
+      "id": "bd-3-5-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "worried",
+      "text": "誰かが助けを求めている。",
+      "chapter": 3,
+      "page": 5,
+      "line": 1
+    },
+    {
+      "id": "bd-3-5-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "worried",
+      "text": "Someone's calling for help.",
+      "chapter": 3,
+      "page": 5,
+      "line": 1
+    },
+    {
+      "id": "bd-3-6-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "urgent",
+      "text": "中に誰かがいる！",
+      "chapter": 3,
+      "page": 6,
+      "line": 1
+    },
+    {
+      "id": "bd-3-6-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "urgent",
+      "text": "Someone's inside!",
+      "chapter": 3,
+      "page": 6,
+      "line": 1
+    },
+    {
+      "id": "bd-3-7-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "worried",
+      "text": "誰かいますか？",
+      "chapter": 3,
+      "page": 7,
+      "line": 1
+    },
+    {
+      "id": "bd-3-7-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "worried",
+      "text": "Is anyone there?",
+      "chapter": 3,
+      "page": 7,
+      "line": 1
+    },
+    {
+      "id": "bd-3-8-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "warm",
+      "text": "大丈夫、今助ける！",
+      "chapter": 3,
+      "page": 8,
+      "line": 1
+    },
+    {
+      "id": "bd-3-8-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "It's okay. I'll help you!",
+      "chapter": 3,
+      "page": 8,
+      "line": 1
+    },
+    {
+      "id": "bd-3-9-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "determined",
+      "text": "もう少しだ、待っていて！",
+      "chapter": 3,
+      "page": 9,
+      "line": 1
+    },
+    {
+      "id": "bd-3-9-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "determined",
+      "text": "Almost there. Hold on!",
+      "chapter": 3,
+      "page": 9,
+      "line": 1
+    },
+    {
+      "id": "bd-3-10-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "alarmed",
+      "text": "そんな……！",
+      "chapter": 3,
+      "page": 10,
+      "line": 1
+    },
+    {
+      "id": "bd-3-10-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "alarmed",
+      "text": "No...!",
+      "chapter": 3,
+      "page": 10,
+      "line": 1
+    },
+    {
+      "id": "bd-3-11-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "alarmed",
+      "text": "逃げなきゃ。",
+      "chapter": 3,
+      "page": 11,
+      "line": 1
+    },
+    {
+      "id": "bd-3-11-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "alarmed",
+      "text": "I have to get away.",
+      "chapter": 3,
+      "page": 11,
+      "line": 1
+    },
+    {
+      "id": "bd-3-12-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "urgent",
+      "text": "ガシャーン！",
+      "chapter": 3,
+      "page": 12,
+      "line": 1
+    },
+    {
+      "id": "bd-3-12-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "urgent",
+      "text": "Crash!",
+      "chapter": 3,
+      "page": 12,
+      "line": 1
+    },
+    {
+      "id": "bd-3-13-1-ja",
+      "profile": "manga:kaito",
+      "language": "ja",
+      "mood": "alarmed",
+      "text": "誰か、助けて！",
+      "chapter": 3,
+      "page": 13,
+      "line": 1
+    },
+    {
+      "id": "bd-3-13-1-en-US",
+      "profile": "manga:kaito",
+      "language": "en-US",
+      "mood": "alarmed",
+      "text": "Somebody, help!",
+      "chapter": 3,
+      "page": 13,
+      "line": 1
+    },
+    {
+      "id": "bd-3-15-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "cold",
+      "text": "俺はトクコ。赤の悪魔だ。",
+      "chapter": 3,
+      "page": 15,
+      "line": 1
+    },
+    {
+      "id": "bd-3-15-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "I am Tokuko. The Red Demon.",
+      "chapter": 3,
+      "page": 15,
+      "line": 1
+    },
+    {
+      "id": "bd-3-16-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "cold",
+      "text": "青の悪魔はどこだ？",
+      "chapter": 3,
+      "page": 16,
+      "line": 1
+    },
+    {
+      "id": "bd-3-16-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Where is the Blue Demon?",
+      "chapter": 3,
+      "page": 16,
+      "line": 1
+    },
+    {
+      "id": "bd-3-17-1-ja",
+      "profile": "manga:bystander",
+      "language": "ja",
+      "mood": "alarmed",
+      "text": "何が起きているんだ？",
+      "chapter": 3,
+      "page": 17,
+      "line": 1
+    },
+    {
+      "id": "bd-3-17-1-en-US",
+      "profile": "manga:bystander",
+      "language": "en-US",
+      "mood": "alarmed",
+      "text": "What's happening?",
+      "chapter": 3,
+      "page": 17,
+      "line": 1
+    },
+    {
+      "id": "bd-3-18-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "cold",
+      "text": "10秒だけ待ってやる。",
+      "chapter": 3,
+      "page": 18,
+      "line": 1
+    },
+    {
+      "id": "bd-3-18-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "I'll give you ten seconds.",
+      "chapter": 3,
+      "page": 18,
+      "line": 1
+    },
+    {
+      "id": "bd-3-19-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "cold",
+      "text": "10……9……1。",
+      "chapter": 3,
+      "page": 19,
+      "line": 1
+    },
+    {
+      "id": "bd-3-19-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Ten... nine... one.",
+      "chapter": 3,
+      "page": 19,
+      "line": 1
+    },
+    {
+      "id": "bd-3-20-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "surprised",
+      "text": "なるほど。お前が青の悪魔か。",
+      "chapter": 3,
+      "page": 20,
+      "line": 1
+    },
+    {
+      "id": "bd-3-20-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "surprised",
+      "text": "I see. You're the Blue Demon.",
+      "chapter": 3,
+      "page": 20,
+      "line": 1
+    },
+    {
+      "id": "bd-4-1-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "よくわかったな。",
+      "chapter": 4,
+      "page": 1,
+      "line": 1
+    },
+    {
+      "id": "bd-4-1-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "You figured it out.",
+      "chapter": 4,
+      "page": 1,
+      "line": 1
+    },
+    {
+      "id": "bd-4-2-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "mocking",
+      "text": "ハハハ！",
+      "chapter": 4,
+      "page": 2,
+      "line": 1
+    },
+    {
+      "id": "bd-4-2-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "mocking",
+      "text": "Ha ha ha!",
+      "chapter": 4,
+      "page": 2,
+      "line": 1
+    },
+    {
+      "id": "bd-4-3-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "この血脈に一万年以上封じられていた。",
+      "chapter": 4,
+      "page": 3,
+      "line": 1
+    },
+    {
+      "id": "bd-4-3-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "I've been sealed in this bloodline for more than ten thousand years.",
+      "chapter": 4,
+      "page": 3,
+      "line": 1
+    },
+    {
+      "id": "bd-4-4-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "relieved",
+      "text": "やっと自由になった。",
+      "chapter": 4,
+      "page": 4,
+      "line": 1
+    },
+    {
+      "id": "bd-4-4-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "relieved",
+      "text": "Finally, I'm free.",
+      "chapter": 4,
+      "page": 4,
+      "line": 1
+    },
+    {
+      "id": "bd-4-5-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "worried",
+      "text": "青の悪魔……。",
+      "chapter": 4,
+      "page": 5,
+      "line": 1
+    },
+    {
+      "id": "bd-4-5-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "worried",
+      "text": "Blue Demon...",
+      "chapter": 4,
+      "page": 5,
+      "line": 1
+    },
+    {
+      "id": "bd-4-6-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "determined",
+      "text": "俺の自由を奪う悪魔は許さない。",
+      "chapter": 4,
+      "page": 6,
+      "line": 1
+    },
+    {
+      "id": "bd-4-6-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "determined",
+      "text": "I won't forgive a demon who takes away my freedom.",
+      "chapter": 4,
+      "page": 6,
+      "line": 1
+    },
+    {
+      "id": "bd-4-7-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "angry",
+      "text": "来い！",
+      "chapter": 4,
+      "page": 7,
+      "line": 1
+    },
+    {
+      "id": "bd-4-7-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "angry",
+      "text": "Come on!",
+      "chapter": 4,
+      "page": 7,
+      "line": 1
+    },
+    {
+      "id": "bd-4-8-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "mocking",
+      "text": "遅いな。",
+      "chapter": 4,
+      "page": 8,
+      "line": 1
+    },
+    {
+      "id": "bd-4-8-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "mocking",
+      "text": "Too slow.",
+      "chapter": 4,
+      "page": 8,
+      "line": 1
+    },
+    {
+      "id": "bd-4-9-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "俺の速さには秘密がある。",
+      "chapter": 4,
+      "page": 9,
+      "line": 1
+    },
+    {
+      "id": "bd-4-9-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "There's a secret to my speed.",
+      "chapter": 4,
+      "page": 9,
+      "line": 1
+    },
+    {
+      "id": "bd-4-10-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "思考でも、物語でも、死者でも構わない。",
+      "chapter": 4,
+      "page": 10,
+      "line": 1
+    },
+    {
+      "id": "bd-4-10-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Thoughts, stories, even the dead. It doesn't matter.",
+      "chapter": 4,
+      "page": 10,
+      "line": 1
+    },
+    {
+      "id": "bd-4-11-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "俺の体は相手より速くなる。",
+      "chapter": 4,
+      "page": 11,
+      "line": 1
+    },
+    {
+      "id": "bd-4-11-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "My body becomes faster than my opponent.",
+      "chapter": 4,
+      "page": 11,
+      "line": 1
+    },
+    {
+      "id": "bd-4-12-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "surprised",
+      "text": "何だと？",
+      "chapter": 4,
+      "page": 12,
+      "line": 1
+    },
+    {
+      "id": "bd-4-12-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "surprised",
+      "text": "What?",
+      "chapter": 4,
+      "page": 12,
+      "line": 1
+    },
+    {
+      "id": "bd-4-13-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "urgent",
+      "text": "ドドドッ！",
+      "chapter": 4,
+      "page": 13,
+      "line": 1
+    },
+    {
+      "id": "bd-4-13-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "urgent",
+      "text": "Thud, thud, thud!",
+      "chapter": 4,
+      "page": 13,
+      "line": 1
+    },
+    {
+      "id": "bd-4-14-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "angry",
+      "text": "まだだ！",
+      "chapter": 4,
+      "page": 14,
+      "line": 1
+    },
+    {
+      "id": "bd-4-14-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "angry",
+      "text": "I'm not done!",
+      "chapter": 4,
+      "page": 14,
+      "line": 1
+    },
+    {
+      "id": "bd-4-15-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "angry",
+      "text": "これならどうだ！",
+      "chapter": 4,
+      "page": 15,
+      "line": 1
+    },
+    {
+      "id": "bd-4-15-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "angry",
+      "text": "Try this!",
+      "chapter": 4,
+      "page": 15,
+      "line": 1
+    },
+    {
+      "id": "bd-4-16-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "mocking",
+      "text": "それだけか？",
+      "chapter": 4,
+      "page": 16,
+      "line": 1
+    },
+    {
+      "id": "bd-4-16-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "mocking",
+      "text": "Is that all?",
+      "chapter": 4,
+      "page": 16,
+      "line": 1
+    },
+    {
+      "id": "bd-4-17-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "返してやる。",
+      "chapter": 4,
+      "page": 17,
+      "line": 1
+    },
+    {
+      "id": "bd-4-17-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Here. Take it back.",
+      "chapter": 4,
+      "page": 17,
+      "line": 1
+    },
+    {
+      "id": "bd-4-18-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "urgent",
+      "text": "光速の一撃。",
+      "chapter": 4,
+      "page": 18,
+      "line": 1
+    },
+    {
+      "id": "bd-4-18-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "urgent",
+      "text": "A strike at the speed of light.",
+      "chapter": 4,
+      "page": 18,
+      "line": 1
+    },
+    {
+      "id": "bd-4-19-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "angry",
+      "text": "本気を見せてやる。ブラッド・アトミック・ボム！",
+      "chapter": 4,
+      "page": 19,
+      "line": 1
+    },
+    {
+      "id": "bd-4-19-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "angry",
+      "text": "I'll show you my true power. Blood Atomic Bomb!",
+      "chapter": 4,
+      "page": 19,
+      "line": 1
+    },
+    {
+      "id": "bd-5-1-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "mocking",
+      "text": "俺には熱い風呂みたいなものだ。",
+      "chapter": 5,
+      "page": 1,
+      "line": 1
+    },
+    {
+      "id": "bd-5-1-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "mocking",
+      "text": "It's like a hot bath to me.",
+      "chapter": 5,
+      "page": 1,
+      "line": 1
+    },
+    {
+      "id": "bd-5-2-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "cold",
+      "text": "お前にも熱の限界はある。",
+      "chapter": 5,
+      "page": 2,
+      "line": 1
+    },
+    {
+      "id": "bd-5-2-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Even you have a limit when it comes to heat.",
+      "chapter": 5,
+      "page": 2,
+      "line": 1
+    },
+    {
+      "id": "bd-5-3-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "cold",
+      "text": "長く走れば体温は上がる。",
+      "chapter": 5,
+      "page": 3,
+      "line": 1
+    },
+    {
+      "id": "bd-5-3-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Run long enough and your temperature rises.",
+      "chapter": 5,
+      "page": 3,
+      "line": 1
+    },
+    {
+      "id": "bd-5-4-1-ja",
+      "profile": "manga:tokuko",
+      "language": "ja",
+      "mood": "mocking",
+      "text": "俺はいつも勝つ。",
+      "chapter": 5,
+      "page": 4,
+      "line": 1
+    },
+    {
+      "id": "bd-5-4-1-en-US",
+      "profile": "manga:tokuko",
+      "language": "en-US",
+      "mood": "mocking",
+      "text": "I always win.",
+      "chapter": 5,
+      "page": 4,
+      "line": 1
+    },
+    {
+      "id": "bd-5-5-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "determined",
+      "text": "なら、その前に終わらせる。",
+      "chapter": 5,
+      "page": 5,
+      "line": 1
+    },
+    {
+      "id": "bd-5-5-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "determined",
+      "text": "Then I'll finish this before that happens.",
+      "chapter": 5,
+      "page": 5,
+      "line": 1
+    },
+    {
+      "id": "bd-5-6-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "キネティック・パンチ。",
+      "chapter": 5,
+      "page": 6,
+      "line": 1
+    },
+    {
+      "id": "bd-5-6-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Kinetic Punch.",
+      "chapter": 5,
+      "page": 6,
+      "line": 1
+    },
+    {
+      "id": "bd-5-7-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "マッハ10。",
+      "chapter": 5,
+      "page": 7,
+      "line": 1
+    },
+    {
+      "id": "bd-5-7-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Mach ten.",
+      "chapter": 5,
+      "page": 7,
+      "line": 1
+    },
+    {
+      "id": "bd-5-8-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "弱った今でも5000度まで耐えられる。",
+      "chapter": 5,
+      "page": 8,
+      "line": 1
+    },
+    {
+      "id": "bd-5-8-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Even weakened, I can withstand five thousand degrees.",
+      "chapter": 5,
+      "page": 8,
+      "line": 1
+    },
+    {
+      "id": "bd-5-9-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "本来の力なら青い太陽の熱にも耐える。",
+      "chapter": 5,
+      "page": 9,
+      "line": 1
+    },
+    {
+      "id": "bd-5-9-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "At my true strength, I can withstand the heat of a blue sun.",
+      "chapter": 5,
+      "page": 9,
+      "line": 1
+    },
+    {
+      "id": "bd-5-10-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "urgent",
+      "text": "ドン！",
+      "chapter": 5,
+      "page": 10,
+      "line": 1
+    },
+    {
+      "id": "bd-5-10-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "urgent",
+      "text": "Boom!",
+      "chapter": 5,
+      "page": 10,
+      "line": 1
+    },
+    {
+      "id": "bd-5-11-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "まだ終わらない。",
+      "chapter": 5,
+      "page": 11,
+      "line": 1
+    },
+    {
+      "id": "bd-5-11-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "I'm not finished.",
+      "chapter": 5,
+      "page": 11,
+      "line": 1
+    },
+    {
+      "id": "bd-5-12-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "次だ。",
+      "chapter": 5,
+      "page": 12,
+      "line": 1
+    },
+    {
+      "id": "bd-5-12-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Next.",
+      "chapter": 5,
+      "page": 12,
+      "line": 1
+    },
+    {
+      "id": "bd-5-13-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "urgent",
+      "text": "ズドン！",
+      "chapter": 5,
+      "page": 13,
+      "line": 1
+    },
+    {
+      "id": "bd-5-13-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "urgent",
+      "text": "Crash!",
+      "chapter": 5,
+      "page": 13,
+      "line": 1
+    },
+    {
+      "id": "bd-5-14-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "5000発。",
+      "chapter": 5,
+      "page": 14,
+      "line": 1
+    },
+    {
+      "id": "bd-5-14-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Five thousand strikes.",
+      "chapter": 5,
+      "page": 14,
+      "line": 1
+    },
+    {
+      "id": "bd-5-15-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "俺は容赦しない。",
+      "chapter": 5,
+      "page": 15,
+      "line": 1
+    },
+    {
+      "id": "bd-5-15-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "I show no mercy.",
+      "chapter": 5,
+      "page": 15,
+      "line": 1
+    },
+    {
+      "id": "bd-5-16-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "フィリック、1パーセント。",
+      "chapter": 5,
+      "page": 16,
+      "line": 1
+    },
+    {
+      "id": "bd-5-16-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Flick. One percent.",
+      "chapter": 5,
+      "page": 16,
+      "line": 1
+    },
+    {
+      "id": "bd-5-17-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "quiet",
+      "text": "衝撃は5000マイル以上先へ。",
+      "chapter": 5,
+      "page": 17,
+      "line": 1
+    },
+    {
+      "id": "bd-5-17-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "quiet",
+      "text": "The shockwave reached more than five thousand miles.",
+      "chapter": 5,
+      "page": 17,
+      "line": 1
+    },
+    {
+      "id": "bd-5-18-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "quiet",
+      "text": "赤の悪魔の姿が消えた。",
+      "chapter": 5,
+      "page": 18,
+      "line": 1
+    },
+    {
+      "id": "bd-5-18-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "quiet",
+      "text": "The Red Demon disappeared.",
+      "chapter": 5,
+      "page": 18,
+      "line": 1
+    },
+    {
+      "id": "bd-5-19-1-ja",
+      "profile": "manga:blue",
+      "language": "ja",
+      "mood": "cold",
+      "text": "フィックス。",
+      "chapter": 5,
+      "page": 19,
+      "line": 1
+    },
+    {
+      "id": "bd-5-19-1-en-US",
+      "profile": "manga:blue",
+      "language": "en-US",
+      "mood": "cold",
+      "text": "Fix.",
+      "chapter": 5,
+      "page": 19,
+      "line": 1
+    },
+    {
+      "id": "bd-5-20-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "quiet",
+      "text": "街は元に戻り、人々の記憶は消えた。",
+      "chapter": 5,
+      "page": 20,
+      "line": 1
+    },
+    {
+      "id": "bd-5-20-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "quiet",
+      "text": "The city was restored, and the people's memories vanished.",
+      "chapter": 5,
+      "page": 20,
+      "line": 1
+    },
+    {
+      "id": "bd-5-21-1-ja",
+      "profile": "manga:narrator",
+      "language": "ja",
+      "mood": "quiet",
+      "text": "カイトに戻った。第5話・完。",
+      "chapter": 5,
+      "page": 21,
+      "line": 1
+    },
+    {
+      "id": "bd-5-21-1-en-US",
+      "profile": "manga:narrator",
+      "language": "en-US",
+      "mood": "quiet",
+      "text": "He returned to Kaito. End of chapter five.",
+      "chapter": 5,
+      "page": 21,
+      "line": 1
+    },
+    {
+      "id": "chat-kai-1-en-US",
+      "profile": "chat:kai",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "How can I help you today?"
+    },
+    {
+      "id": "chat-kai-1-ja",
+      "profile": "chat:kai",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "今日はどのようなお手伝いができますか？"
+    },
+    {
+      "id": "chat-kai-2-en-US",
+      "profile": "chat:kai",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Welcome back. We can continue where you left off."
+    },
+    {
+      "id": "chat-kai-2-ja",
+      "profile": "chat:kai",
+      "language": "ja",
+      "mood": "warm",
+      "text": "おかえりなさい。前回の続きから始められます。"
+    },
+    {
+      "id": "chat-kai-3-en-US",
+      "profile": "chat:kai",
+      "language": "en-US",
+      "mood": "happy",
+      "text": "Your project is ready to review."
+    },
+    {
+      "id": "chat-kai-3-ja",
+      "profile": "chat:kai",
+      "language": "ja",
+      "mood": "happy",
+      "text": "プロジェクトを確認できるようになりました。"
+    },
+    {
+      "id": "chat-kai-4-en-US",
+      "profile": "chat:kai",
+      "language": "en-US",
+      "mood": "serious",
+      "text": "Please review these details before continuing."
+    },
+    {
+      "id": "chat-kai-4-ja",
+      "profile": "chat:kai",
+      "language": "ja",
+      "mood": "serious",
+      "text": "続ける前に、これらの詳細を確認してください。"
+    },
+    {
+      "id": "chat-kai-5-en-US",
+      "profile": "chat:kai",
+      "language": "en-US",
+      "mood": "calm",
+      "text": "I couldn't complete that request. Here are the available options."
+    },
+    {
+      "id": "chat-kai-5-ja",
+      "profile": "chat:kai",
+      "language": "ja",
+      "mood": "calm",
+      "text": "リクエストを完了できませんでした。利用できる選択肢はこちらです。"
+    },
+    {
+      "id": "chat-luna-1-en-US",
+      "profile": "chat:luna",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "How can I help you today?"
+    },
+    {
+      "id": "chat-luna-1-ja",
+      "profile": "chat:luna",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "今日はどのようなお手伝いができますか？"
+    },
+    {
+      "id": "chat-luna-2-en-US",
+      "profile": "chat:luna",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Welcome back. We can continue where you left off."
+    },
+    {
+      "id": "chat-luna-2-ja",
+      "profile": "chat:luna",
+      "language": "ja",
+      "mood": "warm",
+      "text": "おかえりなさい。前回の続きから始められます。"
+    },
+    {
+      "id": "chat-luna-3-en-US",
+      "profile": "chat:luna",
+      "language": "en-US",
+      "mood": "happy",
+      "text": "Your project is ready to review."
+    },
+    {
+      "id": "chat-luna-3-ja",
+      "profile": "chat:luna",
+      "language": "ja",
+      "mood": "happy",
+      "text": "プロジェクトを確認できるようになりました。"
+    },
+    {
+      "id": "chat-luna-4-en-US",
+      "profile": "chat:luna",
+      "language": "en-US",
+      "mood": "serious",
+      "text": "Please review these details before continuing."
+    },
+    {
+      "id": "chat-luna-4-ja",
+      "profile": "chat:luna",
+      "language": "ja",
+      "mood": "serious",
+      "text": "続ける前に、これらの詳細を確認してください。"
+    },
+    {
+      "id": "chat-luna-5-en-US",
+      "profile": "chat:luna",
+      "language": "en-US",
+      "mood": "calm",
+      "text": "I couldn't complete that request. Here are the available options."
+    },
+    {
+      "id": "chat-luna-5-ja",
+      "profile": "chat:luna",
+      "language": "ja",
+      "mood": "calm",
+      "text": "リクエストを完了できませんでした。利用できる選択肢はこちらです。"
+    },
+    {
+      "id": "chat-atlas-1-en-US",
+      "profile": "chat:atlas",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "How can I help you today?"
+    },
+    {
+      "id": "chat-atlas-1-ja",
+      "profile": "chat:atlas",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "今日はどのようなお手伝いができますか？"
+    },
+    {
+      "id": "chat-atlas-2-en-US",
+      "profile": "chat:atlas",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Welcome back. We can continue where you left off."
+    },
+    {
+      "id": "chat-atlas-2-ja",
+      "profile": "chat:atlas",
+      "language": "ja",
+      "mood": "warm",
+      "text": "おかえりなさい。前回の続きから始められます。"
+    },
+    {
+      "id": "chat-atlas-3-en-US",
+      "profile": "chat:atlas",
+      "language": "en-US",
+      "mood": "happy",
+      "text": "Your project is ready to review."
+    },
+    {
+      "id": "chat-atlas-3-ja",
+      "profile": "chat:atlas",
+      "language": "ja",
+      "mood": "happy",
+      "text": "プロジェクトを確認できるようになりました。"
+    },
+    {
+      "id": "chat-atlas-4-en-US",
+      "profile": "chat:atlas",
+      "language": "en-US",
+      "mood": "serious",
+      "text": "Please review these details before continuing."
+    },
+    {
+      "id": "chat-atlas-4-ja",
+      "profile": "chat:atlas",
+      "language": "ja",
+      "mood": "serious",
+      "text": "続ける前に、これらの詳細を確認してください。"
+    },
+    {
+      "id": "chat-atlas-5-en-US",
+      "profile": "chat:atlas",
+      "language": "en-US",
+      "mood": "calm",
+      "text": "I couldn't complete that request. Here are the available options."
+    },
+    {
+      "id": "chat-atlas-5-ja",
+      "profile": "chat:atlas",
+      "language": "ja",
+      "mood": "calm",
+      "text": "リクエストを完了できませんでした。利用できる選択肢はこちらです。"
+    },
+    {
+      "id": "chat-nova-1-en-US",
+      "profile": "chat:nova",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "How can I help you today?"
+    },
+    {
+      "id": "chat-nova-1-ja",
+      "profile": "chat:nova",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "今日はどのようなお手伝いができますか？"
+    },
+    {
+      "id": "chat-nova-2-en-US",
+      "profile": "chat:nova",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Welcome back. We can continue where you left off."
+    },
+    {
+      "id": "chat-nova-2-ja",
+      "profile": "chat:nova",
+      "language": "ja",
+      "mood": "warm",
+      "text": "おかえりなさい。前回の続きから始められます。"
+    },
+    {
+      "id": "chat-nova-3-en-US",
+      "profile": "chat:nova",
+      "language": "en-US",
+      "mood": "happy",
+      "text": "Your project is ready to review."
+    },
+    {
+      "id": "chat-nova-3-ja",
+      "profile": "chat:nova",
+      "language": "ja",
+      "mood": "happy",
+      "text": "プロジェクトを確認できるようになりました。"
+    },
+    {
+      "id": "chat-nova-4-en-US",
+      "profile": "chat:nova",
+      "language": "en-US",
+      "mood": "serious",
+      "text": "Please review these details before continuing."
+    },
+    {
+      "id": "chat-nova-4-ja",
+      "profile": "chat:nova",
+      "language": "ja",
+      "mood": "serious",
+      "text": "続ける前に、これらの詳細を確認してください。"
+    },
+    {
+      "id": "chat-nova-5-en-US",
+      "profile": "chat:nova",
+      "language": "en-US",
+      "mood": "calm",
+      "text": "I couldn't complete that request. Here are the available options."
+    },
+    {
+      "id": "chat-nova-5-ja",
+      "profile": "chat:nova",
+      "language": "ja",
+      "mood": "calm",
+      "text": "リクエストを完了できませんでした。利用できる選択肢はこちらです。"
+    },
+    {
+      "id": "chat-echo-1-en-US",
+      "profile": "chat:echo",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "How can I help you today?"
+    },
+    {
+      "id": "chat-echo-1-ja",
+      "profile": "chat:echo",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "今日はどのようなお手伝いができますか？"
+    },
+    {
+      "id": "chat-echo-2-en-US",
+      "profile": "chat:echo",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Welcome back. We can continue where you left off."
+    },
+    {
+      "id": "chat-echo-2-ja",
+      "profile": "chat:echo",
+      "language": "ja",
+      "mood": "warm",
+      "text": "おかえりなさい。前回の続きから始められます。"
+    },
+    {
+      "id": "chat-echo-3-en-US",
+      "profile": "chat:echo",
+      "language": "en-US",
+      "mood": "happy",
+      "text": "Your project is ready to review."
+    },
+    {
+      "id": "chat-echo-3-ja",
+      "profile": "chat:echo",
+      "language": "ja",
+      "mood": "happy",
+      "text": "プロジェクトを確認できるようになりました。"
+    },
+    {
+      "id": "chat-echo-4-en-US",
+      "profile": "chat:echo",
+      "language": "en-US",
+      "mood": "serious",
+      "text": "Please review these details before continuing."
+    },
+    {
+      "id": "chat-echo-4-ja",
+      "profile": "chat:echo",
+      "language": "ja",
+      "mood": "serious",
+      "text": "続ける前に、これらの詳細を確認してください。"
+    },
+    {
+      "id": "chat-echo-5-en-US",
+      "profile": "chat:echo",
+      "language": "en-US",
+      "mood": "calm",
+      "text": "I couldn't complete that request. Here are the available options."
+    },
+    {
+      "id": "chat-echo-5-ja",
+      "profile": "chat:echo",
+      "language": "ja",
+      "mood": "calm",
+      "text": "リクエストを完了できませんでした。利用できる選択肢はこちらです。"
+    },
+    {
+      "id": "chat-aria-1-en-US",
+      "profile": "chat:aria",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "How can I help you today?"
+    },
+    {
+      "id": "chat-aria-1-ja",
+      "profile": "chat:aria",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "今日はどのようなお手伝いができますか？"
+    },
+    {
+      "id": "chat-aria-2-en-US",
+      "profile": "chat:aria",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Welcome back. We can continue where you left off."
+    },
+    {
+      "id": "chat-aria-2-ja",
+      "profile": "chat:aria",
+      "language": "ja",
+      "mood": "warm",
+      "text": "おかえりなさい。前回の続きから始められます。"
+    },
+    {
+      "id": "chat-aria-3-en-US",
+      "profile": "chat:aria",
+      "language": "en-US",
+      "mood": "happy",
+      "text": "Your project is ready to review."
+    },
+    {
+      "id": "chat-aria-3-ja",
+      "profile": "chat:aria",
+      "language": "ja",
+      "mood": "happy",
+      "text": "プロジェクトを確認できるようになりました。"
+    },
+    {
+      "id": "chat-aria-4-en-US",
+      "profile": "chat:aria",
+      "language": "en-US",
+      "mood": "serious",
+      "text": "Please review these details before continuing."
+    },
+    {
+      "id": "chat-aria-4-ja",
+      "profile": "chat:aria",
+      "language": "ja",
+      "mood": "serious",
+      "text": "続ける前に、これらの詳細を確認してください。"
+    },
+    {
+      "id": "chat-aria-5-en-US",
+      "profile": "chat:aria",
+      "language": "en-US",
+      "mood": "calm",
+      "text": "I couldn't complete that request. Here are the available options."
+    },
+    {
+      "id": "chat-aria-5-ja",
+      "profile": "chat:aria",
+      "language": "ja",
+      "mood": "calm",
+      "text": "リクエストを完了できませんでした。利用できる選択肢はこちらです。"
+    },
+    {
+      "id": "chat-orion-1-en-US",
+      "profile": "chat:orion",
+      "language": "en-US",
+      "mood": "neutral",
+      "text": "How can I help you today?"
+    },
+    {
+      "id": "chat-orion-1-ja",
+      "profile": "chat:orion",
+      "language": "ja",
+      "mood": "neutral",
+      "text": "今日はどのようなお手伝いができますか？"
+    },
+    {
+      "id": "chat-orion-2-en-US",
+      "profile": "chat:orion",
+      "language": "en-US",
+      "mood": "warm",
+      "text": "Welcome back. We can continue where you left off."
+    },
+    {
+      "id": "chat-orion-2-ja",
+      "profile": "chat:orion",
+      "language": "ja",
+      "mood": "warm",
+      "text": "おかえりなさい。前回の続きから始められます。"
+    },
+    {
+      "id": "chat-orion-3-en-US",
+      "profile": "chat:orion",
+      "language": "en-US",
+      "mood": "happy",
+      "text": "Your project is ready to review."
+    },
+    {
+      "id": "chat-orion-3-ja",
+      "profile": "chat:orion",
+      "language": "ja",
+      "mood": "happy",
+      "text": "プロジェクトを確認できるようになりました。"
+    },
+    {
+      "id": "chat-orion-4-en-US",
+      "profile": "chat:orion",
+      "language": "en-US",
+      "mood": "serious",
+      "text": "Please review these details before continuing."
+    },
+    {
+      "id": "chat-orion-4-ja",
+      "profile": "chat:orion",
+      "language": "ja",
+      "mood": "serious",
+      "text": "続ける前に、これらの詳細を確認してください。"
+    },
+    {
+      "id": "chat-orion-5-en-US",
+      "profile": "chat:orion",
+      "language": "en-US",
+      "mood": "calm",
+      "text": "I couldn't complete that request. Here are the available options."
+    },
+    {
+      "id": "chat-orion-5-ja",
+      "profile": "chat:orion",
+      "language": "ja",
+      "mood": "calm",
+      "text": "リクエストを完了できませんでした。利用できる選択肢はこちらです。"
+    }
+  ]
+}
