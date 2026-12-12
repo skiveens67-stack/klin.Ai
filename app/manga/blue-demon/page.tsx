@@ -12,7 +12,7 @@ function pageId(owner:string,chapter:number,page:number){
 }
 export default async function Page(){
  if(process.env.VERCEL_ENV==="production"||process.env.KLIN_LIFE_PREVIEW_ENABLED!=="true")notFound();
- const user=await requireAuthenticatedUser();
+ const user=await requireAuthenticatedUser("/manga/blue-demon");
  const owner=await qaOwner(true);
  const jobIds=owner&&owner.id===user.id?BLUE_DEMON_CHAPTER_PLAN.map((c,i)=>c.pages.map((_,j)=>pageId(user.id,i+1,j+1))):null;
  return <AppShell userEmail={user.email??""}><BlueDemonProduction jobIds={jobIds}/></AppShell>;

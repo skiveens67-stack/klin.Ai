@@ -8,8 +8,9 @@ import Link from "next/link";
 import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/browser";
 import { passwordProblem } from "@/lib/password-policy";
+import {safeLoginReturn} from "@/lib/auth-return";
 
-type Props = { mode: "login" | "signup"; initialError?: string; returnTo?: "/admin/qa" | "/agreement" };
+type Props = { mode: "login" | "signup"; initialError?: string; returnTo?: string };
 
 export default function AuthForm({ mode, initialError , returnTo}: Props) {
   const router = useRouter();
@@ -86,11 +87,14 @@ export default function AuthForm({ mode, initialError , returnTo}: Props) {
         setMessage(data.message || "Check your email for an six-digit verification code from Klin.");
       }
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : "Authentication failed. Try again.");
+      if(mode==="login"){
+        const e=caught as {code?:string;status?:number}|null;
+        setError(e?.code==="invalid_credentials"?"Incorrect email or password.":e?.code==="email_not_confirmed"?"Please verify your email before signing in.":e?.status===429?"Too many attempts. Try again later.":"Sign-in is temporarily unavailable. Please try again later or contact Klin support.");
+      }else setError(caught instanceof Error ? caught.message : "Authentication failed. Try again.");
     } finally {
       if (!signedIn) setBusy(false);
     }
-    if (signedIn) { router.replace(returnTo === "/admin/qa" || returnTo === "/agreement" ? returnTo : "/"); router.refresh(); }
+    if (signedIn) { router.replace(safeLoginReturn(returnTo) ?? "/"); router.refresh(); }
   };
 
   const title = mode === "login" ? "Welcome back." : verificationPending ? "Check your email." : "Create your Klin account.";

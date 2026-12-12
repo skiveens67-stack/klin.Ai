@@ -13,7 +13,7 @@ function pageId(owner:string,slug:string,page:number){
 export default async function Page({params}:{params:Promise<{slug:string}>}){
  if(process.env.VERCEL_ENV==="production"||process.env.KLIN_LIFE_PREVIEW_ENABLED!=="true")notFound();
  const {slug}=await params,story=MANGA_ORIGINALS.find(s=>s.slug===slug);if(!story)notFound();
- const user=await requireAuthenticatedUser();const owner=await qaOwner(true);
+ const user=await requireAuthenticatedUser("/manga/originals/"+slug);const owner=await qaOwner(true);
  const jobIds=owner&&owner.id===user.id?Array.from({length:ORIGINAL_PAGES_PER_TITLE},(_,i)=>pageId(user.id,slug,i+1)):null;
  return <AppShell userEmail={user.email??""}><MangaOriginalReader story={story} jobIds={jobIds}/></AppShell>;
 }
