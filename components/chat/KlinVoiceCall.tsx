@@ -1,6 +1,7 @@
 "use client";
 import {useEffect,useRef,useState} from "react";
 import {voicePlainText} from "@/lib/klin-voice-text";
+import {isDeviceAssistantVoice,configureAssistantUtterance} from "@/lib/klin-assistant-voices";
 import {Mic,MicOff,PhoneOff,Square} from "lucide-react";
 import KlinFaceStage from "./KlinFaceStage";
 import {companionSoundError,setCompanionSound,unlockCompanionSound} from "@/lib/klin-companion-audio";
@@ -23,7 +24,7 @@ export default function KlinVoiceCall({accountId,language,voice,freeMessages=fal
   async function speak(text:string,epoch:number){
    if(!alive||paused||epoch!==generation)return;
    setPhase("speaking");
-   if(voice!=="device"){
+   if(!isDeviceAssistantVoice(voice)){
     try{
      const response=await fetch("/api/voice/speak",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({text:text.slice(0,5000),voice}),signal:controller?.signal});
      if(response.ok){const blob=await response.blob();if(!alive||paused||epoch!==generation)return;objectUrl=URL.createObjectURL(blob);player=document.createElement("audio");player.src=objectUrl;player.muted=false;player.volume=1;if(ctx&&ctx.state==="running"){try{speechAnalyser=ctx.createAnalyser();speechAnalyser.fftSize=512;speechSource=ctx.createMediaElementSource(player);speechSource.connect(speechAnalyser);speechAnalyser.connect(ctx.destination);const values=new Float32Array(speechAnalyser.fftSize);speechMeter=window.setInterval(()=>{if(!alive||epoch!==generation||!speechAnalyser)return;speechAnalyser.getFloatTimeDomainData(values);let total=0;for(const v of values)total+=v*v;setMouthLevel(Math.min(1,Math.sqrt(total/values.length)*7));},75)}catch{speechSource?.disconnect();speechAnalyser?.disconnect();speechSource=null;speechAnalyser=null;}}await new Promise<void>((resolve,reject)=>{finishSpeech=resolve;player!.onended=()=>resolve();player!.onerror=()=>reject(Error("Audio playback failed"));timeout=window.setTimeout(()=>reject(Error("Speech playback timed out")),60000);player!.play().catch(reject)});stopSpeech();return;}
@@ -31,7 +32,7 @@ export default function KlinVoiceCall({accountId,language,voice,freeMessages=fal
    }
    if(!alive||paused||epoch!==generation)return;
    if(typeof speechSynthesis==="undefined")throw Error("Voice playback is unavailable on this device.");
-   await new Promise<void>((resolve,reject)=>{finishSpeech=resolve;const u=new SpeechSynthesisUtterance(text.slice(0,5000));u.lang=language==="auto"?(/[¿¡ñáéíóú]/i.test(text)?"es":"en"):language;const v=speechSynthesis.getVoices().find(x=>x.lang.toLowerCase().startsWith(u.lang.toLowerCase()));if(v)u.voice=v;u.onboundary=()=>{if(!alive||epoch!==generation)return;setMouthLevel(.7);window.clearTimeout(boundaryTimer);boundaryTimer=window.setTimeout(()=>{if(alive&&epoch===generation)setMouthLevel(0)},140)};u.onend=()=>resolve();u.onerror=e=>{if(e.error==="interrupted"||e.error==="canceled")resolve();else reject(Error("Device voice unavailable."))};timeout=window.setTimeout(()=>reject(Error("Device speech timed out")),60000);speechSynthesis.resume();speechSynthesis.speak(u)});
+   await new Promise<void>((resolve,reject)=>{finishSpeech=resolve;const u=new SpeechSynthesisUtterance(text.slice(0,5000));u.lang=language==="auto"?(/[¿¡ñáéíóú]/i.test(text)?"es":"en"):language;configureAssistantUtterance(u,voice,speechSynthesis.getVoices());u.onboundary=()=>{if(!alive||epoch!==generation)return;setMouthLevel(.7);window.clearTimeout(boundaryTimer);boundaryTimer=window.setTimeout(()=>{if(alive&&epoch===generation)setMouthLevel(0)},140)};u.onend=()=>resolve();u.onerror=e=>{if(e.error==="interrupted"||e.error==="canceled")resolve();else reject(Error("Device voice unavailable."))};timeout=window.setTimeout(()=>reject(Error("Device speech timed out")),60000);speechSynthesis.resume();speechSynthesis.speak(u)});
    stopSpeech();
   }
   async function handleAudio(blob:Blob,epoch:number){

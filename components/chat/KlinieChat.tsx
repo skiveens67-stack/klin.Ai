@@ -18,6 +18,7 @@ import {voicePlainText} from "@/lib/klin-voice-text";
 import KlinVoiceCall from "@/components/chat/KlinVoiceCall";
 import KlinEducation from "@/components/chat/KlinEducation";
 import {LANGUAGES,VOICES} from "@/lib/chat-preferences";
+import {isDeviceAssistantVoice,configureAssistantUtterance} from "@/lib/klin-assistant-voices";
 import {downloadChatExport,exportKind,type ExportKind} from "@/lib/chat-export";
 import {CHAT_FILE_ACCEPT,CHAT_FILE_BUCKET,CHAT_FILE_MAX,CHAT_FILE_COUNT,cleanFileName,fileMime,validFileId,type ChatAttachment} from "@/lib/chat-files";
 import {
@@ -530,10 +531,11 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
     if (speakingId) return;
     setSpeakingId(message.id);const epoch=++speechEpoch.current;
     try {
-      if(voice==="device"&&typeof speechSynthesis!=="undefined"){
+      if(isDeviceAssistantVoice(voice)){
+        if(typeof speechSynthesis==="undefined")throw Error("Device voice playback is unavailable.");
         const utterance=new SpeechSynthesisUtterance(voicePlainText(message.content));if(language!=="auto")utterance.lang=language;else utterance.lang=/[¿¡ñáéíóú]/i.test(message.content)?"es":"en";
-        const chosen=speechSynthesis.getVoices().find(v=>v.lang.toLowerCase().startsWith(utterance.lang));if(chosen)utterance.voice=chosen;
-        utterance.onend=()=>setSpeakingId(null);utterance.onerror=()=>setSpeakingId(null);speechSynthesis.speak(utterance);return;
+        configureAssistantUtterance(utterance,voice,speechSynthesis.getVoices());
+        utterance.onend=()=>{if(epoch===speechEpoch.current)setSpeakingId(null)};utterance.onerror=()=>{if(epoch===speechEpoch.current){setSpeakingId(null);setNotice("Device voice playback unavailable.");}};speechSynthesis.speak(utterance);return;
       }
       const response = await fetch("/api/voice/speak", {
         method: "POST",
@@ -544,7 +546,7 @@ export default function KlinieChat({ assistantKey = "klinie", assistantName = "K
       });
       if (!response.ok) {
         const result = await response.json().catch(() => ({})) as { error?: string };
-        throw new Error(result.error || "Deepgram speech generation failed.");
+        throw new Error(result.error || "Voice playback failed.");
       }
       const audioUrl = URL.createObjectURL(await response.blob());
       if(epoch!==speechEpoch.current){URL.revokeObjectURL(audioUrl);return;}
