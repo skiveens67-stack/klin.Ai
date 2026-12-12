@@ -15,5 +15,5 @@ export default async function Page(){
  const user=await requireAuthenticatedUser("/manga/blue-demon");
  const owner=await qaOwner(true);
  const jobIds=owner&&owner.id===user.id?BLUE_DEMON_CHAPTER_PLAN.map((c,i)=>c.pages.map((_,j)=>pageId(user.id,i+1,j+1))):null;
- return <AppShell userEmail={user.email??""}><BlueDemonProduction jobIds={jobIds}/></AppShell>;
+ return <AppShell userEmail={user.email??""}><BlueDemonProduction jobIds={jobIds} profileKey={createHash("sha256").update("blue-demon-reader:"+user.id).digest("hex").slice(0,32)} artProductionEnabled={process.env.BLUE_DEMON_ART_PRODUCTION_ENABLED==="true"}/></AppShell>;
 }
