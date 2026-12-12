@@ -6,3 +6,6 @@ January–March 2027 proposed calendar, eight distinct dates per month at 23:00 
 
 ## Cartoon direction
 All 32 episode concepts use the same original colorful rounded-robot cartoon look. The scripted preview now renders responsive vector scenery for indoor and outdoor locations, distinct character colors, a custom dog illustration, expressive speaking poses and a caption panel, replacing emoji stand-ins. These are scene previews, not fully animated video or recorded voices. Keep adult locks and educational dialogue unchanged. Mature scripts remain unpublished. Current regular scripts contain eight instances of 'damn' and three of 'crap'; educational scripts contain neither. Production needs motion, voice acting, storyboard and audio review.
+
+## Dialogue update
+Selected regular episodes now contain stronger everyday profanity and are marked 16+ suggested (advisory in private preview, subject to production ratings and age policy). Clean educational scripts, all-ages scripts, and locked adult concepts remain untouched. Regular script word counts: {"damn":0,"crap":1,"shit":6,"fuck":3,"bitch":1,"asshole":1,"hell":1,"bastard":1}. Strong language is contextual, not targeted at protected groups. No adult assets or public releases enabled.

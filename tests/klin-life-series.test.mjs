@@ -11,3 +11,10 @@ test("three future batches, 24 unique episodes, staggered dates and no automatic
  assert.deepEqual(season.episodes.map(e=>e.plannedReleaseAt),season.episodes.map(e=>e.plannedReleaseAt).sort());
  }
 });
+
+test("strong language is limited to older regular previews and absent from educational editions",()=>{
+ const strong=/\b(?:fuck|shit|bitch|asshole|bastard)\b/i;
+ const profanity=/\b(?:fuck|shit|bitch|asshole|bastard|damn|crap|hell)\b/i;
+ for(const e of ALL_EPISODES){assert.ok(!profanity.test(e.educational.join(" ")));if(strong.test(e.regular.join(" ")))assert.equal(e.rating,"16+");}
+ for(const word of ["fuck","shit","bitch","asshole","bastard"])assert.ok(ALL_EPISODES.some(e=>e.regular.some(line=>new RegExp("\\b"+word+"\\b","i").test(line))));
+});
