@@ -5,6 +5,7 @@ import MangaPlayback from "@/components/workspace/MangaPlayback";
 import MangaBatchProduction from "@/components/workspace/MangaBatchProduction";
 import MangaPageTurn,{type PageTurnDirection} from "@/components/workspace/MangaPageTurn";
 import MangaLettering from "@/components/workspace/MangaLettering";
+import BlueDemonLetteringEditor from "@/components/workspace/BlueDemonLetteringEditor";
 import {useBlueDemonPrefs} from "@/components/workspace/useBlueDemonPrefs";
 import {adjacentPage,parsePositionKey,positionKey,type ReadingPosition} from "@/lib/manga-reading-progress";
 import {blueDemonReadLines} from "@/lib/blue-demon-dialogue";
@@ -56,6 +57,7 @@ export default function BlueDemonProduction({jobIds,profileKey,artProductionEnab
  <MangaLettering lines={readLines} language={language} activeLine={activeLine}/><small>{words("文字はイラストと別に表示されます。","Bilingual speech-bubble preview. Final panel placement and lettering require review.")}</small></div></MangaPageTurn></div>
  <div className="klin-guide-actions"><button disabled={!ready||busy||!previousPosition} className="klin-guide-secondary" onClick={()=>navigate(previousPosition)}>{words("前のページ","Previous page")}</button><button disabled={!ready||busy||!nextPosition} className="klin-guide-primary" onClick={()=>navigate(nextPosition)}>{words("次のページ","Next page")}</button><label>{words("ページ移動","Jump to page")} <select disabled={!ready||busy} value={page} onChange={e=>navigate({chapter,page:Number(e.target.value)})}>{c.pages.map((_,i)=><option key={i} value={i}>{i+1}</option>)}</select></label></div>
  </section>
+ {jobIds&&<BlueDemonLetteringEditor profileKey={profileKey} chapter={chapter+1} page={page+1} language={language} lines={readLines} image={image}/>}
  {jobIds&&!artProductionEnabled&&<section className="klin-guide-panel"><h2>Artwork production deferred</h2><p>The owner has selected a features-first development phase. The 100 final illustrations will be generated only after the reader is ready. No generation or Gem charge is available from this screen during this phase.</p></section>}
  {jobIds&&artProductionEnabled&&<section className="klin-guide-panel"><h2>Private owner production</h2><p>{BLUE_DEMON_PAGE_COUNT} planned pages. {completed.length} confirmed ready in this session/recent history (not a full library count). Artwork stays in your private creation library. No automatic publication.</p>
  <p>Choose an existing approved character-reference image saved in Klin. Do not replace the original reference. Imported chat references must first be available as a ready creation asset. Generation uses the existing image allowance and Gem reservation system.</p>
