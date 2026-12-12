@@ -1,0 +1,2 @@
+import test from "node:test";import assert from "node:assert/strict";import {safeLoginReturn} from "../lib/auth-return.ts";
+test("manga and existing approved return paths",()=>{for(const p of ["/manga","/manga/blue-demon","/manga/originals/the-cat-runs-city-hall","/admin/qa","/agreement"])assert.equal(safeLoginReturn(p),p);for(const p of ["//evil.test","https://evil.test","/manga/../admin","/manga/originals/a?next=https://evil.test","/manga/originals/%2f%2fevil.test","/manga/originals/a/b",undefined])assert.equal(safeLoginReturn(p),undefined);});

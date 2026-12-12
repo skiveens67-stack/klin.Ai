@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {BLUE_DEMON_AGE,BLUE_DEMON_CHAPTER_PLAN,BLUE_DEMON_PAGE_COUNT,blueDemonPagePrompt} from "../lib/blue-demon-pages.ts";
+test("15+ edition has 100 distinct page slots and five variable-length chapters",()=>{assert.equal(BLUE_DEMON_AGE,15);assert.equal(BLUE_DEMON_PAGE_COUNT,100);assert.equal(BLUE_DEMON_CHAPTER_PLAN.length,5);assert.ok(BLUE_DEMON_CHAPTER_PLAN.every(c=>c.pages.length>=15));assert.ok(new Set(BLUE_DEMON_CHAPTER_PLAN.map(c=>c.pages.length)).size>1);for(const c of BLUE_DEMON_CHAPTER_PLAN)for(const p of c.pages){assert.ok(p[0].length>10);assert.match(p[1],/[\u3040-\u30ff\u4e00-\u9faf]/);}});
+test("generation prompts use source consistency and non-graphic age-appropriate directions",()=>{const p=blueDemonPagePrompt(1,1);assert.match(p,/reference/);assert.match(p,/no graphic injuries/);assert.match(p,/chapter 1, page 1/);assert.throws(()=>blueDemonPagePrompt(1,100));});
