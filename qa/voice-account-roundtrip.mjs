@@ -40,6 +40,22 @@ async function setVoice(session,accountId,voice,origin=KLIN_QA_APP_URL){
  return response.status;
 }
 
+async function verifyMusicRoute(first, second){
+ const {data,error}=await admin.from("conversations").insert({user_id:first.account.id,title:"Synthetic music test",assistant_key:"klinie"}).select("id").single();
+ assert.equal(error,null);
+ const url=KLIN_QA_APP_URL+"/api/conversations/"+data.id+"/messages";
+ const post=session=>fetch(url,{method:"POST",headers:{origin:KLIN_QA_APP_URL,cookie:session.cookie(),"content-type":"application/json"},body:JSON.stringify({content:"Make a video of me dancing to an original song in space.",attachment_ids:[]}),signal:AbortSignal.timeout(20000)});
+ assert.equal((await post(second)).status,404);
+ const response=await post(first);
+ assert.equal(response.status,422);
+ assert.equal((await response.json()).studio,"/music-video");
+ const messages=await admin.from("messages").insert([
+  {conversation_id:data.id,user_id:first.account.id,role:"user",content:"Make a video of me dancing in an alien arcade with a song.",created_at:"2026-12-12T12:00:00.000Z"},
+  {conversation_id:data.id,user_id:first.account.id,role:"assistant",content:"Scene 1: An astronaut enters the arcade.",created_at:"2026-12-12T12:00:01.000Z"},
+ ]);
+ assert.equal(messages.error,null);
+}
+
 async function verifyMobileChat(first, second) {
  for (const session of [first, second]) {
   const response = await fetch(KLIN_QA_APP_URL+"/api/preview-terms", {
@@ -52,9 +68,9 @@ async function verifyMobileChat(first, second) {
   assert.equal((await response.json()).accepted,true);
  }
  const { chromium } = await import(process.env.KLIN_QA_PLAYWRIGHT_MODULE);
- const browser = await chromium.launch({ executablePath:process.env.KLIN_QA_CHROMIUM_PATH || undefined });
+ const browser = await chromium.launch({ executablePath:process.env.KLIN_QA_CHROMIUM_PATH || undefined,args:["--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"] });
  try {
-  const context = await browser.newContext({ viewport:{ width:390, height:844 }, reducedMotion:"reduce" });
+  const context = await browser.newContext({ viewport:{ width:390, height:844 }, reducedMotion:"reduce",permissions:["microphone"],acceptDownloads:true });
   await context.route("**/*", route => route.request().url().startsWith(KLIN_QA_APP_URL+"/") ? route.continue() : route.abort());
   const page = await context.newPage();
   const open = async (session) => {
@@ -74,9 +90,57 @@ async function verifyMobileChat(first, second) {
   await page.getByLabel("Klinie appearance").selectOption("copper");
   await page.getByLabel("Dog appearance").selectOption("ivory");
   await page.getByRole("button",{ name:"Close settings" }).click();
-  await page.locator("textarea").fill("Can you make me a music video Klin?");
-  await page.getByRole("link", { name:"Open music video studio" }).click();
-  await page.getByRole("heading", { name:"Music video studio" }).waitFor();
+  let modelRequests=0;
+  page.on("request", r=>{if(r.method()==="POST"&&new URL(r.url()).pathname.startsWith("/api/conversations")) modelRequests++;});
+  const composer=page.getByRole("textbox",{name:"Message Klinie"});
+  const studio=page.getByRole("dialog",{name:"Music video studio"});
+  await composer.fill("Can you make me a music video Klin?");
+  await page.getByRole("button", { name:"Open music video studio" }).click();
+  await studio.waitFor();
+  await studio.getByRole("button",{name:"Close studio"}).click();
+  const request="Can u make a video of me dancing in an alien arcade and make a song for it?";
+  await composer.fill(request);
+  await page.getByRole("button", { name:"Send message" }).click();
+  await studio.waitFor();
+  assert.equal(new URL(page.url()).pathname,"/chat");
+  assert.equal(await studio.getByLabel("Style").inputValue(),"electronic");
+  for(const field of ["Front photo","Back photo","Left side photo","Right side photo","Your dance video"]){await studio.getByLabel(field).waitFor();}
+  await studio.getByRole("button",{name:"Record my voice"}).waitFor();
+  await studio.getByRole("button",{name:"Make soundtrack"}).waitFor();
+  assert.equal(modelRequests,0);
+  const output=process.env.KLIN_QA_VISUAL_OUTPUT;
+  if(output){
+   assert(output.startsWith("/"));
+   await page.screenshot({path:output+"/signed-in-studio.png"});
+   await studio.getByRole("checkbox",{name:/I have permission/}).check();
+   await studio.getByLabel("Front photo").setInputFiles(output+"/fixture.png");
+   await studio.getByLabel("Your dance video").setInputFiles(output+"/fixture.mov");
+   await studio.getByLabel("Video title (optional)").fill("Alien arcade");
+   await studio.getByRole("button",{name:"Make soundtrack"}).click();
+   const song=studio.getByRole("link",{name:"Download soundtrack"});
+   await song.waitFor();
+   await studio.getByRole("button",{name:"Create music video"}).click();
+   const downloadLink=studio.getByRole("link",{name:"Download music video"});
+   await downloadLink.waitFor({timeout:35000});
+   for(const link of [song,downloadLink]){
+    const [download]=await Promise.all([page.waitForEvent("download"),link.click()]);
+    await download.saveAs(output+"/authenticated-"+download.suggestedFilename());
+   }
+   assert.deepEqual(await studio.getByLabel("Your music video").evaluate(v=>[v.videoWidth,v.videoHeight]),[640,360]);
+   assert.equal(await studio.locator("progress").evaluate(el=>el.value),100);
+  }
+  assert.equal(modelRequests,0);
+  await studio.getByRole("button",{name:"Close studio"}).click();
+  assert.equal(await composer.inputValue(),request);
+ if(process.env.KLIN_QA_VERIFY_MUSIC_API==="YES"){
+  await page.getByRole("button",{name:"Continue a recent chat"}).click();
+  await page.getByRole("button",{name:"Synthetic music test"}).click();
+  await page.getByText("Scene 1: An astronaut enters the arcade.",{exact:true}).waitFor();
+  await page.getByRole("button",{name:"Create music video from this request"}).click();
+  await studio.getByLabel("Your dance video").waitFor();
+  await studio.getByRole("button",{name:"Close studio"}).click();
+  assert.equal(modelRequests,0);
+ }
   await open(second);
   assert.equal(await voice.inputValue(),"device");
   assert.equal(await page.getByLabel("Klinie appearance").inputValue(),"classic");
@@ -102,9 +166,11 @@ try{
  const firstProfile=await reconnected.auth.auth.getUser(),secondProfile=await second.auth.auth.getUser();
  assert.equal(firstProfile.data.user.user_metadata.klin_voice,"aura-2-arcas-en");
  assert.equal(secondProfile.data.user.user_metadata.klin_voice,"device");
+ const musicRouteVerified=process.env.KLIN_QA_VERIFY_MUSIC_API==="YES";
+ if(musicRouteVerified)await verifyMusicRoute(reconnected,second);
  const mobileChatVerified = Boolean(process.env.KLIN_QA_PLAYWRIGHT_MODULE);
  if (mobileChatVerified) await verifyMobileChat(reconnected, second);
  await reconnected.auth.auth.signOut({scope:"local"});
  await second.auth.auth.signOut({scope:"local"});
- console.log(JSON.stringify({syntheticAccounts:2,realAuth:true,savedAcrossSignIn:true,accountSwitchDenied:true,foreignOriginDenied:true,anonymousDenied:true,mobileChatVerified}));
+ console.log(JSON.stringify({syntheticAccounts:2,realAuth:true,savedAcrossSignIn:true,accountSwitchDenied:true,foreignOriginDenied:true,anonymousDenied:true,mobileChatVerified,musicRouteVerified}));
 }finally{ for(const account of accounts)await admin.auth.admin.deleteUser(account.id); }

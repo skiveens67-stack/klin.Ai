@@ -5,6 +5,7 @@ import {selectOwnedArtwork} from "@/lib/klin-owned-art";
 import {isPreviewOwner} from "@/lib/klin-preview-owner";
 import {relevantOldChats} from "@/lib/klin-old-chat-context";
 import {creationIntent,creationLabel,imageEditPrompt,type CreationRequest} from "@/lib/klin-creation-intent";
+import {MUSIC_VIDEO_INPUTS,MUSIC_VIDEO_ROUTE,musicVideoRequest} from "@/lib/klin-music-request";
 import {refreshPlanGems} from "@/lib/klin-plan-gems";
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -65,8 +66,10 @@ async function handleMessage(request:Request,context:RouteContext,progress?:(sta
     if(!Array.isArray(ids)||ids.length>CHAT_FILE_COUNT||!ids.every(validFileId)||new Set(ids).size!==ids.length)return NextResponse.json({error:"Choose up to five valid attachments."},{status:400});
     const attached=await loadChatAttachments(user.id,ids);
     if(attached.length!==ids.length)return NextResponse.json({error:"One or more attachments are unavailable. Upload them again."},{status:400});
-    progress?.("reading");
     const cleanContent = content.trim();
+    // The studio uses device files and a user gesture to start audio. Do not send this request to a text model or reserve a chat credit.
+    if (musicVideoRequest(cleanContent)) return NextResponse.json({error:MUSIC_VIDEO_INPUTS,studio:MUSIC_VIDEO_ROUTE},{status:422,headers:{"Cache-Control":"no-store"}});
+    progress?.("reading");
     const suppliedZone=(body as Record<string,unknown>).time_zone;
     let zone:string|null=null;
     if(typeof suppliedZone==="string"&&suppliedZone.length<=100){try{zone=new Intl.DateTimeFormat("en-US",{timeZone:suppliedZone}).resolvedOptions().timeZone}catch{}}

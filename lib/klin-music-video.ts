@@ -1,26 +1,31 @@
 export const MUSIC_VIDEO_SECONDS = [8, 12, 20] as const;
-export type MusicVideoStyle = "pop" | "electronic";
-export type MusicVideoVisual = HTMLImageElement | HTMLVideoElement;
+export const MUSIC_STYLES = {pop:{label:"Pop",bpm:116},electronic:{label:"Electronic",bpm:128},lofi:{label:"Lo-fi",bpm:80}} as const;
+export type MusicVideoStyle = keyof typeof MUSIC_STYLES;
+export type MusicVideoVisual = HTMLCanvasElement | HTMLVideoElement;
 
-export function musicVideoRequest(text: string) {
-  const command = text.trim().replace(/^(?:(?:hey\s+)?(?:klin(?:ie)?|clint)[,\s]+|please[,\s]+)+/i, "");
-  return /^(?:(?:can|could|would)\s+you\s+|(?:can\s+i|i\s+want\s+to)\s+)?(?:make|create|produce|generate)\s+(?:me\s+)?(?:(?:a|an|my|the)\s+)?music[ -]+video\b/i.test(command);
-}
-
-export function musicTimeline(seconds: number, bpm: number, count: number) {
+export function musicTimeline(seconds: number, bpm: number, count: number, duration?: number) {
   const beats = Math.max(0, seconds) * bpm / 60;
-  return { beat: beats % 1, scene: count ? Math.floor(beats / 4) % count : 0 };
+  if (!count) return {beat:beats % 1,scene:0};
+  const interval = duration ? Math.max(.5, Math.min(4, Math.floor(duration * bpm / 30 / count) / 2)) : 4;
+  const index = Math.floor(beats / interval);
+  return { beat: beats % 1, scene: duration ? Math.min(count - 1, index) : index % count };
 }
 
 export function recordingMime(types: readonly string[]) {
   return types.find(type => MediaRecorder.isTypeSupported(type)) ?? "";
 }
 
-function tone(context: AudioContext, target: AudioNode, frequency: number, start: number, duration: number, level: number, wave: OscillatorType) {
+export function musicVideoMime() {
+  if (typeof MediaRecorder === "undefined" || !HTMLCanvasElement.prototype.captureStream) return "";
+  return recordingMime(["video/mp4;codecs=avc1.42001E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a", "video/webm;codecs=vp8,opus", "video/mp4", "video/webm"]);
+}
+
+function tone(context: BaseAudioContext, target: AudioNode, frequency: number, start: number, duration: number, level: number, wave: OscillatorType, glide?: number) {
   const oscillator = context.createOscillator();
   const gain = context.createGain();
   oscillator.type = wave;
-  oscillator.frequency.value = frequency;
+  oscillator.frequency.setValueAtTime(frequency,start);
+  if(glide)oscillator.frequency.exponentialRampToValueAtTime(glide,start+duration*.7);
   gain.gain.setValueAtTime(0.0001, start);
   gain.gain.exponentialRampToValueAtTime(level, start + 0.018);
   gain.gain.exponentialRampToValueAtTime(0.0001, start + duration);
@@ -29,17 +34,81 @@ function tone(context: AudioContext, target: AudioNode, frequency: number, start
   oscillator.stop(start + duration);
 }
 
-function soundtrack(context: AudioContext, target: AudioNode, start: number, duration: number, bpm: number, style: MusicVideoStyle) {
-  const chords = [[48, 55, 60, 63], [44, 51, 56, 60], [51, 58, 63, 67], [46, 53, 58, 62]];
-  const notes = (note: number) => 440 * 2 ** ((note - 69) / 12);
-  const step = 30 / bpm;
-  for (let i = 0; i * step < duration; i++) {
-    const time = start + i * step;
-    const chord = chords[Math.floor(i / 8) % chords.length];
-    if (i % 2 === 0) tone(context, target, i % 4 === 0 ? 52 : 97, time, 0.20, 0.17, "sine");
-    if (i % 4 === 0) tone(context, target, notes(chord[0] - 12), time, 0.34, 0.12, "triangle");
-    tone(context, target, notes(chord[(i + 1) % chord.length] + 12), time, 0.27, 0.065, style === "pop" ? "triangle" : "square");
+const chords = {
+  pop: [[48,52,55,59],[43,47,50,55],[45,48,52,55],[41,45,48,52]],
+  electronic: [[45,48,52,55],[41,45,48,52],[48,52,55,60],[43,47,50,55]],
+  lofi: [[50,53,57,60],[43,47,50,53],[48,52,55,59],[45,48,52,55]],
+};
+
+function drum(context: BaseAudioContext, target: AudioNode, noise: AudioBuffer, start: number, hat: boolean) {
+  const source = context.createBufferSource(), filter = context.createBiquadFilter(), envelope = context.createGain();
+  source.buffer = noise;
+  filter.type = "highpass";
+  filter.frequency.value = hat ? 6500 : 1050;
+  const duration = hat ? .065 : .14;
+  envelope.gain.setValueAtTime(hat ? .055 : .15,start);
+  envelope.gain.exponentialRampToValueAtTime(.0001,start+duration);
+  source.connect(filter).connect(envelope).connect(target);
+  source.start(start,0,duration);
+}
+
+export async function makeSoundtrack(context: AudioContext, duration: number, style: MusicVideoStyle, voice: Blob | null, signal: AbortSignal): Promise<AudioBuffer> {
+  const vocal = voice ? await context.decodeAudioData(await voice.arrayBuffer()).catch(() => {throw Error("The vocal file could not be read. Record again or choose a supported file.");}) : null;
+  signal.throwIfAborted();
+  const mix = new OfflineAudioContext(2,Math.round(44100*duration),44100);
+  const master = mix.createGain(), instrumental = mix.createGain();
+  master.connect(mix.destination);
+  master.gain.setValueAtTime(.86,0);
+  master.gain.setValueAtTime(.86,duration-.27);
+  master.gain.linearRampToValueAtTime(0,duration);
+  instrumental.gain.value = vocal ? .49 : 1;
+  instrumental.connect(master);
+  if (vocal) {
+    const track = mix.createBufferSource(), level = mix.createGain();
+    track.buffer = vocal;
+    level.gain.value = .85;
+    track.connect(level).connect(master);
+    track.start(0,0,Math.min(duration,vocal.duration));
   }
+  const noise = mix.createBuffer(1,8192,mix.sampleRate);
+  const samples = noise.getChannelData(0);
+  let seed = 173;
+  for(let i=0;i<samples.length;i++) {
+    seed = (Math.imul(seed,1664525)+1013904223)>>>0;
+    samples[i] = seed / 2147483648 - 1;
+  }
+  const step = 30 / MUSIC_STYLES[style].bpm;
+  const hz = (note: number) => 440 * 2 ** ((note - 69) / 12);
+  const melody = style === "electronic" ? [2,0,3,1,2,0,1,3] : [2,-1,3,2,1,-1,0,1];
+  for (let i = 0; i*step < duration; i++) {
+    const slot = i % 8, start = i*step + (style === "lofi" && i%2 ? .035 : 0);
+    const chord = chords[style][Math.floor(i/8) % 4];
+    if (slot === 0 || slot === 4 || (style === "electronic" && slot % 2 === 0)) tone(mix,instrumental,135,start,.21,.27,"sine",43);
+    if (slot === 2 || slot === 6) drum(mix,instrumental,noise,start,false);
+    if (slot % 2 === 1) drum(mix,instrumental,noise,start,true);
+    if (slot === 0 || slot === 3 || slot === 4) tone(mix,instrumental,hz(chord[slot===3?2:0]-12),start,step*1.43,.19,"triangle");
+    if (slot === 0) for(const note of chord) tone(mix,instrumental,hz(note),start,step*6.9,.04,"sine");
+    if (melody[slot] !== -1) tone(mix,instrumental,hz(chord[melody[slot]]+12),start,step*.91,.097,style === "electronic" ? "sawtooth" : "triangle");
+  }
+  const result = await mix.startRendering();
+  signal.throwIfAborted();
+  return result;
+}
+
+export function soundtrackWav(track: AudioBuffer) {
+  const channels = track.numberOfChannels, sampleCount = track.length, bytes = channels*sampleCount*2;
+  const buffer = new ArrayBuffer(44+bytes), header = new DataView(buffer);
+  const write = (offset: number, value: string) => { for(let i=0;i<value.length;i++) header.setUint8(offset+i,value.charCodeAt(i)); };
+  write(0,"RIFF"); header.setUint32(4,bytes+36,true); write(8,"WAVE"); write(12,"fmt ");
+  header.setUint32(16,16,true); header.setUint16(20,1,true); header.setUint16(22,channels,true);
+  header.setUint32(24,track.sampleRate,true); header.setUint32(28,track.sampleRate*channels*2,true);
+  header.setUint16(32,channels*2,true); header.setUint16(34,16,true); write(36,"data"); header.setUint32(40,bytes,true);
+  const samples = Array.from({length:channels},(_,channel)=>track.getChannelData(channel));
+  for(let index=0;index<sampleCount;index++)for(let channel=0;channel<channels;channel++){
+    const sample = Math.min(1,Math.max(-1,samples[channel][index]));
+    header.setInt16(44+2*(index*channels+channel),Math.round(sample*(sample<0?32768:32767)),true);
+  }
+  return new Blob([buffer],{type:"audio/wav"});
 }
 
 function performer(g: CanvasRenderingContext2D, x: number, progress: number, color: string) {
@@ -63,15 +132,16 @@ function performer(g: CanvasRenderingContext2D, x: number, progress: number, col
 }
 
 export async function exportMusicVideo(options: {
-  visuals: MusicVideoVisual[]; voice: Blob | null; duration: number; bpm: number; style: MusicVideoStyle;
+  visuals: MusicVideoVisual[]; soundtrack: AudioBuffer; duration: number; style: MusicVideoStyle; title: string;
   context: AudioContext; signal: AbortSignal; onProgress: (progress: number) => void;
 }) {
-  const { visuals, voice, duration, bpm, style, context, signal, onProgress } = options;
+  const { visuals, soundtrack, duration, style, title, context, signal, onProgress } = options;
+  const {bpm} = MUSIC_STYLES[style];
   signal.throwIfAborted();
   const canvas = document.createElement("canvas");
   canvas.width = 640; canvas.height = 360;
   const g = canvas.getContext("2d");
-  const mimeType = typeof MediaRecorder !== "undefined" && recordingMime(["video/webm;codecs=vp8,opus", "video/mp4", "video/webm"]);
+  const mimeType = musicVideoMime();
   if (!g || !mimeType || !canvas.captureStream) throw Error("Video export is unavailable in this browser.");
   const videoStream = canvas.captureStream(24);
   let destination: MediaStreamAudioDestinationNode | undefined;
@@ -82,17 +152,13 @@ export async function exportMusicVideo(options: {
   let playbackFailure = false;
   let abort: (() => void) | undefined;
   try {
-    const vocal = voice ? await context.decodeAudioData(await voice.arrayBuffer()) : null;
     signal.throwIfAborted();
     destination = context.createMediaStreamDestination();
-    const backing = context.createGain();
-    backing.gain.value = vocal ? 0.42 : 0.85;
-    backing.connect(destination);
     recorder = new MediaRecorder(new MediaStream([...videoStream.getVideoTracks(), ...destination.stream.getAudioTracks()]), { mimeType, videoBitsPerSecond: 1500000 });
     const chunks: Blob[] = [];
     const start = context.currentTime + 0.06;
     const paint = (elapsed: number) => {
-      const { beat, scene } = musicTimeline(elapsed, bpm, visuals.length);
+      const { beat, scene } = musicTimeline(elapsed, bpm, visuals.length,duration);
       const grad = g.createLinearGradient(0, 0, 640, 360);
       grad.addColorStop(0, style === "pop" ? "#211c4c" : "#062735");
       grad.addColorStop(1, style === "pop" ? "#9d397b" : "#314eb4");
@@ -106,8 +172,8 @@ export async function exportMusicVideo(options: {
         if (activeVideo) void activeVideo.play().catch(() => { playbackFailure = true; });
       }
       if (media) {
-        const w = currentVideo ? currentVideo.videoWidth : (media as HTMLImageElement).naturalWidth;
-        const h = currentVideo ? currentVideo.videoHeight : (media as HTMLImageElement).naturalHeight;
+        const w = currentVideo ? currentVideo.videoWidth : media.width;
+        const h = currentVideo ? currentVideo.videoHeight : media.height;
         if (w && h && (!currentVideo || currentVideo.readyState >= 2)) {
           const scale = Math.min(640 / w, 360 / h) * (1 + 0.035 * (1 - beat));
           g.drawImage(media, (640 - w * scale) / 2, (360 - h * scale) / 2, w * scale, h * scale);
@@ -120,6 +186,10 @@ export async function exportMusicVideo(options: {
       }
       g.fillStyle = "#ffffff25";
       g.fillRect(0, 344, 640 * (1 - beat), 4);
+      if(title&&elapsed<2.5){
+        g.save();g.globalAlpha=Math.min(1,(2.5-elapsed)*2);g.fillStyle="#101124b8";g.fillRect(16,16,440,38);
+        g.font="bold 20px sans-serif";g.fillStyle="#fff";g.fillText(title,30,42,410);g.restore();
+      }
     };
     paint(0);
     return await new Promise<Blob>((resolve, reject) => {
@@ -134,15 +204,10 @@ export async function exportMusicVideo(options: {
         else resolve(file);
       };
       encoder.start(250);
-      soundtrack(context, backing, start, duration, bpm, style);
-      if (vocal) {
-        const source = context.createBufferSource();
-        const vocalLevel = context.createGain();
-        vocalLevel.gain.value = 0.82;
-        source.buffer = vocal;
-        source.connect(vocalLevel).connect(destination!);
-        source.start(start, 0, Math.min(duration, vocal.duration));
-      }
+      const source = context.createBufferSource();
+      source.buffer = soundtrack;
+      source.connect(destination!);
+      source.start(start);
       const draw = () => {
         if (playbackFailure) { reject(Error("A dance clip could not play during export.")); return; }
         const elapsed = Math.max(0, context.currentTime - start);
