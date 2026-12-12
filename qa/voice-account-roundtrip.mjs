@@ -134,7 +134,7 @@ async function verifyMobileChat(first, second) {
   assert.equal(await composer.inputValue(),request);
  if(process.env.KLIN_QA_VERIFY_MUSIC_API==="YES"){
   await page.getByRole("button",{name:"Continue a recent chat"}).click();
-  await page.getByRole("button",{name:"Synthetic music test"}).click();
+  await page.getByRole("button",{name:"Synthetic music test",exact:true}).click();
   await page.getByText("Scene 1: An astronaut enters the arcade.",{exact:true}).waitFor();
   await page.getByRole("button",{name:"Create music video from this request"}).click();
   await studio.getByLabel("Your dance video").waitFor();
