@@ -6,6 +6,7 @@ import {assertLocalIdentity,ownerLabMessages,verifyLocalCheckpoint} from "../lib
 import {expectedModel,validTurns} from "../lib/klin-lab-relay.ts";
 import {validLabMemories} from "../lib/klin-lab-memory.ts";
 import {isNumberOnlyRequest,numberOnlyReply} from "../lib/klin-lab-answer.ts";
+import {publishLabProgress} from "../lib/klin-lab-progress.ts";
 const origin=new URL(process.env.KLIN_LAB_DEPLOYMENT);
 if(origin.protocol!=="https:"||!origin.host.endsWith(".vercel.app")||origin.href!==origin.origin+"/")throw Error("Expected an HTTPS Vercel deployment origin");
 const secret=readFileSync(process.env.KLIN_LAB_KEY_FILE,"utf8").trim();
@@ -27,13 +28,9 @@ async function answer(job){
  let text="",firstTokenMs=null;
  const update=async state=>relay({action:"update",id:job.id,state,text,firstTokenMs,elapsedMs:Math.round(performance.now()-start)});
  if(!(await update("working")).accepted)return;
- const progress=(async()=>{
-  while(!signal.aborted){
-   try{await pause(2000,undefined,{signal});}catch{return;}
-   try{if(!(await update("working")).accepted)controller.abort();}
-   catch{controller.abort();}
-  }
- })();
+ const {promise:firstChunk,resolve:notifyFirstChunk}=Promise.withResolvers();
+ const progress=publishLabProgress({firstChunk,signal,publish:async()=>(await update("working")).accepted})
+  .then(accepted=>{if(!accepted)controller.abort();},()=>controller.abort());
  let state="failed";
  try{
   const messages=await ownerLabMessages(server,job.messages,signal,job.memories??[]);
@@ -41,7 +38,7 @@ async function answer(job){
    const formatNumber=isNumberOnlyRequest(job.messages.at(-1).content);
    const result=await askLocalBrain(messages,{signal,maxTokens:320,greedy:true,requireStop:formatNumber,onToken:token=>{
     firstTokenMs??=Math.round(performance.now()-start);
-    if(!formatNumber)text+=token;
+    if(!formatNumber){const first=text.length===0;text+=token;if(first)notifyFirstChunk();}
    }});
    if(result.state==="ready"){
     if(formatNumber)text=numberOnlyReply(result.text);
