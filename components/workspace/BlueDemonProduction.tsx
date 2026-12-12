@@ -4,6 +4,7 @@ import Link from "next/link";
 import MangaPlayback from "@/components/workspace/MangaPlayback";
 import MangaBatchProduction from "@/components/workspace/MangaBatchProduction";
 import MangaPageTurn,{type PageTurnDirection} from "@/components/workspace/MangaPageTurn";
+import MangaLettering from "@/components/workspace/MangaLettering";
 import {blueDemonReadLines} from "@/lib/blue-demon-dialogue";
 import {BLUE_DEMON_CHAPTER_PLAN,BLUE_DEMON_PAGE_COUNT,blueDemonPagePrompt,type MangaLanguage} from "@/lib/blue-demon-pages";
 type Job={id:string;kind:string;state:string;url?:string|null;mime?:string};
@@ -41,7 +42,7 @@ export default function BlueDemonProduction({jobIds}:{jobIds:string[][]|null}){
  <section id="blue-demon-current-page" className="klin-guide-panel" style={{scrollMarginTop:180}}><h2>{ja?c.ja:c.title}</h2><p>{words("ページ","Page")} {page+1}/{c.pages.length} · {words("制作プレビュー","Production preview")}</p>
  <MangaPageTurn pageKey={chapter+":"+page} direction={turn}><div style={{background:"#fafafa",color:"#161616",padding:12,border:"2px solid #222",maxWidth:560,margin:"auto"}}>
  {image?<img src={image} alt={words("漫画の下絵","Manga page draft")} style={{display:"block",width:"100%",height:"auto",filter:"grayscale(1)"}}/>:<div style={{aspectRatio:"210/297",display:"grid",placeItems:"center",border:"1px dashed #888",textAlign:"center",padding:20}}>{words("イラスト制作待ち","Illustration not yet generated")}</div>}
- <div lang={language} style={{fontSize:18,lineHeight:1.6}}>{readLines.length?readLines.map((l,i)=><p key={i}><small style={{display:"block"}}>{l.speaker}</small>{l.text}</p>):<p>{ja?"……":"…"}</p>}</div><small>{words("文字はイラストと別に表示されます。","Draft caption is separate from artwork; final dialogue lettering awaits review.")}</small></div></MangaPageTurn>
+ <MangaLettering lines={readLines} language={language}/><small>{words("文字はイラストと別に表示されます。","Bilingual speech-bubble preview. Final panel placement and lettering require review.")}</small></div></MangaPageTurn>
  <div className="klin-guide-actions"><button disabled={busy||page===0} className="klin-guide-secondary" onClick={()=>go(page-1)}>{words("前のページ","Previous page")}</button><button disabled={busy||page===c.pages.length-1} className="klin-guide-primary" onClick={()=>go(page+1)}>{words("次のページ","Next page")}</button><button disabled={busy||chapter===4} className="klin-guide-secondary" onClick={()=>open(chapter+1)}>{words("次の話","Next chapter")}</button></div>
  </section>
  {jobIds&&<section className="klin-guide-panel"><h2>Private owner production</h2><p>{BLUE_DEMON_PAGE_COUNT} planned pages. {completed.length} confirmed ready in this session/recent history (not a full library count). Artwork stays in your private creation library. No automatic publication.</p>
