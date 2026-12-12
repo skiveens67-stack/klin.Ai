@@ -5,7 +5,7 @@ import {safePlacement,placementKey,type BubblePlacement} from "@/lib/blue-demon-
 export default function BlueDemonLetteringEditor({profileKey,chapter,page,language,lines,image}:{profileKey:string;chapter:number;page:number;language:"ja"|"en-US";lines:readonly MangaLine[];image:string|null}){
  const key="klin.blue-demon.lettering.v1."+profileKey;
  const [placements,setPlacements]=useState<Record<string,BubblePlacement>>({}),[loaded,setLoaded]=useState<string|null>(null),[selected,setSelected]=useState(0),[expanded,setExpanded]=useState(false);
- useEffect(()=>{let next:Record<string,BubblePlacement>={};try{const value=JSON.parse(window.localStorage.getItem(key)??"{}");if(value&&typeof value==="object"&&!Array.isArray(value))for(const [k,v] of Object.entries(value).slice(0,1000)){if(/^\d+:\d+:(ja|en-US):\d+$/.test(k))next[k]=safePlacement(v);}}catch{/* Local storage optional. */}setPlacements(next);setLoaded(key);},[key]);
+ useEffect(()=>{const next:Record<string,BubblePlacement>={};try{const value=JSON.parse(window.localStorage.getItem(key)??"{}");if(value&&typeof value==="object"&&!Array.isArray(value))for(const [k,v] of Object.entries(value).slice(0,1000)){if(/^\d+:\d+:(ja|en-US):\d+$/.test(k))next[k]=safePlacement(v);}}catch{/* Local storage optional. */}setPlacements(next);setLoaded(key);},[key]);
  useEffect(()=>{if(loaded===key)try{window.localStorage.setItem(key,JSON.stringify(placements));}catch{/* Draft remains in memory. */}},[key,loaded,placements]);
  useEffect(()=>setSelected(0),[chapter,page,language]);
  const line=Math.min(selected,Math.max(0,lines.length-1));
