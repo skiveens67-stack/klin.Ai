@@ -13,3 +13,26 @@ Chapters 1–2 are 16+ advisory storyboards in authenticated private preview; ch
 - Speed is not capped; heat accumulation and duration of sustained movement are the limiting factors. Existing weakened base heat tolerance of 5,000°C and true-form blue-sun heat tolerance remain canon. Exact cooling times, duration limits and whether he can use powers while overheated are unspecified.
 - Flick at 1% produced a shockwave extending over 5,000 miles in the opening arc. At 50%, it is stated to be capable of destroying something infinite. Do not extrapolate a linear scaling law, assume destruction of all infinities or define the 100% feat without owner approval. The 50% feat is author-stated canon, not yet depicted in Chapters 1–5.
 - Keep visual references; no new images until the owner explicitly authorizes generation. Black-and-white Japanese original, US English alternate edition; at least 15 pages per chapter with variable length around 20 pages on average. These are production requirements, not claims that all pages or language switching are finished.
+
+## Proposed future abilities — author review pending
+New creative proposals, not demonstrated powers or retroactive changes to chapters 1–5. All speed supremacy and established heat/Flick rules remain unchanged. No new images authorized.
+
+### Blue Demon
+- Zero Interval (零間): skip a bounded interval of intervening space with a single movement, rather than merely accelerating. Proposed answer to spatial barriers; cannot automatically bypass every conceptual defense. Major heat cost.
+- Kinetic Vault (運動の蔵): retain part of the supernatural motion energy generated during battle and discharge it in controlled strikes; finite charge, heat still accumulates.
+- Soul Anchor (魂の錨): stabilize the demon's bond to Kaito's bloodline against possession, soul manipulation and attempted erasure. Resistance rather than blanket immunity; anchor can weaken with overuse.
+- Blue Reversal (蒼の反転): redirect an incoming supernatural attack that he can perceive and intercept; cannot simply reflect abstract effects or unknown laws.
+- Thermal Debt (熱の負債): postpone part of the accumulated supernatural heat for a short emergency burst, then suffer a mandatory cooling period; never removes overheating as a weakness.
+- Echo Steps (残影歩): produce momentary kinetic afterimages capable of one physical interaction; not independent clones with unlimited power.
+- Selective Fix (修復・選択): refine his existing Fix to restore chosen surroundings without automatically wiping memories, when he has enough control; living resurrection and time reversal remain undefined.
+
+### Red Demon / Tokuko
+- Scarlet Sovereignty (緋の支配): manipulate supernatural blood he has already produced or marked within a bounded area; no automatic control of every living creature or opponent.
+- Crimson Archive (紅の記録): retain fragments of skill or memory from absorbed opponents, not perfect acquisition of every ability.
+- Blood Mirror (血の鏡): temporarily create a convincing blood-formed decoy; costs stored blood, weaker than original, no guaranteed escape.
+- Red Covenant (赤の誓約): place a supernatural mark on a target through contact, hindering movement within his blood territory, not granting greater speed than Blue Demon or negating his speed rule.
+- Crimson Heart (紅心): recover from ordinary injuries by spending stored supernatural blood while his core remains intact; cannot retroactively revive Tokuko after his canon defeat and absorption.
+- Scarlet Eclipse (緋蝕): saturate a limited fictional battlefield with blood constructs that restrict movement, trap heat and force sustained exertion, consistent with his understanding of Blue Demon's weakness. Can be disrupted by destroying the anchor constructs or leaving the territory.
+- Final Pulse (終脈): expend remaining stored blood to make one desperate supernatural attack, leaving him exhausted and unable to regenerate afterward. Not a quantified infinite destructive feat.
+
+No confirmed resurrection of Tokuko, full-power Flick at 100%, higher demon ranking, or guaranteed immunity to reality/causality/instant-death effects. Matchups against other franchises are speculative, not shared canon. These powers may be introduced in future chapters only with author approval.
