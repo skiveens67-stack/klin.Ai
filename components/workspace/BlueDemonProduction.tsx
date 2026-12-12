@@ -2,6 +2,7 @@
 import {useEffect,useRef,useState} from "react";
 import Link from "next/link";
 import MangaPlayback from "@/components/workspace/MangaPlayback";
+import MangaBatchProduction from "@/components/workspace/MangaBatchProduction";
 import MangaPageTurn,{type PageTurnDirection} from "@/components/workspace/MangaPageTurn";
 import {blueDemonReadLines} from "@/lib/blue-demon-dialogue";
 import {BLUE_DEMON_CHAPTER_PLAN,BLUE_DEMON_PAGE_COUNT,blueDemonPagePrompt,type MangaLanguage} from "@/lib/blue-demon-pages";
@@ -11,13 +12,14 @@ export default function BlueDemonProduction({jobIds}:{jobIds:string[][]|null}){
  const [language,setLanguage]=useState<MangaLanguage>("ja"),[chapter,setChapter]=useState(0),[page,setPage]=useState(0);
  const [info,setInfo]=useState<MediaInfo|null>(null),[source,setSource]=useState(""),[allowCanva,setAllowCanva]=useState(false),[busy,setBusy]=useState(false),[message,setMessage]=useState(""),[image,setImage]=useState<string|null>(null),[currentState,setCurrentState]=useState<string|null>(null),[approved,setApproved]=useState(false);
  const [completed,setCompleted]=useState<string[]>([]);
+ const [batchRefresh,setBatchRefresh]=useState(0);
  const [turn,setTurn]=useState<PageTurnDirection>(null);
  const lock=useRef(false);
  const c=BLUE_DEMON_CHAPTER_PLAN[chapter],id=jobIds?.[chapter]?.[page],ja=language==="ja";
  const words=(j:string,e:string)=>ja?j:e;
  const readLines=blueDemonReadLines(chapter+1,page+1,language);
- useEffect(()=>{if(!jobIds)return;let active=true;fetch("/api/creative/generate",{cache:"no-store"}).then(r=>r.json()).then((d:MediaInfo)=>{if(active){setInfo(d);const ids=new Set(jobIds.flat());setCompleted((d.jobs??[]).filter(j=>j.state==="ready"&&ids.has(j.id)).map(j=>j.id));}}).catch(()=>{if(active)setMessage("Creation service unavailable.");});return()=>{active=false;};},[jobIds]);
- useEffect(()=>{setImage(null);setCurrentState(null);if(!id)return;let active=true;fetch("/api/creative/generate?id="+encodeURIComponent(id),{cache:"no-store"}).then(r=>r.json()).then((d:MediaInfo)=>{const j=d.jobs?.find(x=>x.id===id);if(active){setCurrentState(j?.state??(d.error?"unknown":"missing"));setImage(j?.state==="ready"?j.url??null:null);if(j?.state==="ready")setCompleted(old=>old.includes(id)?old:[...old,id]);}}).catch(()=>{if(active)setCurrentState("unknown")});return()=>{active=false;};},[id]);
+ useEffect(()=>{if(!jobIds)return;let active=true;fetch("/api/creative/generate",{cache:"no-store"}).then(r=>r.json()).then((d:MediaInfo)=>{if(active){setInfo(d);const ids=new Set(jobIds.flat());setCompleted((d.jobs??[]).filter(j=>j.state==="ready"&&ids.has(j.id)).map(j=>j.id));}}).catch(()=>{if(active)setMessage("Creation service unavailable.");});return()=>{active=false;};},[jobIds,batchRefresh]);
+ useEffect(()=>{setImage(null);setCurrentState(null);if(!id)return;let active=true;fetch("/api/creative/generate?id="+encodeURIComponent(id),{cache:"no-store"}).then(r=>r.json()).then((d:MediaInfo)=>{const j=d.jobs?.find(x=>x.id===id);if(active){setCurrentState(j?.state??(d.error?"unknown":"missing"));setImage(j?.state==="ready"?j.url??null:null);if(j?.state==="ready")setCompleted(old=>old.includes(id)?old:[...old,id]);}}).catch(()=>{if(active)setCurrentState("unknown")});return()=>{active=false;};},[id,batchRefresh]);
  function go(next:number){if(busy||next===page||next<0||next>=c.pages.length)return;setTurn(next>page?"forward":"backward");setImage(null);setCurrentState(null);setPage(next);setApproved(false);setMessage("");}
  function open(next:number){if(busy||next<0||next>=BLUE_DEMON_CHAPTER_PLAN.length||(next===chapter&&page===0))return;setTurn(next>chapter?"forward":"backward");setImage(null);setCurrentState(null);setChapter(next);setPage(0);setApproved(false);setMessage("");}
  async function generate(){
@@ -50,6 +52,7 @@ export default function BlueDemonProduction({jobIds}:{jobIds:string[][]|null}){
  <p>Image service: {info?.imageShared?"available":info?"not configured":"checking"} · Price: {info?.imageCost??"unknown"} Gems per image · Page state: {currentState??"checking"}</p>
  <label><input type="checkbox" disabled={busy||!info?.imageShared} checked={approved} onChange={e=>setApproved(e.target.checked)}/> Approve one generation at the displayed Gem price</label>
  <button className="klin-guide-primary" disabled={busy||!approved||!source||source===id||currentState!=="missing"||!info?.imageShared||!Number.isInteger(info.imageCost)} onClick={()=>void generate()}>{busy?"Generating…":"Generate this manga page in Klin"}</button>
+ {jobIds&&source&&<MangaBatchProduction key={chapter+":"+page+":"+source+":"+allowCanva+":"+info?.imageCost} jobs={jobIds[chapter].slice(page).map((id,i)=>({id,prompt:blueDemonPagePrompt(chapter+1,page+i+1),source}))} cost={info?.imageCost} available={Boolean(info?.imageShared)} disabled={busy} allowCanva={allowCanva} onBusy={setBusy} onRefresh={()=>setBatchRefresh(n=>n+1)}/>}
  <p role="status">{message}</p><p>Stopped, blocked, pending or ambiguous results must be reconciled before any retry. A saved image is a draft, not approved for publication. No automatic charge for the rest of the chapter.</p>
  </section>}
  <p>{words("公開前の制作版です。完成原稿ではありません。","Private production preview. Finished manga artwork, editorial review and age-appropriate publication are pending.")}</p>
