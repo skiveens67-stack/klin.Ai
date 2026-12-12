@@ -85,7 +85,15 @@ try{
  await link.waitFor({timeout:30000});
  const [original]=await Promise.all([page.waitForEvent("download"),link.click()]);
  await original.saveAs(base+"/"+prefix+"animated-"+original.suggestedFilename());
- console.log(JSON.stringify({browser:mobileWebKit?"WebKit with iPhone viewport":"mobile-sized Chromium",independentCompanionLooks:true,consentGate:true,vocals:mobileWebKit?"uploaded WAV":"captured test microphone",downloadedSoundtrack:true,downloadedVideo:true,decodedDimensions:[640,360],cancelledWithoutArtifact:true,exportedOriginalDancers:true,applicationErrors:errors.length}));
+ await page.evaluate(()=>{
+  const actual=performance.now.bind(performance), start=actual();
+  performance.now=()=>start+(actual()-start)*1.4;
+ });
+ await make.click();
+ await page.getByRole("alert").filter({hasText:"Video and audio lost sync"}).waitFor({timeout:30000});
+ assert.equal(await link.count(),0);
+ assert.equal(await soundtrack.isVisible(),true);
+ console.log(JSON.stringify({browser:mobileWebKit?"WebKit with iPhone viewport":"mobile-sized Chromium",independentCompanionLooks:true,consentGate:true,vocals:mobileWebKit?"uploaded WAV":"captured test microphone",downloadedSoundtrack:true,downloadedVideo:true,decodedDimensions:[640,360],cancelledWithoutArtifact:true,exportedOriginalDancers:true,stalledCaptureRejected:true,soundtrackKept:true,applicationErrors:errors.length}));
  }
  assert.deepEqual(errors,[]);
 }finally{await browser.close()}

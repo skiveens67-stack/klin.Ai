@@ -101,8 +101,10 @@ export default function MusicVideoStudio({request="",onClose}:{request?:string;o
     if (encoder.current?.state === "recording") encoder.current.stop();
     mic.current?.getTracks().forEach(track => track.stop());
     mic.current = null;
-    encoder.current = null;
-    if (mounted.current) setRecording(false);
+    if (discard || !encoder.current) {
+      encoder.current = null;
+      if (mounted.current) setRecording(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -145,6 +147,11 @@ export default function MusicVideoStudio({request="",onClose}:{request?:string;o
       recorder.onerror = () => { if (micAttempt.current === attempt) { stopRecording(true); setMessage("Your recording was interrupted. Try again."); } };
       recorder.onstop = () => {
         if (!mounted.current || micAttempt.current !== attempt) return;
+        if (micTimer.current) clearTimeout(micTimer.current);
+        stream.getTracks().forEach(track=>track.stop());
+        mic.current = null;
+        encoder.current = null;
+        setRecording(false);
         const take = new Blob(chunks, { type: recorder.mimeType });
         if (take.size) setVoice(take);
         else setMessage("The microphone recording was empty. Try again.");
@@ -212,6 +219,9 @@ export default function MusicVideoStudio({request="",onClose}:{request?:string;o
 
   const exporting = progress !== null && progress < 100;
   const busy = recording || exporting || makingSong;
+  function rejectPlayback() {
+    setOutput(null);setProgress(null);setMessage("The exported file failed playback validation.");
+  }
   const studio = <section className={styles.studio}>
     <header className={styles.header}>
       <h1 id="klin-music-studio-title">Music video studio</h1>
@@ -260,7 +270,10 @@ export default function MusicVideoStudio({request="",onClose}:{request?:string;o
       <progress value={progress} max={100}/></label>}
     {message&&<p role="alert">{message}</p>}
     {songUrl&&<section className={styles.result}><h2>Your soundtrack</h2><audio controls src={songUrl} aria-label="Your finished soundtrack"/><a href={songUrl} download="klin-soundtrack.wav">Download soundtrack</a></section>}
-    {output&&<><video controls playsInline preload="auto" src={output.url} aria-label="Your music video" style={{width:"100%"}} onLoadedData={()=>{setValidOutput(true);setProgress(100)}} onError={()=>{setOutput(null);setProgress(null);setMessage("The exported file failed playback validation.")}}/>
+    {output&&<><video controls playsInline preload="auto" src={output.url} aria-label="Your music video" style={{width:"100%"}} onLoadedData={({currentTarget:video})=>{
+      if (video.videoWidth && video.videoHeight) {setValidOutput(true);setProgress(100);}
+      else rejectPlayback();
+    }} onError={rejectPlayback}/>
       {validOutput&&<a href={output.url} download={`klin-music-video.${output.suffix}`}>Download music video</a>}</>}
   </section>;
   return onClose ? <dialog ref={dialog} className={styles.dialog} aria-labelledby="klin-music-studio-title" onCancel={e=>{e.preventDefault();onClose();}}>{studio}</dialog> : studio;

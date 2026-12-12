@@ -20,6 +20,10 @@ export function musicVideoMime() {
   return recordingMime(["video/mp4;codecs=avc1.42001E,mp4a.40.2", "video/mp4;codecs=avc1,mp4a", "video/webm;codecs=vp8,opus", "video/mp4", "video/webm"]);
 }
 
+export function musicVideoTimingValid(duration: number, captureSeconds: number) {
+  return Math.abs(captureSeconds-duration) <= Math.max(.75,duration*.07);
+}
+
 function tone(context: BaseAudioContext, target: AudioNode, frequency: number, start: number, duration: number, level: number, wave: OscillatorType, glide?: number) {
   const oscillator = context.createOscillator();
   const gain = context.createGain();
@@ -143,7 +147,8 @@ export async function exportMusicVideo(options: {
   const g = canvas.getContext("2d");
   const mimeType = musicVideoMime();
   if (!g || !mimeType || !canvas.captureStream) throw Error("Video export is unavailable in this browser.");
-  const videoStream = canvas.captureStream(24);
+  const frameRate=24;
+  const videoStream = canvas.captureStream(frameRate);
   let destination: MediaStreamAudioDestinationNode | undefined;
   let frame = 0;
   let timeout: ReturnType<typeof setTimeout> | undefined;
@@ -157,6 +162,7 @@ export async function exportMusicVideo(options: {
     recorder = new MediaRecorder(new MediaStream([...videoStream.getVideoTracks(), ...destination.stream.getAudioTracks()]), { mimeType, videoBitsPerSecond: 1500000 });
     const chunks: Blob[] = [];
     const start = context.currentTime + 0.06;
+    let lastPaintedFrame = 0;
     const paint = (elapsed: number) => {
       const { beat, scene } = musicTimeline(elapsed, bpm, visuals.length,duration);
       const grad = g.createLinearGradient(0, 0, 640, 360);
@@ -203,6 +209,7 @@ export async function exportMusicVideo(options: {
         if (!file.size) reject(Error("The browser returned an empty video."));
         else resolve(file);
       };
+      const captureStart = performance.now();
       encoder.start(250);
       const source = context.createBufferSource();
       source.buffer = soundtrack;
@@ -211,9 +218,18 @@ export async function exportMusicVideo(options: {
       const draw = () => {
         if (playbackFailure) { reject(Error("A dance clip could not play during export.")); return; }
         const elapsed = Math.max(0, context.currentTime - start);
-        if (elapsed >= duration) { encoder.stop(); return; }
-        try { paint(elapsed); } catch { reject(Error("The video frame could not be rendered.")); return; }
-        onProgress(Math.min(99, Math.floor(elapsed / duration * 100)));
+        const captureSeconds = (performance.now()-captureStart)/1000;
+        if (elapsed >= duration) {
+          if (musicVideoTimingValid(duration,captureSeconds)) encoder.stop();
+          else reject(Error("Video and audio lost sync while the device was busy. The soundtrack is ready. Keep this tab visible and try exporting the video again."));
+          return;
+        }
+        const currentFrame = Math.floor(elapsed*frameRate);
+        if (currentFrame > lastPaintedFrame) {
+          try { paint(elapsed); } catch { reject(Error("The video frame could not be rendered.")); return; }
+          lastPaintedFrame=currentFrame;
+          onProgress(Math.min(99, Math.floor(elapsed / duration * 100)));
+        }
         frame = requestAnimationFrame(draw);
       };
       timeout = setTimeout(() => reject(Error("Export paused. Keep the studio visible and retry.")), (duration + 10) * 1000);

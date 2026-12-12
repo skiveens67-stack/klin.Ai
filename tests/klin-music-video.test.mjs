@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {musicTimeline,soundtrackWav} from "../lib/klin-music-video.ts";
+import {musicTimeline,musicVideoTimingValid,soundtrackWav} from "../lib/klin-music-video.ts";
 import {musicVideoRequest,musicVideoPreset} from "../lib/klin-music-request.ts";
 import {PROVIDER_VOICES,validVoice,voiceModel} from "../lib/chat-preferences.ts";
 
@@ -36,6 +36,12 @@ test("downloadable stereo WAV has interleaved PCM and a valid declared length",a
  assert.equal(view.getUint32(24,true),44100);
  assert.equal(view.getUint32(40,true),8);
  assert.deepEqual([44,46,48,50].map(offset=>view.getInt16(offset,true)),[-32768,32767,-16384,16384]);
+});
+
+test("an eight-second soundtrack cannot be marked ready with a stretched ten-second capture",()=>{
+ assert.equal(musicVideoTimingValid(8,8.1),true);
+ assert.equal(musicVideoTimingValid(8,10.48),false);
+ assert.equal(musicVideoTimingValid(20,21.5),false);
 });
 
 test("eight distinct provider voice IDs route through a closed allowlist",()=>{
