@@ -4,7 +4,7 @@ Updated 2026-12-11. The handoff at 26c81ab and the owner brain work are integrat
 
 | Phase | Verified implementation or evidence | Open gate |
 |---:|---|---|
-| 1. Independent brain | 4,022,468,096 parameters verified from GGUF. Private CPU chat, saved-memory opt-in, and checkpoint-verified Vercel relay. | Under the same current V7 policy, the deployed checkpoint passed 139/204 and the Instruct-2507 candidate passed 146/204. Medium requires 194/204. Hard locked. Always-on compute, isolated hosted memory schema and owner acceptance pending. |
+| 1. Independent brain | 4,022,468,096 parameters verified from GGUF. Private CPU chat, saved-memory opt-in, and checkpoint-verified Vercel relay. | Under the same current V7 policy, the deployed checkpoint passed 139/204 and the Instruct-2507 candidate passed 146/204. Medium requires 194/204. Hard locked. An isolated hosted two-account memory roundtrip previously passed. The first visible chunk now publishes without waiting on the relay heartbeat. Persistent compute, the intelligence gate and owner acceptance are open. |
 | 2. Klino | Provider routing, saved-art isolation, image byte decoding and procedural video QA | Hosted image/edit/video verification and independent creation quality |
 | 3. Project builder | Private project routes and version/restore foundation | End-to-end creation, workers, delivery and project QA |
 | 4. Developer API | Scoped key and accounting routes with access-control tests | Authenticated issuance, quota, revocation and refund verification |

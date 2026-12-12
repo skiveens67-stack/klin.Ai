@@ -1,0 +1,24 @@
+{
+  "scope": "same real 4B streams into local timing sinks; no hosted roundtrip",
+  "parameters": 4022468096,
+  "rows": [
+    {
+      "firstVisibleModelTokenMs": 1794,
+      "periodicRelayFirstPublishMs": 2001,
+      "firstChunkRelayFirstPublishMs": 1794,
+      "differenceMs": 207
+    },
+    {
+      "firstVisibleModelTokenMs": 970,
+      "periodicRelayFirstPublishMs": 2000,
+      "firstChunkRelayFirstPublishMs": 970,
+      "differenceMs": 1030
+    },
+    {
+      "firstVisibleModelTokenMs": 1444,
+      "periodicRelayFirstPublishMs": 2001,
+      "firstChunkRelayFirstPublishMs": 1444,
+      "differenceMs": 557
+    }
+  ]
+}
