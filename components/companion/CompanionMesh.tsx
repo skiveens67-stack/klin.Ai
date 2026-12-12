@@ -3,6 +3,7 @@ import {useEffect,useRef} from "react";
 import {robotMotionClip,motionIndex} from "@/lib/klin-motion-library";
 import {faceExpression} from "@/lib/klin-face-call";
 import type {RobotDesign} from "@/lib/klin-city";
+import {companionLooks,useCompanionAppearance} from "./CompanionAppearance";
 import type {Appearance} from "./HumanAvatar";
 import {DRAW_COLORS,type AvatarItem,type Wardrobe} from "@/lib/avatar-wardrobe";
 type Vec=[number,number,number];
@@ -17,6 +18,7 @@ const cross=(a:Vec,b:Vec):Vec=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1
 const unit=(a:Vec)=>mul(a,1/(Math.hypot(...a)||1));
 const rgb=(s:string):RGB=>/^#[0-9a-f]{6}$/i.test(s)?[parseInt(s.slice(1,3),16),parseInt(s.slice(3,5),16),parseInt(s.slice(5,7),16)]:[75,131,176];
 const light=unit([-0.4,0.7,1]);
+const reflection=unit([-.30,.37,1]);
 function tint(c:RGB,n:number):RGB{return c.map(v=>Math.round(Math.max(0,Math.min(255,v*n)))) as RGB}
 function cloth(item:AvatarItem|undefined,fallback:string,u:number,v:number):RGB{
  if(!item)return rgb(fallback);
@@ -41,7 +43,9 @@ class Mesh {
    let normal=unit(cross(sub(pts[1],pts[0]),sub(pts[3],pts[0])));const mid=mul(pts.reduce((s,p)=>add(s,p),[0,0,0] as Vec),.25);
    if(dot(normal,sub(mid,centerView))<0)normal=mul(normal,-1);
    if(normal[2]<-.02)continue;
-   const shade=this.smooth?.67+.39*Math.max(0,dot(normal,light))+.13*Math.pow(Math.max(0,normal[2]),10):.58+.51*Math.max(0,dot(normal,light))+.12*Math.pow(Math.max(0,normal[2]),7);
+   const diffuse=Math.max(0,dot(normal,light));
+   const shine=Math.pow(Math.max(0,dot(normal,reflection)),color==="#102942"?32:16);
+   const shade=this.smooth?.57+.47*diffuse+.14*shine+.08*Math.max(0,normal[1]):.58+.51*diffuse+.12*Math.pow(Math.max(0,normal[2]),7);
    const uv=(j+.5)/detail,v=(i+.5)/lat;
    this.faces.push({pts,color:tint(cloth(material,color,uv,v),shade),depth:mid[2]});
   }
@@ -111,7 +115,8 @@ function addServiceRobot(m:Mesh,t:number,progress:number,grip:Vec,tilt:number,ph
  }
 }
 
-function makeDog(t:number,mode:string){
+type CompanionPalette=(typeof companionLooks)[keyof typeof companionLooks];
+function makeDog(t:number,mode:string,palette:CompanionPalette){
  const walk=["walk","walkdog","dogwalk","dogrun","dogfetch"].includes(mode),standing=mode==="dogstand",sitting=mode==="dogsit",bow=mode==="dogbow"||mode==="dogstretch",sleep=mode==="dogsleep",pawMode=mode==="dogpaw"||mode==="dogwave";
  const happy=["doghappy","dogplay","dogpet","dogfeed","dogfetch"].includes(mode),sad=mode==="dogsad",alert=mode==="dogalert"||mode==="dogsurprise",roll=mode==="dogroll",run=mode==="dogrun"||mode==="dogfetch";
  const phase=Math.sin(t*(run?13:8)),ease=Math.min(1,t*2),pitch=(standing?.65:bow?-.42:sitting?.34:sleep?.12:0)*ease;
@@ -119,7 +124,7 @@ function makeDog(t:number,mode:string){
  const yaw=mode==="dogspin"?t*2.5:walk?-.95:mode==="doglook"?-.04:-.35+Math.sin(t*.5)*.12;
  const m=new Mesh(yaw,.10,true),P=(x:number,y:number,z=0):Vec=>{const a=roll?Math.sin(t*1.3)*Math.PI:0,yy=y*Math.cos(pitch)+(z+15)*Math.sin(pitch);return [x*Math.cos(a)-yy*Math.sin(a),x*Math.sin(a)+yy*Math.cos(a)+bob-6*Math.abs(pitch)+(roll?8:0),-y*Math.sin(pitch)+(z+15)*Math.cos(pitch)-15]};
  const H=(x:number,y:number,z=0):Vec=>{const a=walk?0:yaw*.98,tilt=walk?0:Math.sin(t*(happy?2.4:1.2))*(happy?.19:.09);return P(x*Math.cos(a)+z*Math.sin(a),y+x*tilt+(sad?-3:happy?Math.sin(t*3)*1.5:0),z*Math.cos(a)-x*Math.sin(a)+12)};
- const steel="#9abbd6",blue="#557ca5",edge="#ceddeb",dark="#102942",cyan="#79ecff",joint="#385575";
+ const {shell:steel,trim:blue,edge,joint}=palette,dark="#102942",cyan="#79ecff";
  // Compact quadruped chassis, layered armor and a separate neck joint.
  m.ellipsoid(P(0,3,-9),[11,10,20],blue,undefined,undefined,20,.67);
  m.ellipsoid(P(0,8,-10),[10.9,6,18.4],steel,undefined,undefined,20,.6);
@@ -168,13 +173,13 @@ function makeDog(t:number,mode:string){
  return m;
 }
 // Same rounded, lit surface renderer as the dog; no CSS boxes for this robot.
-function makeRobot(t:number,mode:string,variant:number,mouth:number,boost:boolean,expression:number,mood:string,outfit:string,heading:number,design?:RobotDesign,phoneHold=0,headTurn=0){
+function makeRobot(t:number,mode:string,variant:number,mouth:number,boost:boolean,expression:number,mood:string,outfit:string,heading:number,design?:RobotDesign,phoneHold=0,headTurn=0,palette:CompanionPalette=companionLooks.classic){
  const family=mode==="joy"?"jump":mode==="dogpet"?"pet":mode==="sleep"?"sit":mode;const clip=robotMotionClip(motionIndex(family,variant)),u=t*clip.pace,amp=clip.reach,ph=clip.phase;
  const gait=mode==="walk"||mode==="run",dance=mode==="dance",flying=mode==="glide"||boost,jump=mode==="jump"||mode==="joy",sit=mode==="sit"||mode==="sleep";
  const stride=gait?Math.sin(u*(mode==="run"?11:6.5)):0, groove=Math.sin(u*5+ph);
  const lift=flying?6+Math.sin(u*2)*1.4:jump?Math.max(0,Math.sin(u*4))*9:sit?-5:gait?Math.abs(stride)*1.5:dance?Math.abs(groove)*2:Math.sin(u*2)*.55;
  const yaw=mode==="spin"?u*1.6:gait?Math.sin(u*3)*.14-.25:dance?groove*.22:-.10+Math.sin(u*.7+ph)*.13;
- const m=new Mesh(yaw+heading,.08,true),steel=design?.shell??"#9abbd6",blue=design?.trim??"#557ca5",edge="#ceddeb",dark="#102942",cyan=design?.eye??"#79ecff",joint="#385575";
+ const m=new Mesh(yaw+heading,.08,true),steel=design?.shell??palette.shell,blue=design?.trim??palette.trim,edge=design?companionLooks.classic.edge:palette.edge,dark="#102942",cyan=design?.eye??"#79ecff",joint=design?companionLooks.classic.joint:palette.joint;
  const bodyWidth=design?.bodyWidth??1,headWidth=design?.headWidth??1,headHeight=design?.headHeight??1;
  const P=(x:number,y:number,z=0):Vec=>[x,y+lift,z];
  const face=faceExpression(expression);const tilt=(mode==="think"?-.10:mode==="shake"?Math.sin(u*6)*.17:mode==="lookaround"?Math.sin(u*2)*.22:dance?groove*.09:Math.sin(u*.9+ph)*.045)*amp;const nod=mode==="nod"?Math.sin(u*5)*.18:mode==="bow"?.24+Math.sin(u*2)*.15:0;
@@ -251,6 +256,8 @@ export function drawLocalQaFrame(canvas:HTMLCanvasElement,kind:"expression"|"mov
  if(context)mesh.draw(context,canvas.width,canvas.height,2.9,canvas.width/2,canvas.height*.64);
 }
 export default function CompanionMesh({kind,appearance,wardrobe=EMPTY_WARDROBE,motion="idle",action=false,progress=0,faceIndex=0,callMode=false,speaking=false,tools,design}:{kind:"human"|"dog"|"service"|"robot";appearance?:Appearance;wardrobe?:Wardrobe;motion?:string;action?:boolean;progress?:number;faceIndex?:number;callMode?:boolean;speaking?:boolean;tools?:"brush"|"banner";design?:RobotDesign}){
+ const {looks}=useCompanionAppearance();
+ const palette=companionLooks[kind==="dog"?looks.dog:looks.robot];
  const motionRef=useRef(motion),ref=useRef<HTMLCanvasElement>(null),progressRef=useRef(progress),callRef=useRef({index:faceIndex,speaking});
  motionRef.current=motion;
  progressRef.current=progress;
@@ -285,7 +292,7 @@ export default function CompanionMesh({kind,appearance,wardrobe=EMPTY_WARDROBE,m
     const poseBlend=reduce.matches?1:1-Math.exp(-dt*8);
     phoneHold+=((call?.dataset.phone==="true"?1:0)-phoneHold)*poseBlend;
     headTurn+=((Number(call?.dataset.gaze)||0)-headTurn)*poseBlend;
-    const mesh=robot?makeRobot(rt,scene?.dataset.mode||motionRef.current,Number(scene?.dataset.variant||0),Number.isFinite(mouth)?mouth:0,scene?.dataset.boost==="true",Number(call?.dataset.expression||0),call?.dataset.emotion||scene?.dataset.expression||"neutral",call?.dataset.outfit||"",heading,design,phoneHold,headTurn):dog?makeDog(rt,mode):appearance?makeHuman(t,appearance,wardrobe,humanMotion,action,service?progressRef.current:undefined,callMode?callRef.current:undefined):null;
+    const mesh=robot?makeRobot(rt,scene?.dataset.mode||motionRef.current,Number(scene?.dataset.variant||0),Number.isFinite(mouth)?mouth:0,scene?.dataset.boost==="true",Number(call?.dataset.expression||0),call?.dataset.emotion||scene?.dataset.expression||"neutral",call?.dataset.outfit||"",heading,design,phoneHold,headTurn,palette):dog?makeDog(rt,mode,palette):appearance?makeHuman(t,appearance,wardrobe,humanMotion,action,service?progressRef.current:undefined,callMode?callRef.current:undefined):null;
     const scale=robot?2.9:service?3.1:dog?3.8:callMode?3.8:2.45;
     const x=canvas.width/2,y=canvas.height*(robot ? .64 : callMode&&!dog ? .68 : .69);
     mesh?.draw(g,canvas.width,canvas.height,scale,x,y);
@@ -317,7 +324,7 @@ export default function CompanionMesh({kind,appearance,wardrobe=EMPTY_WARDROBE,m
   reduce.addEventListener("change",refresh);
   document.addEventListener("visibilitychange",refresh);
   return()=>{active=false;cancelAnimationFrame(frame);observer.disconnect();reducedPoseObserver.disconnect();reduce.removeEventListener("change",refresh);document.removeEventListener("visibilitychange",refresh)};
- },[kind,appearance,wardrobe,humanMotion,action,dog,service,robot,callMode,tools,design]);
+ },[kind,appearance,wardrobe,humanMotion,action,dog,service,robot,callMode,tools,design,palette]);
  const toolAnchors:ToolAnchor[]=tools==="brush"?["brush-tip"]:tools==="banner"?["left-grip","right-grip"]:[];
  return <><canvas ref={ref} width={robot?260:service?440:dog?360:callMode?280:180} height={robot?330:service?360:dog?300:callMode?420:280} aria-hidden="true" style={{width:robot?"100%":service||callMode?"100%":dog?96:74,height:robot?"100%":service||callMode?"auto":dog?80:116,display:"block",maxWidth:"100%",pointerEvents:"none"}}/>
  {toolAnchors.map(anchor=><span key={anchor} data-tool-anchor={anchor} aria-hidden="true" style={{position:"absolute",width:0,height:0,pointerEvents:"none"}}/>)}

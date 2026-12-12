@@ -1,0 +1,20 @@
+# Music studio, voice settings, and independent brain check
+
+## Preview surfaces
+
+- `/music-video` requires a Klin session. Open Music Video Studio from Creative Studio, chat tools, or the suggestion that appears for a creation request such as “Can you make me a music video, Klin?”
+- The studio mixes locally composed Pop and Electronic tracks with a user-recorded vocal and four-beat scene cuts. It accepts front, back, and side photos plus up to four additional photos or dance clips. Exports are 8, 12, or 20 seconds. Files stay in the browser and are available as a download after playback validation. Blank projects use original procedural dancers.
+- The voice selector offers eight configured Deepgram Aura-2 options and a device voice. Account metadata stores the selected voice for later sign-ins. The account write checks origin, the verified user ID, and the voice allowlist. Established chat and Face Call speech paths use the selected voice.
+- Chat settings offer four finishes each for Klinie and his dog. Appearance preferences stay scoped to the current account on that device. Existing character geometry is still stylized. The canvas uses material shading for different surfaces.
+
+## Verification
+
+- Chromium at 390×844 used synthetic photos, a synthetic test clip, and a fake microphone device. It verified consent, microphone recording, both companion controls and reload persistence, cancellation without a result, and exports with and without uploaded assets. FFprobe and FFmpeg decoded both files at 640×360 VP8 with Opus and verified audible signal for approximately eight seconds. The blank project showed moving original figures. This does not establish physical-device or Safari capture compatibility.
+- Two synthetic Supabase Auth accounts on disposable loopback PostgreSQL and GoTrue saved different voice settings. The first kept its preference across sign-out and sign-in. The route rejected anonymous requests, foreign origins, unsupported voices, and writes carrying another account's ID. In the authenticated 390×844 Chromium run, these accounts signed the preview agreement using isolated PostgREST, opened the real chat settings, changed the first account’s voice and appearance, switched accounts in the same browser, and opened the studio from a chat request. The second account retained its own settings. `qa/voice-account-roundtrip.mjs` accepts a Playwright module to repeat this browser flow. It requires local URLs and disposable credentials. `qa/music-video-browser.mjs` runs the export fixture in a local development checkout.
+- No paid media calls were used. Any optional voice cloning, photo-to-dance generation or artist-grade music generation requires a separately verified, authorized backend and consent flow. Dance clips retain their recorded visual performance. The soundtrack uses the actual vocal recording when one is supplied. Provider voice synthesis was outside this run.
+
+## Brain checkpoint evidence
+
+[Machine-readable inventory](../qa/evidence/klin-checkpoint-inventory-2026-12-12.json) records a real local CPU load of the existing Qwen3-4B Q4_K_M GGUF and an inference that returned `15`. It was a single arithmetic smoke test. The 1.868-second reading measures the full local request after load. This run trained zero parameters, processed zero training tokens and produced no new checkpoint. The previous same-policy held-out scores of 139/204 and 146/204 remain below the required 194/204. Medium is open and Hard is locked.
+
+The inspected 2-core, 8 GiB host exposes no GPU. A 47B checkpoint was unverified in the inspected evidence. Approximate weight-only storage at ideal 4-bit packing is 50 GB for 100B, 52.5 GB for 105B, 200–221.5 GB for 400–443B and 500 GB for 1T, using decimal GB. Quantization metadata, inference workspace, context caches, training activations, optimizer state and checkpoint storage require additional capacity. Size a persistent host from the actual licensed checkpoint, target context, batch size and tuning method before provisioning. The existing isolated brain preview and its hosted memory work live on the separate memory QA branch.

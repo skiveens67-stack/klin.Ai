@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 
     const apiKey = process.env.DEEPGRAM_API_KEY || process.env.deepgram_api_key;
     if (!apiKey) {
-      return NextResponse.json({ error: "Deepgram is not configured on this deployment." }, { status: 503 });
+      return NextResponse.json({ error: "Cloud voice playback is unavailable. You can select a device voice." }, { status: 503 });
     }
 
     const speech=voicePlainText(input.text);if(!speech)return NextResponse.json({error:"No speakable text."},{status:400});
@@ -55,16 +55,16 @@ export async function POST(request: Request) {
     if (!upstream.ok) {
       return NextResponse.json({
         error: upstream.status === 401 || upstream.status === 403
-          ? "Deepgram rejected the configured API key."
+          ? "Cloud voice playback is unavailable."
           : upstream.status === 429
-            ? "Deepgram is rate-limiting requests. Wait a moment and try again."
-            : "Deepgram could not generate speech for this response.",
+            ? "Cloud voice playback is busy. Wait a moment and try again."
+            : "Cloud voice playback could not read this response.",
       }, { status: upstream.status === 429 ? 429 : 502 });
     }
 
     const audio = await upstream.arrayBuffer();
     if (!audio.byteLength) {
-      return NextResponse.json({ error: "Deepgram returned an empty audio response." }, { status: 502 });
+      return NextResponse.json({ error: "Voice playback returned an empty response." }, { status: 502 });
     }
 
     return new Response(audio, {
