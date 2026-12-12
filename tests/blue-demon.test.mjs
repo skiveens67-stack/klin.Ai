@@ -1,0 +1,4 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {BLUE_DEMON_BATCH_SIZE,BLUE_DEMON_RELEASE_INTERVAL_DAYS,weeklyBatchDate,canPreviewManga,canPublishManga} from "../lib/blue-demon-policy.ts";
+test("five chapters every seven days, only from approved date",()=>{assert.equal(BLUE_DEMON_BATCH_SIZE,5);assert.equal(BLUE_DEMON_RELEASE_INTERVAL_DAYS,7);assert.equal(weeklyBatchDate(null,1),null);assert.equal(weeklyBatchDate("2027-01-01T00:00:00Z",1),"2027-01-08T00:00:00.000Z");assert.equal(weeklyBatchDate("2027-01-01T00:00:00Z",-1),null);});
+test("adult content and publication fail closed",()=>{assert.equal(canPreviewManga("18+",false),false);assert.equal(canPreviewManga("16+",false),true);assert.equal(canPublishManga(null,true,new Date()),false);assert.equal(canPublishManga("2027-01-01",false,new Date("2027-02-01")),false);assert.equal(canPublishManga("2027-02-01",true,new Date("2027-01-01")),false);});
