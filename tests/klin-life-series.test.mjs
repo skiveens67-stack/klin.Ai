@@ -1,0 +1,5 @@
+import test from "node:test";import assert from "node:assert/strict";
+import {EPISODES,validMonthlyBatch,canPlayPreview,previewScenes,isPublished,monthKey} from "../lib/klin-life.ts";
+test("eight unique episodes and safe educational variants",()=>{assert.equal(validMonthlyBatch(EPISODES),true);assert.equal(EPISODES.filter(e=>e.rating==="18+").length,2);for(const e of EPISODES){assert.ok(previewScenes(e,"educational").length);assert.ok(!/\bdamn\b|\bfuck\b/i.test(e.educational.join(" ")));}});
+test("adult playback fails closed; education remains accessible",()=>{for(const e of EPISODES.filter(e=>e.rating==="18+")){assert.equal(canPlayPreview(e,"regular"),false);assert.deepEqual(previewScenes(e,"regular"),[]);assert.equal(canPlayPreview(e,"educational"),true);}});
+test("no automatic publication; UTC date boundaries",()=>{const now=new Date("2027-02-01T00:00:00Z");assert.equal(monthKey(now),"2027-02");assert.equal(isPublished(null,now),false);assert.equal(isPublished("invalid",now),false);assert.equal(isPublished("2027-02-02T00:00:00Z",now),false);assert.equal(isPublished("2027-02-01T00:00:00Z",now),true);});
