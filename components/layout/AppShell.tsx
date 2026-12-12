@@ -12,10 +12,10 @@ import {searchKlinTools} from "@/lib/klin-tool-search";
 import {usePathname} from "next/navigation";
 import AccountAvatar from "@/components/account/AccountAvatar";
 import OfflineSupport from "@/components/offline/OfflineSupport";
-import {Menu,X,SquarePen,History,MessageCircle,BriefcaseBusiness,Settings,UserRound,WalletCards,Bell,HelpCircle,LogOut,Store,Tv,Users,Hammer,Search,ChevronDown,Palette,FolderKanban,Gamepad2,Heart} from "lucide-react";
+import {Menu,X,SquarePen,History,MessageCircle,BriefcaseBusiness,Settings,UserRound,WalletCards,Bell,HelpCircle,LogOut,Store,Tv,Users,Hammer,Search,ChevronDown,Palette,FolderKanban,Gamepad2,Heart,BookOpen} from "lucide-react";
 type Item={label:string;href:string;icon:LucideIcon};
 const mainItems:Item[]=[
- {label:"Chat",href:"/chat",icon:MessageCircle},{label:"Make something",href:"/builder",icon:Hammer},{label:"My projects",href:"/projects",icon:FolderKanban},{label:"Pictures and videos",href:"/creative-studio",icon:Palette},{label:"Games",href:"/games",icon:Gamepad2},{label:"Family Hub",href:"/family",icon:Heart},{label:"Explore all tools",href:"/work",icon:Search}
+ {label:"Chat",href:"/chat",icon:MessageCircle},{label:"Make something",href:"/builder",icon:Hammer},{label:"My projects",href:"/projects",icon:FolderKanban},{label:"Pictures and videos",href:"/creative-studio",icon:Palette},{label:"Games",href:"/games",icon:Gamepad2},...(process.env.NEXT_PUBLIC_KLIN_LIFE_PREVIEW_ENABLED==="true"?[{label:"Klin Mangas and Anime’s",href:"/manga",icon:BookOpen}]:[]),{label:"Family Hub",href:"/family",icon:Heart},{label:"Explore all tools",href:"/work",icon:Search}
 ];
 const navGroups:{label:string;items:Item[]}[]=[
  {label:"Play and explore",items:[{label:"Klin TV",href:"/tv",icon:Tv},{label:"Short videos",href:"/shorts",icon:Tv},{label:"Klin Social",href:"/social",icon:Users},{label:"Shop",href:"/shop",icon:Store},{label:"Avatar shop",href:"/avatar-shop",icon:UserRound},{label:"Saved pictures",href:"/art-library",icon:Palette},{label:"Creator Group",href:"/creator-groups",icon:Users},{label:"Klin Gives Back",href:"/gives-back",icon:Heart}]},

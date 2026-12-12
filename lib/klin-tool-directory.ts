@@ -11,6 +11,7 @@ export const toolGroups=[
  {name:"Play and explore",items:[
  {name:"Games",href:"/games",icon:Gamepad2,desc:"Explore games."},
  {name:"Klin TV",href:"/tv",icon:Tv,desc:"Watch shows."},
+ ...(process.env.NEXT_PUBLIC_KLIN_LIFE_PREVIEW_ENABLED==="true"?[{name:"Klin Mangas and Anime’s",href:"/manga",icon:BookOpen,desc:"Read original manga and explore anime."}]:[]),
  {name:"Short videos",href:"/shorts",icon:Tv,desc:"Watch and create short videos."},
  {name:"Klin Social",href:"/social",icon:Users,desc:"Explore community creations."},
  {name:"Shop",href:"/shop",icon:Store,desc:"Browse creator products."},
